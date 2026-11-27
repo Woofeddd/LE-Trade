@@ -39,7 +39,16 @@ export interface CurrencyTable {
 }
 
 export const valuation = load<ValuationTable>('valuation.json')
-export const phaseTable = load<{ default: string; phases: Phase[] }>('phases.json')
+export const phaseTable = scaled(load<{ default: string; phases: Phase[] }>('phases.json'))
+
+/** The mod's "Market size" (LE_STOCK_SCALE, 1-10): every phase lists that many times its offers, restocks that much
+ *  faster and lists that many more copies of each unique; the mix and the turnover stay the phase's. Unset: 1. */
+function scaled(t: { default: string; phases: Phase[] }): { default: string; phases: Phase[] } {
+  const raw = Number(process.env.LE_STOCK_SCALE ?? '')
+  const k = Number.isFinite(raw) && raw > 0 ? Math.min(10, Math.max(1, raw)) : 1
+  if (k !== 1) for (const p of t.phases) { p.stockSize = Math.round(p.stockSize * k); p.restockPerMinute *= k; p.uniqueCopies *= k }
+  return t
+}
 export const selling = tuned(load<SellingTable>('selling.json'))
 
 /** A whole number from the environment within [min, max], or undefined when unset or not a number. */

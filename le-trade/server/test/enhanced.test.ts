@@ -55,3 +55,17 @@ test('price history keeps hourly averages per kind', () => {
   const s = h.series('unique:Headhunter', 24, t + 2000)
   assert.equal(s.length, 1); assert.equal(s[0].n, 2); assert.equal(s[0].avg, 150); assert.equal(s[0].min, 100); assert.equal(s[0].max, 200)
 })
+
+test('farmers list what their content drops', async () => {
+  const { farmItem, farmerTable } = await import('../src/domain/farmers.ts')
+  const rng = new Rng(4)
+  const seen = new Map<string, Item[]>()
+  for (let i = 0; i < 1500; i++) { const f = farmItem(rng, phase, 0.2); if (f) { if (!seen.has(f.farmer)) seen.set(f.farmer, []); seen.get(f.farmer)!.push(f.item) } }
+  const heist = seen.get('heister') ?? []
+  assert.ok(heist.some(it => it.name.startsWith('Replica ')), 'a Heist farmer lists replicas')
+  const legion = seen.get('legion') ?? []
+  assert.ok(legion.length && legion.every(it => ['Glorious Vanity', 'Lethal Pride', 'Brutal Restraint', 'Militant Faith', 'Elegant Hubris'].includes(it.name)))
+  const minion = seen.get('minionCrafter') ?? []
+  assert.ok(minion.some(it => it.slot === 'boots' && it.mods?.some(m => m.id === 'GlobalRaiseSpectreGemLevelUber1') && it.influences?.elder), '+1 spectre boots are Elder boots')
+  assert.ok(farmerTable.farmers.length >= 10)
+})

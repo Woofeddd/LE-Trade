@@ -20,6 +20,7 @@ import { fairValueChaos, hasStrongCoreAffix } from './valuation.ts'
 import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/buyers.ts'
 import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
+import { farmerLabel, farmItem, farmerTable } from './farmers.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
@@ -165,7 +166,9 @@ export class Market {
       store?.clear()
       this.fillStock(now)
     }
-    this.save(now)
+    // Saved as of now, not as of the start: filling a big market takes a while, and a restart moves the clocks on by
+    // the time since this save.
+    this.save()
   }
 
   // ---- persistence (stock-store.ts) ----
@@ -289,7 +292,9 @@ export class Market {
 
   /** `initial`: part of a freshly filled market, so already listed for a while (spread over the offer lifetime). */
   private addGenerated(now: number, forced?: Item, initial = false): void {
-    const unique = forced ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
+    // Farmers (farmers.json): a share of what is listed comes from players who run one kind of content, or craft.
+    const farmed = forced || this.rng.next() >= farmerTable.share ? null : farmItem(this.rng, this.phase, initial ? 0.33 : 1)
+    const unique = forced ?? farmed?.item ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
     // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
     const gem = unique ? null : this.rng.next() < (generation.gemShare ?? 0) ? generateGem(this.rng, this.phase) : null
     const item = unique ?? gem ?? generateItem(this.rng, this.phase)
@@ -298,13 +303,13 @@ export class Market {
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
     const minutes = expectedMinutes(item, fair, fair, this.phase)
-    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes))))
+    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes)) * (farmed?.markup ?? 1), (farmed?.minDivines ?? 0) * this.rates.chaosPer('divine')))
     const lifetime = this.phase.offerLifetimeHours * HOUR
     // Ages skew young (most items sell or get repriced soon), with a tail up to the lifetime.
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
     const o: Offer = {
       id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, seller: null,
-      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id,
+      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
       ...(st.reprice ? { repriceAt: now + st.reprice.afterHours * HOUR * (initial ? this.rng.next() : 1) } : {}),
     }
     this.scheduleSale(o, now)
@@ -487,7 +492,7 @@ export class Market {
     this.salesLog.push({
       at: now, kind, item: [it.name, it.baseType].filter((x, i, a) => x && a.indexOf(x) === i).join(' '), rarity: it.rarity ?? 'rare', slot: it.slot,
       price: o.price, priceChaos: o.priceChaos, fairValueChaos: o.fairValueChaos, buyer,
-      seller: o.seller ?? (o.merchant ? `${o.merchant.character} (${o.sellerType ?? 'generated'})` : o.sellerType ?? 'generated'),
+      seller: o.seller ?? (o.merchant ? `${o.merchant.character} (${farmerLabel(o.farmer) ?? o.sellerType ?? 'generated'})` : o.sellerType ?? 'generated'),
       listedMinutes: Math.round((now - o.indexedAt) / 60_000), leagueDay: this.phase.leagueDay,
     })
     this.store?.sale(this.salesLog[this.salesLog.length - 1])

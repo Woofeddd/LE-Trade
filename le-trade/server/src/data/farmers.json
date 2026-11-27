@@ -1,0 +1,630 @@
+{
+ "_note": "Farmers (domain/farmers.ts): players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start).",
+ "share": 0.3,
+ "crafting": {
+  "novice": {
+   "tries": 4,
+   "markup": [
+    0.9,
+    1.3
+   ]
+  },
+  "skilled": {
+   "tries": 15,
+   "influenceChance": 0.3,
+   "fracturedChance": 0.1,
+   "ilvl": [
+    84,
+    86
+   ],
+   "markup": [
+    1.0,
+    1.5
+   ]
+  },
+  "expert": {
+   "tries": 120,
+   "influenceChance": 0.6,
+   "fracturedChance": 0.25,
+   "ilvl": [
+    85,
+    86
+   ],
+   "markup": [
+    1.2,
+    2.0
+   ],
+   "minDivines": [
+    0,
+    0
+   ]
+  },
+  "mirror": {
+   "tries": 600,
+   "influenceChance": 0.8,
+   "fracturedChance": 0.3,
+   "ilvl": [
+    86,
+    86
+   ],
+   "perfect": true,
+   "markup": [
+    2,
+    5
+   ],
+   "minDivines": [
+    40,
+    150
+   ]
+  }
+ },
+ "farmers": [
+  {
+   "id": "heister",
+   "label": "Heist farmer",
+   "weight": 1.2,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Replica Abyssus",
+      "Replica Advancing Fortress",
+      "Replica Alberon's Warpath",
+      "Replica Allelopathy",
+      "Replica Allure",
+      "Replica Alpha's Howl",
+      "Replica Ambu's Charge",
+      "Replica Atziri's Acuity",
+      "Replica Atziri's Foible",
+      "Replica Badge of the Brotherhood",
+      "Replica Bitterdream",
+      "Replica Blood Thorn",
+      "Replica Bloodplay",
+      "Replica Bones of Ullr",
+      "Replica Cold Iron Point",
+      "Replica Covenant",
+      "Replica Doedre's Damning",
+      "Replica Dreamfeather",
+      "Replica Duskdawn",
+      "Replica Earendel's Embrace",
+      "Replica Emberwake",
+      "Replica Eternity Shroud",
+      "Replica Farrul's Fur",
+      "Replica Fencoil",
+      "Replica Fragility",
+      "Replica Frostbreath",
+      "Replica Grip of the Council",
+      "Replica Harvest",
+      "Replica Headhunter",
+      "Replica Heartbreaker",
+      "Replica Heatshiver",
+      "Replica Hinekora's Sight",
+      "Replica Hyrri's Ire",
+      "Replica Hyrri's Truth",
+      "Replica Infractem",
+      "Replica Innsbury Edge",
+      "Replica Inya's Epiphany",
+      "Replica Iron Commander",
+      "Replica Kalisa's Grace",
+      "Replica Kaom's Heart",
+      "Replica Karui Ward",
+      "Replica Kongor's Undying Rage",
+      "Replica Last Resort",
+      "Replica Lavianga's Spirit",
+      "Replica Leer Cast",
+      "Replica Lioneye's Paws",
+      "Replica Loreweave",
+      "Replica Malachai's Artifice",
+      "Replica Maloney's Mechanism",
+      "Replica Midnight Bargain",
+      "Replica Mistwall",
+      "Replica Nebulis",
+      "Replica Oro's Sacrifice",
+      "Replica Pacifism",
+      "Replica Paradoxica",
+      "Replica Perfect Form",
+      "Replica Powerlessness",
+      "Replica Primordial Might",
+      "Replica Prismweave",
+      "Replica Quill Rain",
+      "Replica Reckless Defence",
+      "Replica Red Trail",
+      "Replica Restless Ward",
+      "Replica Rumi's Concoction",
+      "Replica Shroud of the Lightless",
+      "Replica Siegebreaker",
+      "Replica Sorrow of the Divine",
+      "Replica Soul Strike",
+      "Replica Soul Tether",
+      "Replica Stampede",
+      "Replica Tasalio's Sign",
+      "Replica Tempestuous Steel",
+      "Replica Three-step Assault",
+      "Replica Trypanon",
+      "Replica Tukohama's Fortress",
+      "Replica Tulfall",
+      "Replica Twyzel",
+      "Replica Ungil's Gauche",
+      "Replica Veil of the Night",
+      "Replica Victario's Charity",
+      "Replica Voideye",
+      "Replica Voidwalker",
+      "Replica Volkuur's Guidance",
+      "Replica Windripper",
+      "Replica Wings of Entropy",
+      "Replica Winterheart",
+      "Replica Witchfire Brew"
+     ],
+     "weight": 3
+    },
+    {
+     "kind": "base",
+     "names": [
+      "Accumulator Wand",
+      "Alternating Sceptre",
+      "Anarchic Spiritblade",
+      "Apex Cleaver",
+      "Astrolabe Amulet",
+      "Banishing Blade",
+      "Battery Staff",
+      "Blasting Blade",
+      "Boom Mace",
+      "Capricious Spiritblade",
+      "Cogwork Ring",
+      "Cold-attuned Buckler",
+      "Composite Ring",
+      "Congregator Wand",
+      "Crack Mace",
+      "Crushing Force Magnifier",
+      "Disapprobation Axe",
+      "Eventuality Rod",
+      "Flashfire Blade",
+      "Focused Amulet",
+      "Foundry Bow",
+      "Geodesic Ring",
+      "Heat-attuned Tower Shield",
+      "Helical Ring",
+      "Honed Cleaver",
+      "Impact Force Propagator",
+      "Infernal Blade",
+      "Magmatic Tower Shield",
+      "Malign Fangs",
+      "Manifold Ring",
+      "Mechanical Belt",
+      "Micro-Distillery Belt",
+      "Oscillating Sceptre",
+      "Pneumatic Dagger",
+      "Polar Buckler",
+      "Potentiality Rod",
+      "Pressurised Dagger",
+      "Psychotic Axe",
+      "Ratcheting Ring",
+      "Reciprocation Staff",
+      "Simplex Amulet",
+      "Solarine Bow",
+      "Stabilising Sceptre",
+      "Subsuming Spirit Shield",
+      "Transfer-attuned Spirit Shield",
+      "Void Fangs"
+     ],
+     "weight": 3
+    },
+    {
+     "kind": "base",
+     "names": [
+      "Accumulator Wand",
+      "Alternating Sceptre",
+      "Anarchic Spiritblade",
+      "Apex Cleaver",
+      "Astrolabe Amulet",
+      "Banishing Blade",
+      "Battery Staff",
+      "Blasting Blade",
+      "Boom Mace",
+      "Capricious Spiritblade",
+      "Cogwork Ring",
+      "Cold-attuned Buckler",
+      "Composite Ring",
+      "Congregator Wand",
+      "Crack Mace",
+      "Crushing Force Magnifier",
+      "Disapprobation Axe",
+      "Eventuality Rod",
+      "Flashfire Blade",
+      "Focused Amulet",
+      "Foundry Bow",
+      "Geodesic Ring",
+      "Heat-attuned Tower Shield",
+      "Helical Ring",
+      "Honed Cleaver",
+      "Impact Force Propagator",
+      "Infernal Blade",
+      "Magmatic Tower Shield",
+      "Malign Fangs",
+      "Manifold Ring",
+      "Mechanical Belt",
+      "Micro-Distillery Belt",
+      "Oscillating Sceptre",
+      "Pneumatic Dagger",
+      "Polar Buckler",
+      "Potentiality Rod",
+      "Pressurised Dagger",
+      "Psychotic Axe",
+      "Ratcheting Ring",
+      "Reciprocation Staff",
+      "Simplex Amulet",
+      "Solarine Bow",
+      "Stabilising Sceptre",
+      "Subsuming Spirit Shield",
+      "Transfer-attuned Spirit Shield",
+      "Void Fangs"
+     ],
+     "rarity": "rare",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "delver",
+   "label": "Delver",
+   "weight": 1,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Aul's Uprising",
+      "Bubonic Trail",
+      "Cerberus Limb",
+      "Command of the Pit",
+      "Crown of the Tyrant",
+      "Doryani's Prototype"
+     ],
+     "weight": 3
+    },
+    {
+     "kind": "unique",
+     "names": [
+      "Hale Negator",
+      "Darkness Enthroned",
+      "Gloomfang",
+      "Tombfist",
+      "Carnage Heart",
+      "Lightpoacher",
+      "Shroud of the Lightless"
+     ],
+     "weight": 2
+    },
+    {
+     "kind": "rare",
+     "category": "jewel.abyss",
+     "tries": 12,
+     "weight": 3
+    }
+   ]
+  },
+  {
+   "id": "bossRusher",
+   "label": "Boss rusher",
+   "weight": 1,
+   "fromDay": 4,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Annihilation's Approach",
+      "Arn's Anguish",
+      "Ashes of the Stars",
+      "Blasphemer's Grasp",
+      "Call of the Void",
+      "Crown of the Inward Eye",
+      "Crystallised Omniscience",
+      "Cyclopean Coil",
+      "Dawnbreaker",
+      "Dawnstrider",
+      "Disintegrator",
+      "Dissolution of the Flesh",
+      "Dying Sun",
+      "Echoes of Creation",
+      "Echoforge",
+      "Entropic Devastation",
+      "Forbidden Flame",
+      "Forbidden Flesh",
+      "Grace of the Goddess",
+      "Graven's Secret",
+      "Hands of the High Templar",
+      "Hopeshredder",
+      "Impresence",
+      "Indigon",
+      "Inextricable Fate",
+      "Legacy of Fury",
+      "Mark of the Elder",
+      "Mark of the Shaper",
+      "Melding of the Flesh",
+      "Nebuloch",
+      "Nimis",
+      "Olesya's Delight",
+      "Oriath's End",
+      "Progenesis",
+      "Ravenous Passion",
+      "Replica Eternity Shroud",
+      "Shaper's Touch",
+      "Shimmeron",
+      "Solstice Vigil",
+      "Starforge",
+      "Sublime Vision",
+      "The Annihilating Light",
+      "The Burden of Truth",
+      "The Celestial Brace",
+      "The Devourer of Minds",
+      "The Eternity Shroud",
+      "The Gluttonous Tide",
+      "The Saviour",
+      "The Tempest Rising",
+      "The Tides of Time",
+      "The Unblinking Eye",
+      "Thread of Hope",
+      "Venarius' Astrolabe",
+      "Viridi's Veil",
+      "Voidfletcher",
+      "Voidforge",
+      "Voidwalker",
+      "Watcher's Eye"
+     ],
+     "weight": 4
+    },
+    {
+     "kind": "unique",
+     "names": [
+      "Atziri's Acuity",
+      "Atziri's Disfavour",
+      "Atziri's Promise",
+      "Atziri's Reflection",
+      "Atziri's Rule",
+      "Atziri's Splendour",
+      "Atziri's Step",
+      "Doryani's Catalyst",
+      "Doryani's Invitation",
+      "Pledge of Hands",
+      "The Vertex",
+      "Triumvirate Authority"
+     ],
+     "weight": 1
+    },
+    {
+     "kind": "rare",
+     "category": "armour.helmet",
+     "tries": 15,
+     "influence": true,
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "uberKiller",
+   "label": "Uber boss killer",
+   "weight": 0.35,
+   "fromDay": 10,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Annihilation's Approach",
+      "Arn's Anguish",
+      "Ashes of the Stars",
+      "Blasphemer's Grasp",
+      "Call of the Void",
+      "Crown of the Inward Eye",
+      "Crystallised Omniscience",
+      "Cyclopean Coil",
+      "Dawnbreaker",
+      "Dawnstrider",
+      "Disintegrator",
+      "Dissolution of the Flesh",
+      "Dying Sun",
+      "Echoes of Creation",
+      "Echoforge",
+      "Entropic Devastation",
+      "Forbidden Flame",
+      "Forbidden Flesh",
+      "Grace of the Goddess",
+      "Graven's Secret",
+      "Hands of the High Templar",
+      "Hopeshredder",
+      "Impresence",
+      "Indigon",
+      "Inextricable Fate",
+      "Legacy of Fury",
+      "Mark of the Elder",
+      "Mark of the Shaper",
+      "Melding of the Flesh",
+      "Nebuloch",
+      "Nimis",
+      "Olesya's Delight",
+      "Oriath's End",
+      "Progenesis",
+      "Ravenous Passion",
+      "Replica Eternity Shroud",
+      "Shaper's Touch",
+      "Shimmeron",
+      "Solstice Vigil",
+      "Starforge",
+      "Sublime Vision",
+      "The Annihilating Light",
+      "The Burden of Truth",
+      "The Celestial Brace",
+      "The Devourer of Minds",
+      "The Eternity Shroud",
+      "The Gluttonous Tide",
+      "The Saviour",
+      "The Tempest Rising",
+      "The Tides of Time",
+      "The Unblinking Eye",
+      "Thread of Hope",
+      "Venarius' Astrolabe",
+      "Viridi's Veil",
+      "Voidfletcher",
+      "Voidforge",
+      "Voidwalker",
+      "Watcher's Eye"
+     ],
+     "pick": "dear",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "legion",
+   "label": "Legion 5-way farmer",
+   "weight": 0.8,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Glorious Vanity",
+      "Lethal Pride",
+      "Brutal Restraint",
+      "Militant Faith",
+      "Elegant Hubris"
+     ],
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "blighter",
+   "label": "Blighter",
+   "weight": 0.7,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Breathstealer",
+      "Cowl of the Ceraunophile",
+      "Cowl of the Cryophile",
+      "Cowl of the Thermophile",
+      "Sporeguard"
+     ],
+     "weight": 2
+    },
+    {
+     "kind": "rare",
+     "category": "accessory.amulet",
+     "tries": 8,
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "minionCrafter",
+   "label": "Minion gear crafter",
+   "weight": 0.6,
+   "fromDay": 3,
+   "items": [
+    {
+     "kind": "rare",
+     "category": "armour.boots",
+     "mods": [
+      "GlobalRaiseSpectreGemLevelUber1"
+     ],
+     "tries": 12,
+     "ilvl": [
+      84,
+      86
+     ],
+     "weight": 3
+    },
+    {
+     "kind": "rare",
+     "category": "armour.helmet",
+     "mods": [
+      "GlobalIncreaseMinionSpellSkillGemLevel2"
+     ],
+     "tries": 12,
+     "ilvl": [
+      84,
+      86
+     ],
+     "weight": 2
+    },
+    {
+     "kind": "rare",
+     "category": "armour.shield",
+     "mods": [
+      "MinionGemLevel1h1"
+     ],
+     "tries": 15,
+     "weight": 1
+    },
+    {
+     "kind": "rare",
+     "category": "weapon.wand",
+     "mods": [
+      "MinionGemLevel1h1"
+     ],
+     "tries": 15,
+     "weight": 1
+    },
+    {
+     "kind": "rare",
+     "category": "accessory.amulet",
+     "mods": [
+      "MaximumZombiesUber1"
+     ],
+     "tries": 12,
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "noviceCrafter",
+   "label": "Hobby crafter",
+   "weight": 2,
+   "items": [
+    {
+     "kind": "crafted",
+     "skill": "novice",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "skilledCrafter",
+   "label": "Crafter",
+   "weight": 1,
+   "fromDay": 3,
+   "items": [
+    {
+     "kind": "crafted",
+     "skill": "skilled",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "expertCrafter",
+   "label": "Expert crafter",
+   "weight": 0.3,
+   "fromDay": 7,
+   "items": [
+    {
+     "kind": "crafted",
+     "skill": "expert",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "mirrorCrafter",
+   "label": "Mirror-tier crafter",
+   "weight": 0.03,
+   "fromDay": 14,
+   "items": [
+    {
+     "kind": "crafted",
+     "skill": "mirror",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

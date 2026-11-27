@@ -59,6 +59,8 @@ export interface TradeResult {
     fairValueChaos: number; priceChaos: number; seller?: string; slot?: string; rarity: string
     /** Held for a buyer since their Travel to Hideout (ADR 0006): only they can buy it until then. */
     reserved?: { by: string; until: string }
+    /** The Farmer that listed it (farmers.json label), e.g. "Heist farmer". */
+    farmer?: string
     /** Price history key (GET /api/le/history?key=). */
     historyKey?: string
   }

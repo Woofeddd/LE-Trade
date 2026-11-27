@@ -99,6 +99,8 @@ export interface Offer {
   repriceAt?: number
   /** Generated offers: the simulated merchant (account, character, online status). */
   merchant?: Merchant
+  /** Generated offers listed by a Farmer (farmers.json): its id. */
+  farmer?: string
   /** A Listing from a character's Merchant Tab in LE (ADR 0005): where the item lies. Never expires. */
   game?: GameListing
 }

@@ -1,6 +1,7 @@
 // Official-trade-API-compatible endpoints (ADR 0002): /api/trade/data/*, /api/trade/search/:league, /api/trade/fetch/:ids.
 import { randomBytes } from 'node:crypto'
 import { historyKey } from '../domain/history.ts'
+import { farmerLabel } from '../domain/farmers.ts'
 import type { FastifyInstance } from 'fastify'
 import { currencyTable } from '../domain/data.ts'
 import { catalogBases, catalogMods, computeStats, searchStats, pseudoIds } from '../domain/catalog.ts'
@@ -265,7 +266,7 @@ export function toTradeResult(o: Offer, reserved?: { buyer: string; until: numbe
     item: itemJson(it, LEAGUE),
     // LE.trade extension, ignored by official clients
     le: {
-      fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it),
+      fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}),
       ...(reserved ? { reserved: { by: reserved.buyer, until: new Date(reserved.until).toISOString() } } : {}),
     },
   }

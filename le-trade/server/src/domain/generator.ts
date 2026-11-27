@@ -440,3 +440,47 @@ export function generateUnique(rng: Rng, phase: Phase): Item | null {
   const u = rng.weighted(catalogUniques, x => weights!.get(x)!)
   return u ? rollUnique(rng, u, phase, !!u.foulborn?.length && rng.next() < G.foulbornChance) : null
 }
+
+// ---- farmers (farmers.ts): items made to order ----
+export type { Forced }
+
+/** A rare (or normal / magic) of a given category or base, as generateItem makes it. */
+export function generateForced(rng: Rng, phase: Phase, forced: Forced): Item { return generateItem(rng, phase, forced) }
+
+function refresh(item: Item): Item {
+  const base = baseByName.get(item.baseType)
+  if (base) item.props = computeProps(item, base)
+  item.stats = computeStats(item)
+  return item
+}
+
+/** Puts a mod on an item (an essence, a fossil, a targeted craft): it takes the place of a mod of the same family, or of a
+ *  random affix of its kind when that side is full. An influence mod brings its influence. */
+export function withMod(rng: Rng, item: Item, modId: string): Item | null {
+  const def = catalogMods.get(modId)
+  if (!def || !item.mods) return null
+  const kind = def.generation === 1 ? 'prefix' : 'suffix'
+  const mods = item.mods.filter(m => !(catalogMods.get(m.id)?.families.some(f => def.families.includes(f))))
+  const cap = item.slot === 'jewel' ? 2 : 3
+  const same = mods.filter(m => m.kind === kind && !m.fractured)
+  if (same.length >= cap) mods.splice(mods.indexOf(rng.pick(same)), 1)
+  mods.push(rollMod(rng, def, kind))
+  if (def.tags.includes('influence_mod')) {
+    const base = baseByName.get(item.baseType)
+    const inf = Object.entries(base?.influence ?? {}).find(([, pool]) => (pools[pool] ?? []).some(x => x.mod === modId))?.[0]
+    if (inf) item.influences = { ...(item.influences ?? {}), [inf]: true }
+  }
+  item.mods = mods
+  return refresh(item)
+}
+
+/** Every mod at the top of its range (a crafter who divined and re-rolled until perfect). */
+export function perfectRolls(item: Item): Item {
+  for (const m of item.mods ?? []) {
+    const def = catalogMods.get(m.id)
+    if (!def || m.mutated) continue
+    m.values = def.stats.map(s => Math.max(s.min, s.max))
+    m.lines = sectionLines(renderMod(def, m.values), m.kind)
+  }
+  return refresh(item)
+}

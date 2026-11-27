@@ -10,10 +10,10 @@ namespace LeTrade.Bridge;
 
 /// <summary>The settings the player tunes in Waypoint (settings.json, ADR 0007).</summary>
 sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan, bool AsyncWindow, bool MarketConsole,
-    int MaxOffers = 25000, int TickSeconds = 5, int RevalueMinutes = 10)
+    int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, int MarketSize = 4)
 {
     /// <summary>The performance settings as one value: a running server with other ones is restarted (LeTradeServer.Ensure).</summary>
-    public string Tuning => FormattableString.Invariant($"{MaxOffers}/{TickSeconds}/{RevalueMinutes}");
+    public string Tuning => FormattableString.Invariant($"{MaxOffers}/{TickSeconds}/{RevalueMinutes}/{MarketSize}");
 }
 
 /// <summary>
@@ -98,6 +98,8 @@ sealed class LeTradeServer
         info.Environment["LE_MARKET_CONSOLE"] = _choices.MarketConsole ? "1" : "0";
         // Performance settings (server: market.ts LE_MAX_OFFERS, data.ts LE_TICK_SECONDS / LE_REVALUE_MINUTES).
         info.Environment["LE_MAX_OFFERS"] = _choices.MaxOffers.ToString(CultureInfo.InvariantCulture);
+        // Market size (data.ts LE_STOCK_SCALE): the phases' offers, restock and unique copies times this.
+        info.Environment["LE_STOCK_SCALE"] = _choices.MarketSize.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_TICK_SECONDS"] = _choices.TickSeconds.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_REVALUE_MINUTES"] = _choices.RevalueMinutes.ToString(CultureInfo.InvariantCulture);
         // The rates liveeconomy publishes to the Gateway (ExchangeRateStore.File); without them LE.trade uses poe.ninja's.

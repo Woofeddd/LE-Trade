@@ -1,0 +1,86 @@
+// Farmers (farmers.json): players who run one kind of content and list what it drops — Heist replicas and experimented
+// bases, Delve and Abyss uniques, pinnacle boss uniques, timeless jewels, Blight uniques, minion gear — and crafters, from
+// hobby crafters to mirror-tier ones, whose rares are the best of many they made. A share of the market's new listings
+// comes from them; their listings carry the farmer's label.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { DATA_DIR } from '../paths.ts'
+import { baseByName, catalogUniques } from './catalog.ts'
+import { generateForced, generateItem, perfectRolls, rollUnique, withMod } from './generator.ts'
+import { uniquesAt } from './ninja.ts'
+import { fairValueChaos } from './valuation.ts'
+import type { Rng } from './rng.ts'
+import type { Item, Phase } from './types.ts'
+
+type Source =
+  | { kind: 'unique'; names: string[]; pick?: 'dear'; weight: number }
+  | { kind: 'base'; names: string[]; rarity?: 'rare'; weight: number }
+  | { kind: 'rare'; category: string; mods?: string[]; tries?: number; ilvl?: [number, number]; influence?: boolean; perfect?: boolean; weight: number }
+  | { kind: 'crafted'; skill: string; weight: number }
+interface Crafting { tries: number; influenceChance?: number; fracturedChance?: number; ilvl?: [number, number]; perfect?: boolean; markup: [number, number]; minDivines?: [number, number] }
+interface FarmerDef { id: string; label: string; weight: number; fromDay?: number; items: Source[] }
+interface FarmerTable { share: number; crafting: Record<string, Crafting>; farmers: FarmerDef[] }
+export const farmerTable = JSON.parse(readFileSync(join(DATA_DIR, 'farmers.json'), 'utf8')) as FarmerTable
+
+export interface FarmedItem { item: Item; farmer: string; label: string; markup: number; minDivines?: number }
+
+export const farmerLabel = (id: string | undefined) => farmerTable.farmers.find(f => f.id === id)?.label
+
+/** One listing of a farmer (null when its pick cannot be made, e.g. a unique missing from the catalog). */
+export function farmItem(rng: Rng, phase: Phase, effort = 1): FarmedItem | null {
+  const tries = (n: number) => Math.max(1, Math.round(n * effort))
+  const day = phase.leagueDay
+  const f = rng.weighted(farmerTable.farmers, x => (x.fromDay !== undefined && day < x.fromDay ? 0 : x.weight))
+  const src = f && rng.weighted(f.items, x => x.weight)
+  if (!f || !src) return null
+  let markup = 1, minDivines = 0
+  let item: Item | null = null
+  if (src.kind === 'unique') item = unique(rng, phase, src.names, src.pick)
+  else if (src.kind === 'base') {
+    const base = baseByName.get(rng.pick(src.names))
+    if (base) item = generateForced(rng, phase, { category: base.category, base: base.name, ilvl: rng.int(83, 86), normal: src.rarity !== 'rare', magic: false })
+  } else if (src.kind === 'rare') item = bestOf(rng, phase, tries(src.tries ?? 1), () => {
+    const it = generateForced(rng, phase, { category: src.category, ilvl: src.ilvl ? rng.int(src.ilvl[0], src.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false })
+    for (const m of src.mods ?? []) withMod(rng, it, m)
+    return it
+  }, src.influence ? 1 : 0, 0, src.perfect)
+  else {
+    const c = farmerTable.crafting[src.skill]
+    if (!c) return null
+    // A crafter works on one kind of item at a time: the category of a first try.
+    const first = generateItem(rng, phase)
+    const category = first.category ?? ''
+    if (!category || first.rarity === 'unique' || category === 'flask' || category === 'jewel.cluster') return null
+    item = bestOf(rng, phase, tries(c.tries), () => generateForced(rng, phase, {
+      category, ilvl: c.ilvl ? rng.int(c.ilvl[0], c.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false,
+    }), c.influenceChance ?? 0, c.fracturedChance ?? 0, c.perfect)
+    markup = c.markup[0] + (c.markup[1] - c.markup[0]) * rng.next()
+    if (c.minDivines && c.minDivines[1] > 0) minDivines = Math.round(c.minDivines[0] + (c.minDivines[1] - c.minDivines[0]) * rng.next())
+  }
+  return item ? { item, farmer: f.id, label: f.label, markup, ...(minDivines ? { minDivines } : {}) } : null
+}
+
+/** The best of `tries` made items by Fair Value; with influenceChance / fracturedChance it keeps an influenced /
+ *  fractured one when it made any (a crafter who works on such bases). */
+function bestOf(rng: Rng, phase: Phase, tries: number, make: () => Item, influenceChance: number, fracturedChance: number, perfect?: boolean): Item | null {
+  const wantInfluence = rng.next() < influenceChance, wantFractured = rng.next() < fracturedChance
+  let best: Item | null = null, bestValue = -1, bestPreferred = false
+  for (let i = 0; i < Math.max(1, tries); i++) {
+    const it = make()
+    if (it.rarity !== 'rare' || it.identified === false) continue
+    const preferred = (!wantInfluence || !!it.influences) && (!wantFractured || !!it.fractured)
+    const v = fairValueChaos(it, phase)
+    if ((preferred && !bestPreferred) || (preferred === bestPreferred && v > bestValue)) { best = it; bestValue = v; bestPreferred = preferred }
+  }
+  return best && perfect ? perfectRolls(best) : best
+}
+
+function unique(rng: Rng, phase: Phase, names: string[], pick?: 'dear'): Item | null {
+  let name: string
+  if (pick === 'dear') {
+    const price = new Map(uniquesAt(phase.leagueDay).map(x => [x.u.name, x.price]))
+    name = rng.weighted(names, n => Math.sqrt(price.get(n) ?? 1)) ?? rng.pick(names)
+  } else name = rng.pick(names)
+  const options = catalogUniques.filter(u => u.name === name)
+  return options.length ? rollUnique(rng, rng.pick(options), phase) : null
+}
