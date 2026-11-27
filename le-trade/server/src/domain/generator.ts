@@ -400,8 +400,27 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
     req: base ? { level: Math.max(base.dropLevel, ...mods.map(m => Math.floor(m.level * 0.8))), ...base.req } : undefined,
     ...(u.corrupted ? { corrupted: true } : {}), ...(mutated ? { foulborn: true } : {}),
   }
+  // Corrupted by a player (generation.json uniqueCorruptedChance): a corruption implicit in place of the base's, nothing,
+  // or new sockets and links; a few were corrupted twice (two corruption implicits).
+  if (!u.corrupted && !mutated && base && rng.next() < (G.uniqueCorruptedChance ?? 0) * (phase.craftScale ?? 1)) {
+    item.corrupted = true
+    const outcomes = G.uniqueCorruptOutcomes ?? { implicit: 0.45, nothing: 0.35, sockets: 0.2 }
+    const outcome = rng.weighted(Object.keys(outcomes) as (keyof typeof outcomes)[], k => outcomes[k]) ?? 'nothing'
+    const corruption = () => {
+      const e = rng.weighted((base.corrupted ? pools[base.corrupted] ?? [] : []).map(x => ({ def: catalogMods.get(x.mod)!, weight: x.weight })).filter(x => x.def), x => x.weight)
+      return e ? rollMod(rng, e.def, 'implicit') : null
+    }
+    if (rng.next() < (G.doubleCorruptChance ?? 0)) {
+      const a = corruption(), b = corruption()
+      const two = [a, b].filter((m): m is ItemMod => !!m && !!m.lines.length)
+      if (two.length === 2 && two[0].id !== two[1].id) { item.implicits = two; item.doubleCorrupted = true }
+    } else if (outcome === 'implicit') {
+      const m = corruption()
+      if (m) item.implicits = [m]
+    } else if (outcome === 'sockets' && item.sockets) item.sockets = rollSockets(rng, base, ilvl)
+  }
   // Unidentified: only the base shows (players sell drops without identifying them); not Foulborn or corrupted ones.
-  if (!mutated && !u.corrupted && rng.next() < (G.unidUniqueChance ?? 0)) item.identified = false
+  if (!mutated && !u.corrupted && !item.corrupted && rng.next() < (G.unidUniqueChance ?? 0)) item.identified = false
   if (base) item.props = computeProps(item, base)
   item.stats = computeStats(item)
   return item

@@ -17,7 +17,9 @@ import { MerchantPool } from './merchants.ts'
 import { phaseAt, resolvePhase } from './phase-at.ts'
 import { buildKey, STOCK_VERSION, StockStore, type MarketState } from './stock-store.ts'
 import { fairValueChaos, hasStrongCoreAffix } from './valuation.ts'
-import { expectedMinutes, pickBuyer, sampleSale } from './agents/buyers.ts'
+import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/buyers.ts'
+import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
+import { PriceHistory } from './history.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
@@ -106,6 +108,13 @@ export class Market {
   readonly merchantShops = new Map<string, MerchantShop>()
   /** Supply feedback (ADR 0008 stage 2): what simulated buyers bought steers generation and scarcity. */
   readonly feedback: SupplyFeedback
+  /** Market events (events.json): news that moves part of the market for a while. */
+  readonly events: MarketEvents
+  /** Called when a market event starts (the server logs it). */
+  onEvent: ((e: MarketEvent) => void) | null = null
+  private floodCarry = new Map<string, number>()
+  /** What sold for how much, per item kind and hour (the site's price history). */
+  readonly history: PriceHistory
   /** Simulated sales of generated Offers by Buyer Type since start (simulation, diagnostics). */
   readonly soldByBuyer = new Map<string, number>()
   /** Called on each simulated sale of a generated Offer (the offline simulation measures with it). */
@@ -132,6 +141,10 @@ export class Market {
     const fb = db.prepare("SELECT value FROM meta WHERE key = 'feedback'").get() as { value: string } | undefined
     this.feedback = new SupplyFeedback(undefined, fb ? JSON.parse(fb.value) as FeedbackState : SupplyFeedback.empty(Date.now()))
     setGenerationBias(this.feedback)
+    const ev = opts.persist === false ? undefined : db.prepare("SELECT value FROM meta WHERE key = 'events'").get() as { value: string } | undefined
+    this.events = new MarketEvents(ev ? JSON.parse(ev.value) as EventState : undefined)
+    setDemandHook(item => this.events.demandFactor(item, this.now))
+    this.history = new PriceHistory(db)
     db.exec('CREATE TABLE IF NOT EXISTS listings (id TEXT PRIMARY KEY, offer TEXT NOT NULL)')
     db.exec('CREATE TABLE IF NOT EXISTS sales (id TEXT PRIMARY KEY, profile TEXT NOT NULL, sale TEXT NOT NULL, at INTEGER NOT NULL)')
     for (const row of db.prepare('SELECT offer FROM listings').all() as { offer: string }[]) {
@@ -217,7 +230,31 @@ export class Market {
   toChaos(p: Price): number { return p.amount * this.rates.chaosPer(p.currency) }
 
   /** Fair Value with the supply feedback's scarcity factor (ADR 0008), as of the market's time (the last tick). */
-  fairValue(item: Item): number { return fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) }
+  fairValue(item: Item): number { return fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now) }
+
+  /** Starts a market event now (dev, or forced by kind); null when no target fits. */
+  startEvent(kind?: string, now = Date.now()): MarketEvent | null {
+    const e = this.events.maybeStart(this.rng, now, this.phase.leagueDay, kind)
+    if (e) { this.saveEvents(); this.onEvent?.(e) }
+    return e
+  }
+  private saveEvents(): void {
+    if (!this.store) return
+    this.db.prepare("INSERT INTO meta (key, value) VALUES ('events', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(this.events.state))
+  }
+
+  /** A flooding event lists extra copies of its unique, in proportion to the restock and its strength. */
+  private floodSupply(now: number, elapsedMs: number): void {
+    for (const { e, extra } of this.events.floods(now)) {
+      if (e.target.type !== 'unique') continue
+      const u = catalogUniques.find(x => x.name === e.target.name && (!e.target.base || x.base === e.target.base)) ?? catalogUniques.find(x => x.name === e.target.name)
+      if (!u) continue
+      // A unique's usual share of the restock is tiny; a flood lists about one copy per few minutes at its peak.
+      let carry = (this.floodCarry.get(e.id) ?? 0) + extra * 0.25 * elapsedMs / 60_000
+      while (carry >= 1) { carry -= 1; this.addGenerated(now, rollUnique(this.rng, u, this.phase)) }
+      this.floodCarry.set(e.id, carry)
+    }
+  }
   /** The market's time: the last tick's (the offline simulation runs its own clock). */
   private now = Date.now()
 
@@ -454,6 +491,7 @@ export class Market {
       listedMinutes: Math.round((now - o.indexedAt) / 60_000), leagueDay: this.phase.leagueDay,
     })
     this.store?.sale(this.salesLog[this.salesLog.length - 1])
+    this.history.record(it, o.priceChaos, now)
     const cap = salesCap()
     if (this.salesLog.length > cap) this.salesLog.splice(0, this.salesLog.length - cap)
   }
@@ -476,6 +514,8 @@ export class Market {
       } else if (!o.seller && o.repriceAt !== undefined && o.repriceAt <= now) this.reprice(o, now)
     }
     if (this.feedback.due(now)) this.feedbackCycle(now)
+    if (this.store) { const e = this.events.maybeStart(this.rng, now, this.phase.leagueDay); if (e) { this.saveEvents(); this.onEvent?.(e) } }
+    this.floodSupply(now, elapsedMs)
     if (this.clock) {
       const day = this.clock.day0 + (now - this.clock.t0) / (this.clock.minutesPerDay * 60_000)
       if (day - this.phase.leagueDay >= 0.05) this.advanceTo(day)

@@ -80,6 +80,10 @@ export function buyerRates(item: Item, priceChaos: number, fairChaos: number, ph
   return types.map(t => typeRate(t, item, priceChaos, fairChaos, phase))
 }
 
+/** Extra demand on an item from outside the Buyer Types (market events, events.ts): multiplies every type's rate. */
+let demandHook: (item: Item) => number = () => 1
+export function setDemandHook(fn: ((item: Item) => number) | null): void { demandHook = fn ?? (() => 1) }
+
 /** Purchase rate (per minute) of one Buyer Type. */
 function typeRate(t: BuyerTypeDef, item: Item, priceChaos: number, fairChaos: number, phase: Phase): number {
   const day = phase.leagueDay, share = shareAt(t, day)
@@ -92,7 +96,7 @@ function typeRate(t: BuyerTypeDef, item: Item, priceChaos: number, fairChaos: nu
   const up = t.upgradeBar == null ? 1
     : upgradeShare(fairChaos, { ...phase, buyerBarChaos: phase.buyerBarChaos * t.upgradeBar * (known ? selling.uniqueBarFactor : 1) })
   const afford = affordShare(priceChaos, { ...phase, buyerWealthChaos: phase.buyerWealthChaos * t.wealth })
-  return baseRate * league().players(day) * share * (t.activity ?? 1) * aff * up * afford * w
+  return baseRate * league().players(day) * share * (t.activity ?? 1) * aff * up * afford * w * demandHook(item)
 }
 
 const meanOf = (total: number) => Math.max(selling.minMinutes, 1 / Math.max(total, 1e-12))

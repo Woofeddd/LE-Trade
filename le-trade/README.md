@@ -55,13 +55,17 @@ Item and currency icons (game art) are the only third-party files: they are fetc
 - `sellers.json`: Seller Types: asking factor, repricing, demand-aware pricing
 - `feedback.json`: supply feedback (generation and Fair Value follow demand, damped) and oversupply (faster repricing, seller exit)
 - `currencies.json`: currencies, fallback rates, starting wallet
+- `builds.json`: Build Demand, how rares are priced when `valuation.json` `rareModel` is `builds` (the default): per slot, what a great item has (total life, total resistances, energy shield, spell suppression, +gem levels, weapon pDPS/eDPS ...), and Build Profiles (life and resistances, energy shield caster, crit attacker, spell caster, damage over time, minions, magic find, physical/elemental attacker, caster weapons) that weigh them; an item is worth what its best builds pay. `rareModel: "matrix"` goes back to the grade/tier matrix. Tune with `npx tsx scripts/calib-builds.ts week4 30000 --top` (`--fit` suggests exponent and base values)
+- `valuation.json` `uniqueRolls`, `uniqueLinks`, `corruptionImplicits`: a unique's own copy against poe.ninja's typical one: roll quality (perfect rolls fetch a premium), 5 and 6 links, corruption implicits and double corruption (`scripts/calib-uniques.ts`). `generation.json` `uniqueCorruptedChance`, `uniqueCorruptOutcomes`, `doubleCorruptChance`: how many listed uniques a player corrupted
+- `events.json`: Market events: build spikes (a streamer's unique), skill spikes (a gem), nerfs, supply floods and meta shifts (rares with a mod tag) that move Fair Value, demand and supply for some hours, rising to a peak and fading
 
 ## API
 
 - Official-compatible: `GET /api/trade/data/{leagues,stats,items,static}`, `POST /api/trade/search/:league`, `GET /api/trade/fetch/:ids`
 - Own: `GET /api/le/state`, `PUT /api/le/phase` (`{ phase: "week1" | "day:12" }`), `GET /api/le/profiles/:name`, `POST .../purchase`, `POST|DELETE .../listings`, `GET /api/le/query/:searchId` (body of a recent search)
 
-- Dev: `GET /api/le/dev/sales?limit=&kind=&since=` (sales log), `GET|PUT /api/le/dev/clock` (`{ minutesPerDay, day }`, League Clock)
+- Price history and news: `GET /api/le/history?key=&hours=` (hourly average, lowest and highest sale price of an item kind: `unique:<name>`, `gem:<name>`, `rare:<base>`, `class:<item class>`, `base:<base>`; a search result's `le.historyKey`), `GET /api/le/events` (market events of the last two days)
+- Dev: `GET /api/le/dev/sales?limit=&kind=&since=` (sales log), `GET|PUT /api/le/dev/clock` (`{ minutesPerDay, day }`, League Clock), `POST /api/le/dev/events` (`{ kind }`: start a market event now)
 
 ## Dev commands
 

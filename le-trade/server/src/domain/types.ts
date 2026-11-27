@@ -58,6 +58,8 @@ export interface Item {
     aps?: number; crit?: number; range?: number; pdps?: number; edps?: number; dps?: number
   }
   corrupted?: boolean
+  /** Corrupted twice (Vaal Temple / double corruption): two corruption implicits. */
+  doubleCorrupted?: boolean
   /** Influences (official names: shaper, elder, crusader, redeemer, hunter, warlord). */
   influences?: Record<string, true>
   fractured?: boolean

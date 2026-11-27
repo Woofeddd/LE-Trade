@@ -41,6 +41,7 @@ setInterval(() => void rates.refresh(m => app.log.info(m)), 3_600_000).unref()
 const started = Date.now()
 // LE_SEED pins the league roll; without it the league seed lives in the database (New League rolls a new one).
 const market = new Market(db, bridge, rates, process.env.LE_SEED ? Number(process.env.LE_SEED) : undefined)
+market.onEvent = e => console.log(`[market] ${e.label}: ${e.headline} (${Math.round((e.end - e.start) / 3_600_000)} h)`)
 let mod: BridgeClient | null = null
 if (process.env.LE_BRIDGE === 'localexile') {
   const dir = process.env.LE_LOCALEXILE_DIR ?? 'C:/Games/LocalExile 3.29.0/LocalExile'

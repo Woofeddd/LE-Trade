@@ -9,6 +9,7 @@ import { SpecError, toGiveSpec } from '../domain/item-spec.ts'
 import type { RateSource } from '../domain/rates.ts'
 import type { Item, Offer, Price } from '../domain/types.ts'
 import { fairValueChaos } from '../domain/valuation.ts'
+import { historyLabel } from '../domain/history.ts'
 import { EquipError, compareEquip, equip, slotsFor } from '../domain/equipment.ts'
 import { LEAGUE, offerOfToken, toTradeResult } from './trade.ts'
 import { pack } from './character-window.ts'
@@ -52,6 +53,22 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     const limit = Number(req.query.limit ?? 50), since = Number(req.query.since ?? 0)
     const rows = market.salesLog.filter(s => (!req.query.kind || s.kind === req.query.kind) && s.at > since)
     return { leagueDay: market.phase.leagueDay, total: market.salesLog.length, sales: rows.slice(-limit) }
+  })
+  // ---- price history and market events (the site's charts and news) ----
+  app.get<{ Querystring: { key?: string; hours?: string } }>('/api/le/history', { logLevel: 'warn' }, async (req, reply) => {
+    const key = req.query.key ?? ''
+    if (!/^(unique|gem|rare|class|base):.{1,80}$/.test(key)) return reply.code(400).send({ error: 'invalid key' })
+    const hours = Math.min(24 * 30, Math.max(1, Number(req.query.hours ?? 168) || 168))
+    return { key, label: historyLabel(key), points: market.history.series(key, hours) }
+  })
+  app.get('/api/le/events', { logLevel: 'warn' }, async () => {
+    const now = Date.now()
+    return { now, events: market.events.recent(now).map(e => ({ ...e, active: e.start <= now && e.end > now })) }
+  })
+  // Dev: start a market event now (kind: streamer, gemSpike, nerf, flood, meta; empty: any).
+  app.post<{ Body: { kind?: string } }>('/api/le/dev/events', async (req, reply) => {
+    const e = market.startEvent(req.body?.kind || undefined)
+    return e ?? reply.code(409).send({ error: 'no event could start (unknown kind, or no target fits)' })
   })
   app.post('/api/le/dev/console', async () => ({ message: openMarketConsole(Number(process.env.PORT ?? 3000)) }))
   app.get('/api/le/dev/clock', { logLevel: 'warn' }, async () => ({ phase: market.phase.id, leagueDay: market.phase.leagueDay, clock: market.clock }))

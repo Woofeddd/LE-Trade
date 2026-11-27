@@ -4,8 +4,9 @@ import { valuation as V } from './data.ts'
 import { basePriceAt, clusterBasePriceAt, findUnique, forbiddenPriceAt, ninja, seriesAt, smoothedAt, uniquePriceAt } from './ninja.ts'
 import { gemPriceAt } from './gems.ts'
 import { league } from './league.ts'
-import { baseByName, catalogBases, catalogUniques, searchStats, uniqueByName } from './catalog.ts'
+import { baseByName, catalogBases, catalogMods, catalogUniques, searchStats, uniqueByName } from './catalog.ts'
 import type { Grade, Item, Phase, Slot } from './types.ts'
+import { buildTable, buildValueChaos } from './builds.ts'
 
 const hashOf = (id: string) => id.slice(id.indexOf('.') + 1)
 /** Grades by stat hash per slot: gradeTexts resolved through the official stat list, then explicit grades. */
@@ -56,7 +57,85 @@ export function fairValueChaos(item: Item, phase: Phase): number {
   }
   // Uniques carry real market prices already; the phase's category scale is for generated rares and bases.
   const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) : categoryFactor(phase.categoryPriceScale, item.category) * league().categoryFactor(item.category)
-  return Math.max(V.minPriceChaos, Math.round(baseFairValue(item, phase) * scale))
+  const base = baseFairValue(item, phase) * scale
+  // poe.ninja prices a typical copy: its rolls, links and corruption move a unique's price from there.
+  return Math.max(V.minPriceChaos, Math.round(item.rarity === 'unique' ? uniqueCopyValue(item, base, phase) : base))
+}
+
+// ---- a unique's own copy (valuation.json uniqueRolls, uniqueLinks, corruptionImplicits) ----
+
+/** What this copy of a unique is worth against a typical one (`typical`, poe.ninja's price): roll quality, links, corruption. */
+export function uniqueCopyValue(item: Item, typical: number, phase: Phase): number {
+  let v = typical * rollFactor(item, typical) * corruptionFactor(item)
+  v += linkValue(item, phase)
+  return v
+}
+
+/** Where a unique's ranged rolls sit (0 = all lowest, 1 = all highest); null when it has none worth comparing. */
+export function rollQuality(item: Item): number | null {
+  const name = item.name.replace(/^Foulborn /, '')
+  const u = catalogUniques.find(x => x.name === name && x.base === item.baseType)
+  if (!u) return null
+  // The unique's own ranges where it has them, else its mod's (unique mods carry the unique's ranges themselves).
+  const ranges = new Map<string, Record<string, [number, number]> | undefined>()
+  for (const r of [...u.implicits, ...u.mods]) ranges.set(r.mod, r.ranges)
+  for (const g of u.groups ?? []) for (const o of g.options) ranges.set(o.mod, undefined)
+  let sum = 0, n = 0
+  for (const m of [...(item.implicits ?? []), ...(item.mods ?? [])]) {
+    if (m.mutated || !ranges.has(m.id)) continue
+    const r = ranges.get(m.id), def = catalogMods.get(m.id)
+    m.values.forEach((v, i) => {
+      const x = r?.[String(i)] ?? (def?.stats[i] ? [def.stats[i].min, def.stats[i].max] as [number, number] : undefined)
+      if (!x) return
+      const lo = Math.min(x[0], x[1]), hi = Math.max(x[0], x[1])
+      // A range below zero is a drawback or a reduction: which end is better is not clear, so it does not count.
+      if (hi - lo < 1 || hi <= 0) return
+      sum += Math.min(1, Math.max(0, (v - lo) / (hi - lo))); n++
+    })
+  }
+  return n ? sum / n : null
+}
+
+function rollFactor(item: Item, typical: number): number {
+  const R = X.uniqueRolls
+  if (!R || typical < (R.minChaos ?? 0)) return 1
+  const q = rollQuality(item)
+  if (q == null) return 1
+  const pts: [number, number][] = R.points
+  let f = pts[pts.length - 1][1]
+  for (let i = 1; i < pts.length; i++) if (q <= pts[i][0]) { const [a, fa] = pts[i - 1], [b, fb] = pts[i]; f = fa + (fb - fa) * (q - a) / Math.max(b - a, 1e-9); break }
+  // Cheap uniques: buyers barely look at the rolls (full effect from fullChaos on).
+  const weight = Math.min(1, Math.max(0, (Math.log(typical) - Math.log(R.minChaos ?? 1)) / Math.max(1e-9, Math.log(R.fullChaos ?? 100) - Math.log(R.minChaos ?? 1))))
+  return 1 + (f - 1) * weight
+}
+
+/** Corruption: a valued corruption implicit (by its text), nothing to show for it, or two (double corruption). */
+function corruptionFactor(item: Item): number {
+  if (!item.corrupted) return 1
+  const C = X.corruptionImplicits
+  if (!C) return 1
+  const name = item.name.replace(/^Foulborn /, '')
+  const u = catalogUniques.find(x => x.name === name && x.base === item.baseType)
+  // Always-corrupted uniques (Atziri's, Vaal) are priced as poe.ninja has them.
+  if (u?.corrupted) return 1
+  const own = new Set(u?.implicits.map(r => r.mod) ?? [])
+  const corruption = (item.implicits ?? []).filter(m => !own.has(m.id))
+  if (!corruption.length) return C.none ?? 1
+  let f = 1
+  for (const m of corruption) {
+    const text = m.lines.map(l => l.text).join(' ')
+    const hit = (C.rules as { match: string; factor: number }[]).find(r => new RegExp(r.match, 'i').test(text))
+    f *= hit?.factor ?? C.other ?? 1
+  }
+  return f * (item.doubleCorrupted ? C.double ?? 1 : 1)
+}
+
+/** Five and six links on items that take six sockets: what the links cost to make (in chaos at price scale 1). */
+function linkValue(item: Item, phase: Phase): number {
+  const L = X.uniqueLinks
+  const most = Math.max(0, ...(item.sockets ?? []).map(g => g.length))
+  const v = L?.[String(most)]
+  return v ? v * phase.priceScale : 0
 }
 
 /** Drop-weighted mean price of the drop-enabled uniques on a base (what an unidentified one is worth). */
@@ -134,18 +213,24 @@ function baseFairValue(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round((basePrice ?? 0) + mods))
   }
   const affixes = affixesOf(item)
-  let score = 0
-  for (const a of affixes) {
-    const tf = V.tierFactor[a.tier - 1] ?? V.tierFactor[V.tierFactor.length - 1]
-    // Hybrid mods (two stats) count by their best line, a little more than a single stat.
-    score += V.gradeWeights[a.grade ?? gradeOf(item, a.id)] * tf * (a.crafted ? X.craftedFactor ?? 0.35 : 1) * (a.hashes.length > 1 ? X.hybridFactor ?? 1 : 1)
-  }
-  let price = (V.baseValueChaos[item.slot as Slot] ?? 0) * Math.pow(score, V.scoreExponent)
-
-  for (const syn of synergies) {
-    if (syn.slot !== item.slot) continue
-    const ok = syn.parts.every((hs: Set<string>) => affixes.some(a => a.hashes.some(h => hs.has(h)) && a.tier <= syn.requireMaxTier))
-    if (ok) price *= syn.factor
+  let price: number
+  // Build Demand (builds.ts, valuation.json rareModel "builds"): what the builds that would wear it pay, from its totals,
+  // key mods and weapon DPS. Slots builds.json does not price (jewels, flasks) and legacy items use the Valuation Matrix.
+  const builds = X.rareModel === 'builds' && item.mods && buildTable.baseChaos[item.slot as Slot] ? buildValueChaos(item).chaos : 0
+  if (builds > 0) price = builds
+  else {
+    let score = 0
+    for (const a of affixes) {
+      const tf = V.tierFactor[a.tier - 1] ?? V.tierFactor[V.tierFactor.length - 1]
+      // Hybrid mods (two stats) count by their best line, a little more than a single stat.
+      score += V.gradeWeights[a.grade ?? gradeOf(item, a.id)] * tf * (a.crafted ? X.craftedFactor ?? 0.35 : 1) * (a.hashes.length > 1 ? X.hybridFactor ?? 1 : 1)
+    }
+    price = (V.baseValueChaos[item.slot as Slot] ?? 0) * Math.pow(score, V.scoreExponent)
+    for (const syn of synergies) {
+      if (syn.slot !== item.slot) continue
+      const ok = syn.parts.every((hs: Set<string>) => affixes.some(a => a.hashes.some(h => hs.has(h)) && a.tier <= syn.requireMaxTier))
+      if (ok) price *= syn.factor
+    }
   }
   if (item.meta || V.metaBases.includes(item.baseType)) price *= V.metaBaseFactor
   const ilvl = V.ilvlFactors.find(f => item.ilvl >= f.minIlvl)
