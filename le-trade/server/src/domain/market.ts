@@ -184,6 +184,9 @@ export class Market {
     return true
   }
 
+  /** The exact league day at a time (the League Clock runs on between ticks; earlier times count back along it). */
+  leagueDayAt(now: number): number { return Math.max(0, this.dayNow(now)) }
+
   /** The exact league day now (the League Clock runs on between ticks). */
   private dayNow(now: number): number {
     return this.clock ? this.clock.day0 + (now - this.clock.t0) / (this.clock.minutesPerDay * 60_000) : this.phase.leagueDay

@@ -11,6 +11,9 @@
     "import:ninja": "tsx scripts/import-ninja.ts",
     "import:items": "tsx scripts/import-items.ts",
     "import:gems": "tsx scripts/import-gems.ts",
+    "import:affixes": "tsx scripts/import-affixes.ts",
+    "fetch:exchange": "tsx scripts/fetch-exchange.ts",
+    "import:exchange": "tsx scripts/import-exchange.ts",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {

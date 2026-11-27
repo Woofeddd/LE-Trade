@@ -20,6 +20,9 @@ export interface CatalogBase {
   /** Cluster jewel: passive count range and themes (enchant lines, trade id, explicit pool with the theme's notables). */
   cluster?: { size: string; min: number; max: number; passivesTrade: string | null; socketsTrade: string | null; socketMod: string | null; themes: { name: string; tag: string; row: number; lines: string[]; trade: string | null; pool: string }[] }
   pool: string
+  /** false: the base only exists as a unique (Timeless Jewel, Talismans …); never generated as Normal/Magic/Rare. */
+  rare?: false
+  rareReason?: string
   armour?: { ar: [number, number]; ev: [number, number]; es: [number, number]; ward: [number, number] }
   block?: number
   weapon?: { crit: number; aps: number; min: number; max: number; range: number }
@@ -52,7 +55,9 @@ export interface StatGroup { id: string; label: string; entries: { id: string; t
 
 export const catalogBases = load<CatalogBase[]>('bases.json')
 export const catalogMods = new Map(load<CatalogMod[]>('mods.json').map(m => [m.id, m]))
-export const pools = load<Record<string, { mod: string; weight: number }[]>>('pools.json')
+/** A pool entry: spawn weight on the bases using this pool and, for explicit pools, the mod's tier on them (import:affixes). */
+export interface PoolEntry { mod: string; weight: number; tier?: number; tierCount?: number }
+export const pools = load<Record<string, PoolEntry[]>>('pools.json')
 const descs = load<Desc[]>('descs.json')
 export const searchStats = load<StatGroup[]>('stats.json')
 export const baseByName = new Map(catalogBases.map(b => [b.name, b]))
@@ -107,6 +112,7 @@ export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
     const dps: number[] = vals.map(() => 2)
     for (const [h, n] of variant.handlers) if (HANDLERS[h]) { shown[n - 1] = HANDLERS[h](shown[n - 1]); if (DECIMALS[h] !== undefined) dps[n - 1] = DECIMALS[h] }
     const BREAK = String.fromCharCode(92) + 'n'
+    const parts: ModLine[] = []
     variant.text.split(BREAK).forEach((part, pi) => {
       let next = 0
       const used: number[] = []
@@ -120,10 +126,67 @@ export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
       let value = used.length > 1 && l.avg[pi] ? (used[0] + used[1]) / 2 : used[0]
       if (value !== undefined && variant.handlers.some(([h]) => h === 'negate') && /reduced|less/.test(part)) value = -value
       const trade = l.trade[pi]
-      out.push({ text: (def.prefix ?? '') + text, ...(trade ? { trade } : {}), ...(value !== undefined ? { value: Math.round(value * 100) / 100 } : {}) })
+      parts.push({ text: (def.prefix ?? '') + text, ...(trade ? { trade } : {}), ...(value !== undefined ? { value: Math.round(value * 100) / 100 } : {}) })
     })
+    // A multi-line description is one stat on the trade site ("Grants Immunity to Ignite for # seconds if used while
+    // Ignited" + "Removes all Burning when used"): its id goes on the first line when no single line has one.
+    if (parts.length > 1 && !parts.some(x => x.trade)) {
+      const id = tradeByTemplate().get(variant.text.split(BREAK).map(x => x.replace(/\{[^}]*\}/g, '#')).join('\n').toLowerCase())
+      if (id) parts[0] = { ...parts[0], trade: id }
+    }
+    out.push(...parts)
   }
   return out
+}
+let templates: Map<string, string> | undefined
+/** Explicit trade stat ids by their lower-cased text ("#" for numbers), for lines the import could not map. */
+function tradeByTemplate(): Map<string, string> {
+  if (!templates) {
+    templates = new Map()
+    for (const g of searchStats) if (g.id === 'explicit') for (const e of g.entries) { const k = e.text.toLowerCase(); if (!templates.has(k)) templates.set(k, e.id) }
+  }
+  return templates
+}
+
+/** A tooltip line of one item section with the mods behind it (indexes into that section's mods). */
+export interface DisplayLine { text: string; trade?: string; mods: number[] }
+/** One section's lines as the game's tooltip and the official API show them: ordered by stat description (the order of
+ *  stat_descriptions.txt, e.g. attributes before accuracy before evasion), the same stat from several mods summed into
+ *  one line (Life prefix + Life/Armour hybrid = one Life line). Clients label a line's tier through `hashes`, which must
+ *  follow this order. Values carry the base's mod effect. Mods outside the catalog keep their own lines, last. */
+export function displayLines(mods: ItemMod[], baseType?: string): DisplayLine[] {
+  const rules = affixRules(baseType ? baseByName.get(baseType)?.implicits ?? [] : [])
+  const groups = new Map<number, { line: CatalogMod['lines'][number]; stats: Map<string, number>; mods: number[] }>()
+  const rest: (DisplayLine & { order: number })[] = []
+  mods.forEach((m, i) => {
+    const def = catalogMods.get(m.id)
+    if (!def || m.veiled || def.prefix || !def.lines.length) { m.lines.forEach(l => rest.push({ order: Infinity, text: l.text, ...(l.trade ? { trade: l.trade } : {}), mods: [i] })); return }
+    const vals = withEffect(m.values, m.kind === 'implicit' ? 0 : effectOf(rules, m.kind))
+    for (const l of def.lines) {
+      let g = groups.get(l.desc)
+      if (!g) groups.set(l.desc, g = { line: l, stats: new Map(), mods: [] })
+      if (!g.mods.includes(i)) g.mods.push(i)
+      for (const s of descs[l.desc].stats) {
+        const k = def.stats.findIndex(x => x.id === s)
+        if (k >= 0) g.stats.set(s, (g.stats.get(s) ?? 0) + vals[k])
+      }
+    }
+  })
+  const out: (DisplayLine & { order: number })[] = []
+  for (const [desc, g] of groups) {
+    const stats = [...g.stats]
+    const synth = { id: '', name: '', generation: 0, level: 0, tier: 0, families: [], tags: [], stats: stats.map(([id, v]) => ({ id, min: v, max: v })), lines: [g.line] } as CatalogMod
+    const rendered = renderMod(synth, stats.map(([, v]) => v))
+    // One description is one line of the official API, also when it spans two text lines (joined by a newline, one stat
+    // id): flask immunities, "Effect does not Queue" … Descriptions whose lines are separate trade stats stay apart.
+    const ids = new Set(rendered.map(l => l.trade).filter(Boolean))
+    if (rendered.length > 1 && ids.size <= 1) out.push({ order: desc, text: rendered.map(l => l.text).join('\n'), ...(ids.size ? { trade: [...ids][0] } : {}), mods: g.mods })
+    else for (const l of rendered) out.push({ order: desc, text: l.text, ...(l.trade ? { trade: l.trade } : {}), mods: g.mods })
+  }
+  // A line the import left without a stat id: the trade site's stat with the same text ("Socketed Gems are Supported by
+  // Level # Chance to Poison"), so `hashes` keeps one entry per line wherever the site has the stat.
+  for (const l of out) if (!l.trade) { const id = tradeByTemplate().get(l.text.replace(/\d+(\.\d+)?/g, '#').toLowerCase()); if (id) l.trade = id }
+  return [...out, ...rest].sort((a, b) => a.order - b.order).map(({ order, ...l }) => { void order; return l })
 }
 
 // ---------- properties ----------
@@ -231,24 +294,70 @@ export function computeStats(item: Item): Record<string, number> {
   const ms = item.mods ?? []
   const pre = ms.filter(m => m.kind === 'prefix').length, suf = ms.filter(m => m.kind === 'suffix').length
   if (item.rarity !== 'unique') {
-    const cap = item.rarity === 'normal' ? 0 : item.rarity === 'magic' ? 1 : 3
+    // Open slots: the base's limits (Composite Ring: 6 prefixes, no suffix); jewels 2/2.
+    const rules = affixRules(baseByName.get(item.baseType)?.implicits ?? [])
+    const side = (n: number) => (item.rarity === 'normal' ? 0 : item.rarity === 'magic' ? Math.min(1, n) : item.category?.startsWith('jewel') ? Math.min(2, n) : n)
+    const capP = side(rules.prefixes), capS = side(rules.suffixes)
     add('pseudo.pseudo_number_of_prefix_mods', pre); add('pseudo.pseudo_number_of_suffix_mods', suf)
     add('pseudo.pseudo_number_of_affix_mods', pre + suf)
-    add('pseudo.pseudo_number_of_empty_prefix_mods', cap - pre); add('pseudo.pseudo_number_of_empty_suffix_mods', cap - suf)
-    add('pseudo.pseudo_number_of_empty_affix_mods', 2 * cap - pre - suf)
+    add('pseudo.pseudo_number_of_empty_prefix_mods', Math.max(0, capP - pre)); add('pseudo.pseudo_number_of_empty_suffix_mods', Math.max(0, capS - suf))
+    add('pseudo.pseudo_number_of_empty_affix_mods', Math.max(0, capP + capS - pre - suf))
   }
   return out
 }
 
+/** What a base's implicits change about its affixes (3.25 experimental rings and amulets): how many prefixes and
+ *  suffixes a rare may hold (3/3 by default), the effect of its explicit prefixes/suffixes in percent, and whether its
+ *  implicit can be changed (no Vaal implicit, Eldritch or synthesis implicits). */
+export interface AffixRules { prefixes: number; suffixes: number; prefixEffect: number; suffixEffect: number; locked: boolean }
+export function affixRules(implicitIds: string[]): AffixRules {
+  const r: AffixRules = { prefixes: 3, suffixes: 3, prefixEffect: 0, suffixEffect: 0, locked: false }
+  for (const id of implicitIds) for (const s of catalogMods.get(id)?.stats ?? []) {
+    if (s.id === 'local_maximum_prefixes_allowed_+') r.prefixes += s.max
+    else if (s.id === 'local_maximum_suffixes_allowed_+') r.suffixes += s.max
+    else if (s.id === 'local_prefix_mod_effect_+%') r.prefixEffect += s.max
+    else if (s.id === 'local_suffix_mod_effect_+%') r.suffixEffect += s.max
+    else if (s.id === 'local_explicit_mod_effect_+%') { r.prefixEffect += s.max; r.suffixEffect += s.max }
+    else if (s.id === 'local_implicit_mod_cannot_be_changed' && s.max) r.locked = true
+  }
+  r.prefixes = Math.max(0, r.prefixes); r.suffixes = Math.max(0, r.suffixes)
+  return r
+}
+
+/** Rolled values as the tooltip shows them under an increased mod effect (rounded towards zero). */
+export const withEffect = (values: number[], effect: number): number[] => (effect ? values.map(v => Math.trunc(v * (100 + effect) / 100)) : values)
+/** The mod effect a base gives an explicit mod of this side (crafted mods are explicit too). */
+export const effectOf = (rules: AffixRules, kind: ItemMod['kind']): number => (kind === 'prefix' ? rules.prefixEffect : kind === 'suffix' ? rules.suffixEffect : 0)
+
+/** A mod's tier on this base as the game numbers it (per base, highest level = 1), from the base's explicit pools. */
+const tierCache = new Map<string, Map<string, PoolEntry>>()
+export function baseTier(base: CatalogBase | undefined, modId: string): { tier: number; tierCount?: number } | undefined {
+  if (!base) return undefined
+  let m = tierCache.get(base.id)
+  if (!m) {
+    m = new Map()
+    const keys = [base.pool, ...Object.values(base.influence ?? {}), ...(base.cluster?.themes.map(t => t.pool) ?? [])]
+    for (const k of keys) for (const e of pools[k] ?? []) if (e.tier && !m.has(e.mod)) m.set(e.mod, e)
+    tierCache.set(base.id, m)
+  }
+  const e = m.get(modId)
+  return e ? { tier: e.tier!, tierCount: e.tierCount } : undefined
+}
+
 /** Legacy items (before the catalog) carry `affixes` with a "#" text instead of mods. */
 export function explicitLines(item: Item): string[] {
-  if (item.mods) return item.mods.filter(m => !m.fractured && !m.crafted && !m.veiled && !m.mutated).flatMap(m => m.lines.map(l => l.text))
+  if (item.mods) return displayLines(explicitOf(item), item.baseType).map(l => l.text)
   if (item.rarity === 'unique') return item.variant ? [item.variant] : [] // legacy unique (price only)
   return (item.affixes ?? []).map(a => a.text.replace('#', String(a.value)))
 }
-export const fracturedLines = (item: Item) => (item.mods ?? []).filter(m => m.fractured).flatMap(m => m.lines.map(l => l.text))
-export const craftedLines = (item: Item) => (item.mods ?? []).filter(m => m.crafted).flatMap(m => m.lines.map(l => l.text))
-export const mutatedLines = (item: Item) => (item.mods ?? []).filter(m => m.mutated).flatMap(m => m.lines.map(l => l.text))
+/** The mods of each tooltip section (the official API lists fractured, crafted and mutated lines apart from explicit ones). */
+export const explicitOf = (item: Item) => (item.mods ?? []).filter(m => !m.fractured && !m.crafted && !m.veiled && !m.mutated)
+export const fracturedOf = (item: Item) => (item.mods ?? []).filter(m => m.fractured)
+export const craftedOf = (item: Item) => (item.mods ?? []).filter(m => m.crafted)
+export const mutatedOf = (item: Item) => (item.mods ?? []).filter(m => m.mutated)
+export const fracturedLines = (item: Item) => displayLines(fracturedOf(item), item.baseType).map(l => l.text)
+export const craftedLines = (item: Item) => displayLines(craftedOf(item), item.baseType).map(l => l.text)
+export const mutatedLines = (item: Item) => displayLines(mutatedOf(item), item.baseType).map(l => l.text)
 export const veiledLines = (item: Item) => (item.mods ?? []).filter(m => m.veiled).map(m => m.name)
 export const enchantLines = (item: Item) => (item.enchants ?? []).flatMap(m => m.lines.map(l => l.text))
 export function implicitLines(item: Item): string[] {

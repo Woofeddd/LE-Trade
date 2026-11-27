@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { phaseTable } from '../src/domain/data.ts'
-import { baseByName, catalogMods, rareWords } from '../src/domain/catalog.ts'
+import { affixRules, baseByName, catalogBases, catalogMods, pools, rareWords, renderMod } from '../src/domain/catalog.ts'
 import { generateItem, rareAffixCount, rollSockets } from '../src/domain/generator.ts'
 import { Rng } from '../src/domain/rng.ts'
 import type { Item, Phase } from '../src/domain/types.ts'
@@ -30,9 +30,10 @@ test('every rolled affix respects side caps, families and item level', () => {
   for (const it of items(2, 3000)) {
     if (it.rarity === 'normal') { assert.equal(it.mods.length, 0); continue }
     const jewel = it.category.startsWith('jewel')
-    const cap = it.rarity === 'magic' ? 1 : jewel ? 2 : 3
+    const rules = affixRules(baseByName.get(it.baseType)!.implicits)
+    const cap = (n: number) => (it.rarity === 'magic' ? Math.min(1, n) : jewel ? Math.min(2, n) : n)
     const pre = it.mods.filter(m => m.kind === 'prefix').length, suf = it.mods.length - pre
-    assert.ok(pre <= cap && suf <= cap, `${it.name}: ${pre}p/${suf}s`)
+    assert.ok(pre <= cap(rules.prefixes) && suf <= cap(rules.suffixes), `${it.name} (${it.baseType}): ${pre}p/${suf}s`)
     const fams = it.mods.flatMap(m => catalogMods.get(m.id)?.families ?? [])
     assert.equal(new Set(fams).size, fams.length, `${it.name}: family twice`)
     for (const m of explicit(it)) assert.ok(m.level <= it.ilvl, `${m.id} lvl ${m.level} > ilvl ${it.ilvl}`)
@@ -83,4 +84,88 @@ test('later phases list better rolls without changing what can roll', () => {
   }
   const late = phases.reduce((a, p) => (p.qualityBias > a.qualityBias ? p : a))
   assert.ok(tierScore(items(7, 2000, late)) > tierScore(items(7, 2000, raw)) + 0.03)
+})
+
+// ---- affix database (import:affixes): only mods the base can roll, the base's affix limits, per-base tiers ----
+const forced = (seed: number, base: string, n: number, ilvl = 84) => {
+  const rng = new Rng(seed), b = baseByName.get(base)!
+  return Array.from({ length: n }, () => generateItem(rng, raw, { category: b.category, ilvl, normal: false, magic: false, base }))
+}
+
+test('every explicit mod comes from a pool of its base (normal, influence, cluster theme, bench)', () => {
+  for (const it of items(11, 4000)) {
+    const b = baseByName.get(it.baseType)!
+    const keys = [b.pool, ...Object.values(b.influence ?? {}), ...(b.cluster?.themes.map(t => t.pool) ?? []), ...(b.crafted ? [b.crafted] : [])]
+    const allowed = new Set(keys.flatMap(k => (pools[k] ?? []).map(e => e.mod)))
+    for (const m of it.mods) if (!m.veiled) assert.ok(allowed.has(m.id), `${it.baseType}: ${m.id} not in its pools`)
+    assert.ok(!it.mods.some(m => /Royale/.test(m.id)), `${it.baseType}: PoE Royale mod`)
+  }
+})
+
+test('unique-only bases (Timeless Jewel, Talismans, Kalandra ring ...) are never generated', () => {
+  const only = new Set(catalogBases.filter(b => b.rare === false).map(b => b.name))
+  assert.ok(only.has('Timeless Jewel') && only.has('Black Maw Talisman') && only.has('Ring'))
+  for (const it of items(12, 4000)) assert.ok(!only.has(it.baseType), it.baseType)
+})
+
+test('affix-limit implicits hold: Composite Ring 6/0, Ratcheting Ring 0/6, Simplex Amulet 1/2', () => {
+  const sides = (it: Item) => [it.mods.filter(m => m.kind === 'prefix').length, it.mods.filter(m => m.kind === 'suffix').length]
+  const composite = forced(13, 'Composite Ring', 300).filter(i => i.rarity === 'rare')
+  assert.ok(composite.length > 200)
+  for (const it of composite) assert.equal(sides(it)[1], 0, `Composite Ring with a suffix: ${it.mods.map(m => m.id)}`)
+  assert.ok(composite.some(it => sides(it)[0] >= 4), 'Composite Ring rolls more than 3 prefixes')
+  for (const it of forced(14, 'Ratcheting Ring', 300)) assert.equal(sides(it)[0], 0)
+  for (const it of forced(15, 'Simplex Amulet', 300)) { const [p, s] = sides(it); assert.ok(p <= 1 && s <= 2, `${p}p/${s}s`) }
+  // "Implicit Modifiers Cannot Be Changed": the implicit stays, also when corrupted.
+  for (const it of forced(16, 'Composite Ring', 400)) assert.deepEqual(it.implicits.map(m => m.id), ['MaxPrefixMaxSuffixImplicitE3'])
+})
+
+test('increased explicit mod effect shows on the lines, the raw rolls stay for the game (Simplex Amulet +100%)', () => {
+  let checked = 0
+  for (const it of forced(17, 'Simplex Amulet', 200)) for (const m of it.mods) {
+    const def = catalogMods.get(m.id)!
+    def.stats.forEach((s, i) => assert.ok(m.values[i] >= Math.min(s.min, s.max) && m.values[i] <= Math.max(s.min, s.max), `${m.id} raw ${m.values[i]}`))
+    assert.deepEqual(m.lines.map(l => l.text), renderMod(def, m.values.map(v => v * 2)).map(l => l.text), m.id)
+    checked++
+  }
+  assert.ok(checked > 50, `checked ${checked}`)
+})
+
+test('tiers are counted per base, as the game shows them (+35 Mana on a ring is T9 of 13)', () => {
+  for (const it of forced(18, 'Diamond Ring', 400)) for (const m of it.mods.filter(x => !x.crafted && !x.veiled)) {
+    const e = (pools[baseByName.get('Diamond Ring')!.pool] ?? []).find(x => x.mod === m.id)
+    if (!e) continue // influence mod
+    assert.equal(m.tier, e.tier); assert.equal(m.tierCount, e.tierCount)
+  }
+  const ring = pools[baseByName.get('Diamond Ring')!.pool]
+  const mana = ring.find(e => e.mod === 'IncreasedMana5')!
+  assert.deepEqual([mana.tier, mana.tierCount], [9, 13])
+  // Somatic Wand cannot roll caster mods: its generation weights are its own, not Driftwood Wand's.
+  assert.notEqual(baseByName.get('Somatic Wand')!.pool, baseByName.get('Driftwood Wand')!.pool)
+})
+
+// ---- tooltip order: clients label each line's tier (P6, S2) through extended.hashes, so lines and hashes must agree ----
+test('explicit lines follow the stat description order, merge equal stats, and hashes point at the mods behind each line', async () => {
+  const { itemJson } = await import('../src/api/item-json.ts')
+  const { displayLines, explicitOf } = await import('../src/domain/catalog.ts')
+  let merged = 0
+  for (const it of items(19, 3000)) {
+    if (it.rarity === 'unique' || it.identified === false) continue
+    const j = itemJson(it, 'x')
+    const lines = j.explicitMods as string[], hashes = j.extended.hashes.explicit as [string, number[]][], ext = j.extended.mods.explicit as { tier: string }[]
+    const shown = displayLines(explicitOf(it), it.baseType)
+    assert.deepEqual(lines, shown.map(l => l.text))
+    // hashes: one per line that has a stat id, in line order, each naming mods that exist
+    assert.deepEqual(hashes.map(h => h[0]), shown.filter(l => l.trade).map(l => l.trade))
+    for (const [, idx] of hashes) for (const i of idx) assert.ok(ext[i], `${it.baseType}: hash points at mod ${i}`)
+    if (hashes.some(h => h[1].length > 1)) merged++
+  }
+  assert.ok(merged > 50, `merged lines on ${merged} items`)
+  // The screenshot's ring: Evasion (P), ES (P), Dexterity (S), Accuracy/Light Radius (S), Mana Regeneration (S).
+  const ring = { ...items(20, 1)[0], baseType: 'Diamond Ring', category: 'accessory.ring', rarity: 'rare' as const, mods: [] as Item['mods'] }
+  const mod = (id: string, kind: 'prefix' | 'suffix', values: number[]) => ({ id, name: '', kind, tier: 1, level: 1, values, lines: renderMod(catalogMods.get(id)!, values) })
+  ring.mods = [mod('IncreasedEvasionRating4', 'prefix', [62]), mod('IncreasedEnergyShield4', 'prefix', [20]), mod('Dexterity5', 'suffix', [23]),
+    mod('LocalLightRadiusAndAccuracy3', 'suffix', [10, 12]), mod('ManaRegeneration5', 'suffix', [58])]
+  const order = displayLines(ring.mods, ring.baseType)
+  assert.deepEqual(order.map(l => l.mods[0]), [2, 3, 0, 1, 4, 3], order.map(l => l.text).join(' | '))
 })

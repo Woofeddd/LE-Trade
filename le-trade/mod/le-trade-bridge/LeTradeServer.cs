@@ -10,7 +10,7 @@ namespace LeTrade.Bridge;
 
 /// <summary>The settings the player tunes in Waypoint (settings.json, ADR 0007).</summary>
 sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan, bool AsyncWindow, bool MarketConsole,
-    int MaxOffers = 25000, int TickSeconds = 5, int RevalueMinutes = 10)
+    int MaxOffers = 25000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true)
 {
     /// <summary>The performance settings as one value: a running server with other ones is restarted (LeTradeServer.Ensure).</summary>
     public string Tuning => FormattableString.Invariant($"{MaxOffers}/{TickSeconds}/{RevalueMinutes}");

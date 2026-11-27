@@ -1,10 +1,13 @@
 // Rate Source: chaos value per currency.
 // 1. liveeconomy mod's rates.json, if configured (LE_RATES_FILE = path, or LE_RATES_URL = e.g. http://localhost:6114/rates.json)
-// 2. otherwise poe.ninja league data at the League Phase's league day
+// 2. otherwise Faustus's exchange prices (faustus.ts: poe.ninja's 3.29 exchange history, rolled ±10% per league) at the
+//    League Phase's league day, else poe.ninja's currency series
 // 3. otherwise the fallback values in currencies.json
 import { readFile } from 'node:fs/promises'
 import { currencyTable } from './data.ts'
 import { ninja, seriesAt } from './ninja.ts'
+import { exchangeChaos, exchangeData } from './faustus.ts'
+import { league } from './league.ts'
 
 type LeagueRates = Record<string, { Chaos?: number; chaos?: number }>
 interface LiveEconomyRates { Current?: string; current?: string; Leagues?: Record<string, LeagueRates>; leagues?: Record<string, LeagueRates> }
@@ -21,12 +24,14 @@ export class RateSource {
   /** Applies poe.ninja rates for a league day, unless live rates are in use. */
   setDay(day: number): void {
     if (this.live || !ninja) return
+    // Faustus's exchange (faustus.ts) when its data is there: the same rolled prices the game's exchange trades at.
+    const seed = league().seed
     for (const c of currencyTable.currencies) {
-      const v = seriesAt(ninja.currency[c.id], day)
+      const v = exchangeChaos(c.metadata, day, seed) ?? seriesAt(ninja.currency[c.id], day)
       if (v != null && v > 0) this.rates.set(c.id, v)
     }
     this.rates.set('chaos', 1)
-    this.source = `poe.ninja ${ninja.league} day ${Math.round(day * 100) / 100}`
+    this.source = `${exchangeData ? 'Faustus exchange (poe.ninja' : 'poe.ninja'} ${ninja.league}${exchangeData ? ' ±10%)' : ''} day ${Math.round(day * 100) / 100}`
     this.league = ninja.league
   }
 
