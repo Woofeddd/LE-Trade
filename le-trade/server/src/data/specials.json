@@ -1,0 +1,54 @@
+{
+ "_note": "Special listings (domain/specials.ts). Every chance is per generated listing it can apply to; set one to 0 to turn it off. premiumBases: bases players chase (Experimented bases): listWeight = how often they are listed against other bases (x the poe.ninja scarcity the generator already uses), minDivines = the least a Normal/Magic/Rare one (not corrupted or mirrored) is worth. modFloors: the least an item with that mod is worth, in divines (Delve-only minion mods). altArt: alternate-art copies (race and event rewards), rarities they can be, factor = x Fair Value [min, max], minDivines = [min, max] floor. reflected: a Reflecting Mist was used (rare rings and amulets that are not influenced, synthesised, veiled, fractured or corrupted): every explicit mod's magnitude x magnitude [min, max], each one negated with negativeChance, an all-positive or all-negative result re-rolled with keepUniformChance; the item is Mirrored. bugged: an item that took advantage of a bug or had one happen to its drop: chance, factor and minDivines as for altArt, kinds = relative weights of what is wrong with it (abyssSocket: an Abyssal socket on a ring, amulet or belt; wrongBase: a mod from another item class; legacyRoll: a mod rolled overRoll [min, max] above its range; extraAffix: one prefix or suffix more than the base allows (a 4-mod Simplex Amulet); influencedSynthesised: both influenced and synthesised; fracturedInfluenced: fractured and influenced; extraSockets: more sockets than the base holds, all linked), labels = what the listing says.",
+ "premiumBases": {
+  "Simplex Amulet": { "listWeight": 0.08, "minDivines": 40 },
+  "Focused Amulet": { "listWeight": 0.12, "minDivines": 25 },
+  "Helical Ring": { "listWeight": 0.15, "minDivines": 10 },
+  "Cogwork Ring": { "listWeight": 0.3, "minDivines": 4 },
+  "Manifold Ring": { "listWeight": 0.3, "minDivines": 3 },
+  "Astrolabe Amulet": { "listWeight": 0.35, "minDivines": 2 }
+ },
+ "modFloors": {
+  "MaximumMinionCountSpectreDelve": 6,
+  "MaximumMinionCountZombieDelve": 0.5,
+  "DelveBootsAdditionalSpectre1_": 1
+ },
+ "altArt": {
+  "chance": 0.00001,
+  "rarities": ["unique"],
+  "factor": [3, 12],
+  "minDivines": [25, 400],
+  "label": "Alternate Art"
+ },
+ "reflected": {
+  "chance": 0.001,
+  "magnitude": [1.5, 2.1],
+  "negativeChance": 0.5,
+  "keepUniformChance": 0.15,
+  "label": "Reflected (Reflecting Mist)"
+ },
+ "bugged": {
+  "chance": 0.0000285714,
+  "factor": [2, 8],
+  "minDivines": [15, 300],
+  "overRoll": [0.2, 0.5],
+  "kinds": {
+   "abyssSocket": 3,
+   "wrongBase": 3,
+   "legacyRoll": 3,
+   "extraAffix": 2,
+   "influencedSynthesised": 1,
+   "fracturedInfluenced": 1,
+   "extraSockets": 1
+  },
+  "labels": {
+   "abyssSocket": "Bugged: Abyssal socket where none can be",
+   "wrongBase": "Bugged: a mod this base cannot roll",
+   "legacyRoll": "Legacy: a roll above today's range",
+   "extraAffix": "Bugged: one affix more than the base allows",
+   "influencedSynthesised": "Bugged: influenced and synthesised",
+   "fracturedInfluenced": "Bugged: fractured and influenced",
+   "extraSockets": "Bugged: more sockets than the base holds"
+  }
+ }
+}

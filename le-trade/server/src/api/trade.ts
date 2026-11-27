@@ -100,7 +100,7 @@ function numeric(o: Offer, id: string): number {
 }
 const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_sockets'])
 
-/** Yes/no misc filters: corrupted, fractured, crafted, synthesised, veiled, enchanted, eldritch and the influences are modelled; the rest are always "No". */
+/** Yes/no misc filters: corrupted, mirrored, fractured, crafted, synthesised, veiled, enchanted, eldritch, alternate art and the influences are modelled; the rest are always "No". */
 const BOOLEAN = new Set(['corrupted', 'mirrored', 'fractured_item', 'synthesised_item', 'crafted', 'enchanted', 'veiled', 'split',
   'shaper_item', 'elder_item', 'crusader_item', 'redeemer_item', 'hunter_item', 'warlord_item', 'searing_item', 'tangled_item', 'alternate_art', 'foil_variation'])
 
@@ -125,6 +125,8 @@ function flag(it: Item, id: string): boolean {
   if (id === 'crafted') return (it.mods ?? []).some(m => m.crafted)
   if (id === 'synthesised_item') return !!it.synthesised
   if (id === 'veiled') return !!it.veiled
+  if (id === 'mirrored') return !!it.mirrored
+  if (id === 'alternate_art') return !!it.altArt
   // Lab enchants count; a cluster jewel's passive count/theme is part of the base, as on the official site.
   if (id === 'enchanted') return !!it.enchants?.length && it.category !== 'jewel.cluster'
   // Eldritch implicits: generation 28 = Searing Exarch, 29 = Eater of Worlds.
@@ -266,7 +268,7 @@ export function toTradeResult(o: Offer, reserved?: { buyer: string; until: numbe
     item: itemJson(it, LEAGUE),
     // LE.trade extension, ignored by official clients
     le: {
-      fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}),
+      fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}), ...(it.special ? { special: it.special.label } : {}),
       ...(reserved ? { reserved: { by: reserved.buyer, until: new Date(reserved.until).toISOString() } } : {}),
     },
   }

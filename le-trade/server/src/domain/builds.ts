@@ -64,6 +64,7 @@ const STAT_FEATURES: Record<string, string[]> = {
   lifeRegen: ['3325883026', '44972811'],
   leech: ['3593843976', '55876295'],
   fireDmg: ['3962278098'], coldDmg: ['3291658075'], lightningDmg: ['2231156303'],
+  spectreCount: ['125218179'], zombieCount: ['966747987'], gemSpectre: ['3235814433'],
 }
 const PSEUDO: Record<string, string> = {
   life: 'pseudo.pseudo_total_life', res: 'pseudo.pseudo_total_elemental_resistance', chaosRes: 'pseudo.pseudo_total_chaos_resistance',
@@ -108,8 +109,10 @@ function share(table: BuildTable, feature: string, value: number, item: Item): n
   const ref = item.slot === 'weapon'
     ? (table.weaponReference[item.class ?? '']?.[feature] ?? table.reference[feature]?.weapon)
     : table.reference[feature]?.[item.slot as Slot]
-  if (!ref || value <= 0) return 0
-  return Math.pow(Math.min(table.overCap, value / ref), table.curve)
+  if (!ref || !value) return 0
+  // A negative value (a Reflected item's negated mod) costs as much as the same positive one is worth.
+  const x = Math.pow(Math.min(table.overCap, Math.abs(value) / ref), table.curve)
+  return value < 0 ? -x : x
 }
 
 /** Each profile's score for the item (0 for profiles that do not buy its slot or class). */
@@ -120,7 +123,7 @@ export function profileScores(item: Item, table = buildTable, features = feature
     const w = p.bySlot?.[slot] ?? p.weights
     let s = 0
     for (const [feature, weight] of Object.entries(w)) s += weight * share(table, feature, features[feature] ?? 0, item)
-    return { id: p.id, label: p.label, score: s * p.popularity }
+    return { id: p.id, label: p.label, score: Math.max(0, s) * p.popularity }
   })
 }
 

@@ -76,6 +76,12 @@ export interface Item {
   synthesised?: boolean; veiled?: boolean
   /** Foulborn unique: one mod replaced by a mutated mod (name carries the Foulborn prefix). */
   foulborn?: boolean
+  /** Mirrored (Mirror of Kalandra copy or a Reflecting Mist half): cannot be modified. */
+  mirrored?: boolean
+  /** Alternate art (race / event reward copy). */
+  altArt?: boolean
+  /** A special listing (specials.ts): what the site says about it, its Fair Value factor and floor in divines. */
+  special?: { kind: 'altArt' | 'reflected' | 'bugged'; label: string; bug?: string; factor?: number; minDivines?: number }
   /** Enchants: Labyrinth enchant, or a cluster jewel's passive count / sockets / theme. */
   enchants?: ItemMod[]
 }

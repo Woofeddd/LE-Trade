@@ -1,0 +1,187 @@
+{
+ "_note": "Mods the generated catalog (mods.json) leaves out because nothing rolls them by weight: Delve fossil-only mods that Farmers (farmers.json) force onto items. Same shape as mods.json.",
+ "mods": [
+  {
+   "id": "MaximumMinionCountSpectreDelve",
+   "name": "Subterranean",
+   "level": 60,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    380
+   ],
+   "tags": [
+    "minion"
+   ],
+   "stats": [
+    {
+     "id": "base_number_of_zombies_allowed",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "base_number_of_skeletons_allowed",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "base_number_of_spectres_allowed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1090,
+     "trade": [
+      "explicit.stat_966747987"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1092,
+     "trade": [
+      "explicit.stat_1225383362"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1091,
+     "trade": [
+      "explicit.stat_125218179"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "generation": 1
+  },
+  {
+   "id": "MaximumMinionCountZombieDelve",
+   "name": "Subterranean",
+   "level": 60,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    380
+   ],
+   "tags": [
+    "minion"
+   ],
+   "stats": [
+    {
+     "id": "base_number_of_zombies_allowed",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "base_number_of_skeletons_allowed",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "base_number_of_spectres_allowed",
+     "min": 0,
+     "max": 0
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1090,
+     "trade": [
+      "explicit.stat_966747987"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1092,
+     "trade": [
+      "explicit.stat_1225383362"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1091,
+     "trade": [
+      "explicit.stat_125218179"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "generation": 1
+  },
+  {
+   "id": "DelveBootsAdditionalSpectre1_",
+   "name": "of the Underground",
+   "level": 1,
+   "tier": 1,
+   "families": [
+    384
+   ],
+   "tags": [
+    "gem",
+    "minion",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "raise_zombie_gem_level_+",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "summon_skeleton_gem_level_+",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "raise_spectre_gem_level_+",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 788,
+     "trade": [
+      "explicit.stat_2739830820"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 790,
+     "trade": [
+      "explicit.indexable_skill_47"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 789,
+     "trade": [
+      "explicit.stat_3235814433"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "generation": 2
+  }
+ ]
+}

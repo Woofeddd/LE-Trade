@@ -50,6 +50,61 @@
         "autostart": true
       }
     },
+    "farmerPercent": {
+      "type": "integer",
+      "default": 30,
+      "min": 0,
+      "max": 100,
+      "label": "Farmers and crafters (% of listings)",
+      "description": "How many new listings come from players who farm one kind of content (Heist, Delve, bosses, Legion, Blight) or craft. 0: none, every listing is an ordinary drop.",
+      "when": {
+        "autostart": true
+      }
+    },
+    "crafterPercent": {
+      "type": "integer",
+      "default": 100,
+      "min": 0,
+      "max": 500,
+      "label": "Crafters (% of their usual number)",
+      "description": "How many of those sellers are crafters (hobby, skilled, expert, mirror-tier) against content farmers. 100: as tuned (about 6 in 10 are crafters); 200: twice as many crafters; 0: farmers only.",
+      "when": {
+        "autostart": true
+      }
+    },
+    "altArtOneIn": {
+      "type": "integer",
+      "default": 100000,
+      "min": 0,
+      "max": 10000000,
+      "label": "Alternate art: 1 in",
+      "description": "One in this many unique listings is an alternate-art copy, priced for collectors. 0: none.",
+      "when": {
+        "autostart": true
+      }
+    },
+    "reflectedOneIn": {
+      "type": "integer",
+      "default": 1000,
+      "min": 0,
+      "max": 1000000,
+      "label": "Reflecting Mist: 1 in",
+      "description": "One in this many rare rings and amulets that could be reflected is a Reflecting Mist half: Mirrored, with stronger and some negative mods. 0: none.",
+      "when": {
+        "autostart": true
+      }
+    },
+    "buggedOneIn": {
+      "type": "integer",
+      "default": 35000,
+      "min": 0,
+      "max": 10000000,
+      "label": "Bugged items: 1 in",
+      "description": "One in this many listings is something the game should never have made: an Abyssal socket on a ring, a mod on the wrong base, a roll above its range, a 4-mod Simplex Amulet, influenced and synthesised... Priced for collectors. 0: none.",
+      "when": {
+        "autostart": true
+      }
+    },
     "tickSeconds": {
       "type": "integer",
       "default": 5,

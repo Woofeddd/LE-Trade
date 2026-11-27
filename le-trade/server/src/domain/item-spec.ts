@@ -18,6 +18,9 @@ export interface GiveSpec {
   /** Rare name: Words.dat keys [prefix, suffix]. */
   name?: [number, number]
   sockets?: string
+  /** Sockets past the base's capacity or on a base without any, and Abyssal ones (A): a bugged item (specials.ts).
+   *  Needs LocalExile's le-trade-patch anySockets (an older server ignores it and refuses such sockets). */
+  anySockets?: true
   mods: GiveSpecMod[]
   /** Uniques: the unique's name, which /item_give cannot set; the le-trade-bridge mod does (P5 step 4). */
   unique?: string
@@ -59,6 +62,7 @@ export function toGiveSpec(item: Item): GiveSpec {
   ]
   const states = [
     ...(item.corrupted ? ['corrupted'] : []),
+    ...(item.mirrored ? ['mirrored'] : []),
     ...(item.synthesised ? ['synthesised'] : []),
     ...INFLUENCES.filter(i => item.influences?.[i]),
   ]
@@ -69,6 +73,7 @@ export function toGiveSpec(item: Item): GiveSpec {
     ...(fractured ? { fractured } : {}),
     // No sockets on the item = none, not the base's default.
     sockets: (item.sockets ?? []).join(' '),
+    ...(item.special?.kind === 'bugged' && (item.sockets ?? []).length ? { anySockets: true as const } : {}),
   }
   if (rarity === 'rare') { const n = rareNameKeys(item.name); if (n) spec.name = n }
   if (rarity === 'unique') spec.unique = plainName

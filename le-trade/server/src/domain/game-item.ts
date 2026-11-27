@@ -1,7 +1,7 @@
 // ASYNC-TRADE.md phase A: an item from a character's Merchant Tab, as the le-trade-bridge mod describes it (MerchantShops.cs),
 // becomes an LE.trade Item: the same lines, trade ids, properties and stats a generated item has, so search and Fair Value
 // work on it. The inverse of item-spec.ts (toGiveSpec).
-import { asSection, sectionLines, slotOf } from './generator.ts'
+import { applyModEffect, asSection, sectionLines, slotOf } from './generator.ts'
 import { catalogBases, catalogMods, computeProps, computeStats, pools, renderMod, uniqueByName, veiledMods, type CatalogMod } from './catalog.ts'
 import type { Item, ItemMod } from './types.ts'
 
@@ -95,13 +95,15 @@ export function fromGameItem(g: GameItem, id: string): Item {
     implicits, mods,
     ...(g.identified ? {} : { identified: false as const }),
     ...(influences ? { influences } : {}), ...(g.fractured > 0 ? { fractured: true } : {}), ...(g.corrupted ? { corrupted: true } : {}),
-    ...(eldritch ? { eldritch: true } : {}), ...(g.synthesised ? { synthesised: true } : {}),
+    ...(eldritch ? { eldritch: true } : {}), ...(g.synthesised ? { synthesised: true } : {}), ...(g.mirrored ? { mirrored: true } : {}),
     ...(mods.some(m => m.veiled) ? { veiled: true } : {}), ...(mods.some(m => m.mutated) ? { foulborn: true } : {}),
     ...(enchants.length ? { enchants } : {}),
     ...(base.quality ? { quality: g.quality } : {}),
     ...(g.sockets.length ? { sockets: g.sockets } : {}),
     req: { level: reqLevel, str: Math.round(base.req.str * scale), dex: Math.round(base.req.dex * scale), int: Math.round(base.req.int * scale) },
   }
+  // Experimented bases raise the shown magnitudes (the game sends the mods' own values).
+  applyModEffect(item)
   item.props = computeProps(item, base)
   item.stats = computeStats(item)
   return item

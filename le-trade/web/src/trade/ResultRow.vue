@@ -91,6 +91,7 @@ function ignore() {
         <span class="rr-account" :title="'Character: ' + r.listing.account.lastCharacterName">{{ r.listing.account.name }}</span>
         <small>listed {{ ago(r.listing.indexed) }}</small>
         <div v-if="r.le?.farmer" class="rr-farmer" title="What this seller does in the league">{{ r.le.farmer }}</div>
+        <div v-if="r.le?.special" class="rr-special" title="A rare find">{{ r.le.special }}</div>
       </div>
       <div class="rr-btns">
         <span class="rr-status" :class="'rr-status-' + status">{{ status === 'afk' ? 'AFK' : status === 'online' ? 'Online' : 'Offline' }}</span>
@@ -137,6 +138,7 @@ function ignore() {
 .rr-status-afk { background: #a07a0a; border-color: #d8aa26; }
 .rr-status-offline { background: #8a2020; border-color: #c44; }
 .rr-farmer { color: #c8a85c; font-size: 11px; font-style: italic; }
+.rr-special { color: #e06ad8; font-size: 11px; font-weight: bold; }
 .rr-own { color: var(--text-light); font-style: italic; }
 .rr-reserved { color: var(--text-light); font-style: italic; }
 .rr-ignore { margin-left: auto; }

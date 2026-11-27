@@ -212,6 +212,18 @@
   },
   "edps": {
    "weapon": 340
+  },
+  "spectreCount": {
+   "body": 1,
+   "amulet": 1
+  },
+  "zombieCount": {
+   "body": 1,
+   "amulet": 1
+  },
+  "gemSpectre": {
+   "boots": 1,
+   "helmet": 1
   }
  },
  "weaponReference": {
@@ -438,7 +450,9 @@
    "slots": [
     "helmet",
     "shield",
-    "amulet"
+    "amulet",
+    "body",
+    "boots"
    ],
    "popularity": 0.5,
    "weights": {
@@ -446,7 +460,10 @@
     "minionDmg": 2,
     "life": 2,
     "es": 1.5,
-    "res": 1.5
+    "res": 1.5,
+    "spectreCount": 8,
+    "gemSpectre": 5,
+    "zombieCount": 2
    }
   },
   {

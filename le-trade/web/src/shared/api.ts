@@ -61,6 +61,8 @@ export interface TradeResult {
     reserved?: { by: string; until: string }
     /** The Farmer that listed it (farmers.json label), e.g. "Heist farmer". */
     farmer?: string
+    /** A special listing (specials.json): alternate art, Reflecting Mist, bugged. */
+    special?: string
     /** Price history key (GET /api/le/history?key=). */
     historyKey?: string
   }

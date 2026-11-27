@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { baseByName, catalogUniques } from './catalog.ts'
-import { generateForced, generateItem, perfectRolls, rollUnique, withMod } from './generator.ts'
+import { addInfluence, generateForced, generateItem, perfectRolls, rollUnique, synthesise, withMod } from './generator.ts'
+import { envInt, listWeight } from './data.ts'
 import { uniquesAt } from './ninja.ts'
 import { fairValueChaos } from './valuation.ts'
 import type { Rng } from './rng.ts'
@@ -17,12 +18,26 @@ type Source =
   | { kind: 'base'; names: string[]; rarity?: 'rare'; weight: number }
   | { kind: 'rare'; category: string; mods?: string[]; tries?: number; ilvl?: [number, number]; influence?: boolean; perfect?: boolean; weight: number }
   | { kind: 'crafted'; skill: string; weight: number }
-interface Crafting { tries: number; influenceChance?: number; fracturedChance?: number; ilvl?: [number, number]; perfect?: boolean; markup: [number, number]; minDivines?: [number, number] }
+interface Crafting {
+  tries: number; influenceChance?: number; fracturedChance?: number; ilvl?: [number, number]; perfect?: boolean; markup: [number, number]; minDivines?: [number, number]
+  /** Of the influenced ones, how many carry a second influence. */
+  doubleInfluenceChance?: number
+  /** How many are synthesised instead (with synthImplicits [min, max] implicits); they are never influenced. */
+  synthesisedChance?: number; synthImplicits?: [number, number]
+  /** The asking floor goes from minDivines up to this many Mirrors of Kalandra; priceSkew > 1 keeps most near the low end. */
+  upToMirrors?: number; priceSkew?: number
+}
 interface FarmerDef { id: string; label: string; weight: number; fromDay?: number; items: Source[] }
 interface FarmerTable { share: number; crafting: Record<string, Crafting>; farmers: FarmerDef[] }
 export const farmerTable = JSON.parse(readFileSync(join(DATA_DIR, 'farmers.json'), 'utf8')) as FarmerTable
+// The mod's settings: LE_FARMER_PERCENT = share of listings (%), LE_CRAFTER_PERCENT = crafters' weights (% of farmers.json).
+{
+  const share = envInt('LE_FARMER_PERCENT', 0, 100), crafters = envInt('LE_CRAFTER_PERCENT', 0, 1000)
+  if (share !== undefined) farmerTable.share = share / 100
+  if (crafters !== undefined) for (const f of farmerTable.farmers) if (f.items.every(s => s.kind === 'crafted')) f.weight *= crafters / 100
+}
 
-export interface FarmedItem { item: Item; farmer: string; label: string; markup: number; minDivines?: number }
+export interface FarmedItem { item: Item; farmer: string; label: string; markup: number; minDivines?: number; upToMirrors?: number; towardTop?: number }
 
 export const farmerLabel = (id: string | undefined) => farmerTable.farmers.find(f => f.id === id)?.label
 
@@ -37,7 +52,8 @@ export function farmItem(rng: Rng, phase: Phase, effort = 1): FarmedItem | null 
   let item: Item | null = null
   if (src.kind === 'unique') item = unique(rng, phase, src.names, src.pick)
   else if (src.kind === 'base') {
-    const base = baseByName.get(rng.pick(src.names))
+    // Bases players chase (specials.json premiumBases) turn up less often.
+    const base = baseByName.get(rng.weighted(src.names, n => listWeight(n)) ?? rng.pick(src.names))
     if (base) item = generateForced(rng, phase, { category: base.category, base: base.name, ilvl: rng.int(83, 86), normal: src.rarity !== 'rare', magic: false })
   } else if (src.kind === 'rare') item = bestOf(rng, phase, tries(src.tries ?? 1), () => {
     const it = generateForced(rng, phase, { category: src.category, ilvl: src.ilvl ? rng.int(src.ilvl[0], src.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false })
@@ -54,10 +70,26 @@ export function farmItem(rng: Rng, phase: Phase, effort = 1): FarmedItem | null 
     item = bestOf(rng, phase, tries(c.tries), () => generateForced(rng, phase, {
       category, ilvl: c.ilvl ? rng.int(c.ilvl[0], c.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false,
     }), c.influenceChance ?? 0, c.fracturedChance ?? 0, c.perfect)
+    if (item) finish(rng, item, c)
     markup = c.markup[0] + (c.markup[1] - c.markup[0]) * rng.next()
+    let towardTop = 0
     if (c.minDivines && c.minDivines[1] > 0) minDivines = Math.round(c.minDivines[0] + (c.minDivines[1] - c.minDivines[0]) * rng.next())
+    if (minDivines && c.upToMirrors) towardTop = Math.pow(rng.next(), c.priceSkew ?? 1)
+    return item ? { item, farmer: f.id, label: f.label, markup, ...(minDivines ? { minDivines } : {}), ...(c.upToMirrors ? { upToMirrors: c.upToMirrors, towardTop } : {}) } : null
   }
   return item ? { item, farmer: f.id, label: f.label, markup, ...(minDivines ? { minDivines } : {}) } : null
+}
+
+/** A crafter's last steps (crafting.synthesisedChance / doubleInfluenceChance): a synthesised base, or a second influence. */
+function finish(rng: Rng, item: Item, c: Crafting): void {
+  if (c.synthesisedChance && rng.next() < c.synthesisedChance) {
+    const [lo, hi] = c.synthImplicits ?? [1, 3]
+    if (synthesise(rng, item, rng.int(lo, hi))) { if (c.perfect) perfectRolls(item); return }
+  }
+  // Influence wanted but none was made: the crafter exalts one in (a Conqueror's / Shaper's / Elder Exalted Orb).
+  if (!item.influences && c.influenceChance && rng.next() < c.influenceChance * 0.5) addInfluence(rng, item)
+  if (item.influences && Object.keys(item.influences).length === 1 && c.doubleInfluenceChance && rng.next() < c.doubleInfluenceChance) addInfluence(rng, item)
+  if (c.perfect) perfectRolls(item)
 }
 
 /** The best of `tries` made items by Fair Value; with influenceChance / fracturedChance it keeps an influenced /

@@ -29,6 +29,8 @@ function properties(it: Item): Prop[] {
     out.push({ name: 'Attacks per Second', values: [[p.aps!.toFixed(2), 0]], displayMode: 0, type: 13 })
     out.push({ name: 'Weapon Range', values: [[(p.range! / 10).toFixed(1) + ' metres', 0]], displayMode: 0, type: 14 })
   }
+  // Special listings (specials.ts): the site's own line for what makes this copy different.
+  if (it.special) out.push({ name: it.special.label, values: [], displayMode: 0 })
   return out
 }
 
@@ -119,6 +121,7 @@ export function itemJson(it: Item, league: string): ApiItem {
     ...(veiledLines(it).length ? { veiledMods: veiledLines(it) } : {}),
     ...(mutatedLines(it).length ? { mutatedMods: mutatedLines(it), mutated: true } : {}),
     ...(it.corrupted ? { corrupted: true } : {}),
+    ...(it.mirrored ? { duplicated: true } : {}),
     ...(it.fractured ? { fractured: true } : {}),
     ...(it.synthesised ? { synthesised: true } : {}),
     ...(it.influences ? { influences: it.influences } : {}),

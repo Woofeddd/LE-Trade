@@ -59,7 +59,8 @@ export function fairValueChaos(item: Item, phase: Phase): number {
   const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) : categoryFactor(phase.categoryPriceScale, item.category) * league().categoryFactor(item.category)
   const base = baseFairValue(item, phase) * scale
   // poe.ninja prices a typical copy: its rolls, links and corruption move a unique's price from there.
-  return Math.max(V.minPriceChaos, Math.round(item.rarity === 'unique' ? uniqueCopyValue(item, base, phase) : base))
+  // Special listings (specials.ts): alternate art and bugged items sell to collectors above what their mods are worth.
+  return Math.max(V.minPriceChaos, Math.round((item.rarity === 'unique' ? uniqueCopyValue(item, base, phase) : base) * (item.special?.factor ?? 1)))
 }
 
 // ---- a unique's own copy (valuation.json uniqueRolls, uniqueLinks, corruptionImplicits) ----

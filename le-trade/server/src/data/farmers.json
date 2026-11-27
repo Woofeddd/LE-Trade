@@ -1,5 +1,5 @@
 {
- "_note": "Farmers (domain/farmers.ts): players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start).",
+ "_note": "Farmers (domain/farmers.ts): players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start). Mirror-tier and expert crafts: doubleInfluenceChance = of the influenced ones, how many get a second influence; synthesisedChance = how many are synthesised instead, with synthImplicits [min, max] implicits; upToMirrors = the asking floor runs from minDivines up to that many Mirrors of Kalandra, priceSkew > 1 keeps most near minDivines. The Delver and minion crafter list Delve-only minion bases (+1 to maximum number of Spectres body armours, +1 Raise Spectre boots: items/extra-mods.json).",
  "share": 0.3,
  "crafting": {
   "novice": {
@@ -37,11 +37,17 @@
    "minDivines": [
     0,
     0
+   ],
+   "doubleInfluenceChance": 0.15,
+   "synthesisedChance": 0.05,
+   "synthImplicits": [
+    1,
+    2
    ]
   },
   "mirror": {
    "tries": 600,
-   "influenceChance": 0.8,
+   "influenceChance": 0.85,
    "fracturedChance": 0.3,
    "ilvl": [
     86,
@@ -49,13 +55,21 @@
    ],
    "perfect": true,
    "markup": [
-    2,
-    5
+    1.5,
+    3
    ],
    "minDivines": [
-    40,
-    150
-   ]
+    60,
+    60
+   ],
+   "doubleInfluenceChance": 0.4,
+   "synthesisedChance": 0.2,
+   "synthImplicits": [
+    2,
+    3
+   ],
+   "upToMirrors": 1,
+   "priceSkew": 2.5
   }
  },
  "farmers": [
@@ -299,6 +313,37 @@
      "category": "jewel.abyss",
      "tries": 12,
      "weight": 3
+    },
+    {
+     "kind": "rare",
+     "category": "armour.chest",
+     "mods": [
+      "MaximumMinionCountSpectreDelve"
+     ],
+     "tries": 3,
+     "ilvl": [
+      80,
+      86
+     ],
+     "weight": 1.5
+    },
+    {
+     "kind": "rare",
+     "category": "armour.boots",
+     "mods": [
+      "DelveBootsAdditionalSpectre1_"
+     ],
+     "tries": 2,
+     "weight": 0.7
+    },
+    {
+     "kind": "rare",
+     "category": "armour.chest",
+     "mods": [
+      "MaximumMinionCountZombieDelve"
+     ],
+     "tries": 2,
+     "weight": 0.3
     }
    ]
   },
@@ -572,13 +617,35 @@
      ],
      "tries": 12,
      "weight": 1
+    },
+    {
+     "kind": "rare",
+     "category": "armour.chest",
+     "mods": [
+      "MaximumMinionCountSpectreDelve"
+     ],
+     "tries": 10,
+     "ilvl": [
+      84,
+      86
+     ],
+     "weight": 2
+    },
+    {
+     "kind": "rare",
+     "category": "armour.boots",
+     "mods": [
+      "DelveBootsAdditionalSpectre1_"
+     ],
+     "tries": 6,
+     "weight": 0.5
     }
    ]
   },
   {
    "id": "noviceCrafter",
    "label": "Hobby crafter",
-   "weight": 2,
+   "weight": 4,
    "items": [
     {
      "kind": "crafted",
@@ -590,7 +657,7 @@
   {
    "id": "skilledCrafter",
    "label": "Crafter",
-   "weight": 1,
+   "weight": 3,
    "fromDay": 3,
    "items": [
     {
@@ -603,7 +670,7 @@
   {
    "id": "expertCrafter",
    "label": "Expert crafter",
-   "weight": 0.3,
+   "weight": 1,
    "fromDay": 7,
    "items": [
     {
@@ -616,7 +683,7 @@
   {
    "id": "mirrorCrafter",
    "label": "Mirror-tier crafter",
-   "weight": 0.03,
+   "weight": 0.12,
    "fromDay": 14,
    "items": [
     {

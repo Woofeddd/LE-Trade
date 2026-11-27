@@ -52,6 +52,8 @@ export interface StatGroup { id: string; label: string; entries: { id: string; t
 
 export const catalogBases = load<CatalogBase[]>('bases.json')
 export const catalogMods = new Map(load<CatalogMod[]>('mods.json').map(m => [m.id, m]))
+// Mods nothing rolls by weight (Delve fossil-only mods) that farmers force onto items: items/extra-mods.json.
+try { for (const m of load<{ mods: CatalogMod[] }>('extra-mods.json').mods) if (!catalogMods.has(m.id)) catalogMods.set(m.id, m) } catch { /* none */ }
 export const pools = load<Record<string, { mod: string; weight: number }[]>>('pools.json')
 const descs = load<Desc[]>('descs.json')
 export const searchStats = load<StatGroup[]>('stats.json')
@@ -101,6 +103,8 @@ export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
   for (const l of def.lines) {
     const d = descs[l.desc]
     const vals = d.stats.map(valueOf)
+    // A stat at 0 is not shown in game (the other minion counts of a "+1 to maximum number of Spectres" mod).
+    if (vals.length && vals.every(v => v === 0)) continue
     const variant = d.variants.find(v => v.when.every((c, i) => holds(c, vals[i])))
     if (!variant) continue
     const shown = vals.slice()

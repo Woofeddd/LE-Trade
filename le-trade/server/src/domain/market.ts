@@ -21,6 +21,7 @@ import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/
 import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
 import { farmerLabel, farmItem, farmerTable } from './farmers.ts'
+import { applySpecials, floorDivines } from './specials.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
@@ -233,7 +234,12 @@ export class Market {
   toChaos(p: Price): number { return p.amount * this.rates.chaosPer(p.currency) }
 
   /** Fair Value with the supply feedback's scarcity factor (ADR 0008), as of the market's time (the last tick). */
-  fairValue(item: Item): number { return fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now) }
+  fairValue(item: Item): number {
+    const v = fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now)
+    // Floors in divines (specials.json): premium bases, Delve-only mods, alternate art and bugged items.
+    const floor = floorDivines(item)
+    return floor > 0 ? Math.max(v, floor * this.rates.chaosPer('divine')) : v
+  }
 
   /** Starts a market event now (dev, or forced by kind); null when no target fits. */
   startEvent(kind?: string, now = Date.now()): MarketEvent | null {
@@ -298,12 +304,14 @@ export class Market {
     // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
     const gem = unique ? null : this.rng.next() < (generation.gemShare ?? 0) ? generateGem(this.rng, this.phase) : null
     const item = unique ?? gem ?? generateItem(this.rng, this.phase)
+    // Rare finds (specials.json): alternate art, Reflecting Mist halves, bugged items.
+    if (!forced) applySpecials(this.rng, item)
     const fair = this.fairValue(item)
     // Seller Types (ADR 0008) price around Fair Value: undercutters, fair, greedy and clueless sellers.
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
     const minutes = expectedMinutes(item, fair, fair, this.phase)
-    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes)) * (farmed?.markup ?? 1), (farmed?.minDivines ?? 0) * this.rates.chaosPer('divine')))
+    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes)) * (farmed?.markup ?? 1), this.farmedFloor(farmed)))
     const lifetime = this.phase.offerLifetimeHours * HOUR
     // Ages skew young (most items sell or get repriced soon), with a tail up to the lifetime.
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
@@ -314,6 +322,13 @@ export class Market {
     }
     this.scheduleSale(o, now)
     this.offers.set(item.id, o)
+  }
+
+  /** A mirror-tier crafter's least asking price: minDivines, toward upToMirrors Mirrors of Kalandra by `towardTop`. */
+  private farmedFloor(f: { minDivines?: number; upToMirrors?: number; towardTop?: number } | null): number {
+    if (!f?.minDivines) return 0
+    const low = f.minDivines * this.rates.chaosPer('divine'), high = (f.upToMirrors ?? 0) * this.rates.chaosPer('mirror')
+    return high > low ? low * Math.pow(high / low, f.towardTop ?? 0) : low
   }
 
   /** Lists a given item as a generated Offer (offline simulation: supply shocks). */

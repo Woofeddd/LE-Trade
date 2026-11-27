@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { phaseTable } from '../src/domain/data.ts'
 import { baseByName, catalogMods, rareWords } from '../src/domain/catalog.ts'
-import { generateItem, rareAffixCount, rollSockets } from '../src/domain/generator.ts'
+import { generateItem, rareAffixCount, rollSockets, sideCaps } from '../src/domain/generator.ts'
 import { Rng } from '../src/domain/rng.ts'
 import type { Item, Phase } from '../src/domain/types.ts'
 
@@ -30,9 +30,10 @@ test('every rolled affix respects side caps, families and item level', () => {
   for (const it of items(2, 3000)) {
     if (it.rarity === 'normal') { assert.equal(it.mods.length, 0); continue }
     const jewel = it.category.startsWith('jewel')
-    const cap = it.rarity === 'magic' ? 1 : jewel ? 2 : 3
+    // Experimented bases move the caps (Simplex Amulet 1p/2s, Cogwork Ring 2p/4s): sideCaps.
+    const [preCap, sufCap] = sideCaps(it.implicits, jewel ? 2 : 3).map(c => (it.rarity === 'magic' ? Math.min(1, c) : c))
     const pre = it.mods.filter(m => m.kind === 'prefix').length, suf = it.mods.length - pre
-    assert.ok(pre <= cap && suf <= cap, `${it.name}: ${pre}p/${suf}s`)
+    assert.ok(pre <= preCap && suf <= sufCap, `${it.name}: ${pre}p/${suf}s`)
     const fams = it.mods.flatMap(m => catalogMods.get(m.id)?.families ?? [])
     assert.equal(new Set(fams).size, fams.length, `${it.name}: family twice`)
     for (const m of explicit(it)) assert.ok(m.level <= it.ilvl, `${m.id} lvl ${m.level} > ilvl ${it.ilvl}`)
