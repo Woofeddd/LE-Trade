@@ -4,10 +4,12 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readdir, readFile, rename, rm, stat, writeFile, mkdir } from 'node:fs/promises'
+import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { toGiveSpec, SpecError } from './item-spec.ts'
 import type { Item } from './types.ts'
 import type { MerchantSnapshot } from './market.ts'
+import type { StashSnapshot } from './wealth.ts'
 
 export interface GiveResult { ok: boolean; message: string }
 
@@ -163,4 +165,89 @@ export class MerchantFeed {
   }
 
   private keys = new Map<string, string>()
+}
+
+/**
+ * The Wealth page: follows the stash snapshots the mod writes (data/le-trade/stash/<account>@<league>.json, StashSnapshots.cs)
+ * and hands each new one to `take`. The mod writes only for characters online and only on a change.
+ */
+export class StashFeed {
+  private readonly dir: string
+  private seen = new Map<string, number>()
+  private timer: NodeJS.Timeout | null = null
+
+  constructor(localExileDir: string, private take: (s: StashSnapshot) => void, private log: (m: string) => void = () => {}) {
+    this.dir = join(localExileDir, 'data', 'le-trade', 'stash')
+  }
+
+  async start(intervalMs = 1000): Promise<void> {
+    await this.poll()
+    this.timer = setInterval(() => void this.poll().catch(e => this.log(`stash snapshots: ${(e as Error).message}`)), intervalMs)
+    this.timer.unref()
+  }
+
+  stop(): void { if (this.timer) clearInterval(this.timer) }
+
+  /** Reads the snapshots that changed since the last look; returns how many. */
+  async poll(): Promise<number> {
+    let files: string[]
+    try { files = (await readdir(this.dir)).filter(f => f.endsWith('.json')) } catch { return 0 }
+    let n = 0
+    for (const f of files) {
+      const file = join(this.dir, f)
+      try {
+        const mtime = (await stat(file)).mtimeMs
+        if (this.seen.get(f) === mtime) continue
+        const s = JSON.parse(await readFile(file, 'utf8')) as StashSnapshot
+        if (!s.account || s.league === undefined || !Array.isArray(s.tabs)) continue
+        this.seen.set(f, mtime)
+        this.take({ ...s, inventory: s.inventory ?? [], earnings: s.earnings ?? [] })
+        n++
+      } catch { continue } // being replaced: next look
+    }
+    return n
+  }
+}
+
+/** A character in game and the address its client connects from (players.json, written by the mod). */
+export interface GamePlayer { character: string; account: string; league: string; address: string }
+
+/** This machine's own addresses (a browser here may come in over its LAN address while the game uses 127.0.0.1). */
+const ownAddresses = new Set(Object.values(networkInterfaces()).flat().filter(Boolean).map(i => i!.address.toLowerCase()))
+
+/** "::ffff:127.0.0.1" -> "127.0.0.1"; loopback and this machine's own addresses -> "this machine". */
+export function normalAddress(a: string): string {
+  const v = a.trim().replace(/^::ffff:/i, '').replace(/%.*$/, '').toLowerCase()
+  return v === '::1' || v.startsWith('127.') || v === 'localhost' || ownAddresses.has(v) ? 'this machine' : v
+}
+
+/**
+ * Auto login: who plays on which machine. The mod writes data/le-trade/players.json (character, account, league, client
+ * address); a browser from the same address is that player. Only while the mod's Gateway runs (a stale file says nothing).
+ */
+export class GamePlayers {
+  private readonly file: string
+  private cache: { mtime: number; players: GamePlayer[] } | null = null
+
+  constructor(localExileDir: string, private bridge: BridgeClient) {
+    this.file = join(localExileDir, 'data', 'le-trade', 'players.json')
+  }
+
+  async all(): Promise<GamePlayer[]> {
+    if (!(await this.bridge.loaded())) return []
+    try {
+      const mtime = (await stat(this.file)).mtimeMs
+      if (this.cache?.mtime !== mtime) {
+        const json = JSON.parse(await readFile(this.file, 'utf8')) as { players?: GamePlayer[] }
+        this.cache = { mtime, players: Array.isArray(json.players) ? json.players : [] }
+      }
+      return this.cache.players
+    } catch { return this.cache?.players ?? [] }
+  }
+
+  /** The characters playing from this address (a browser's request address). */
+  async at(address: string): Promise<GamePlayer[]> {
+    const a = normalAddress(address)
+    return (await this.all()).filter(p => normalAddress(p.address) === a)
+  }
 }

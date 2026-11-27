@@ -57,6 +57,8 @@ export interface TradeResult {
   item: ApiItem
   le?: {
     fairValueChaos: number; priceChaos: number; seller?: string; slot?: string; rarity: string
+    /** A real player's listing (a Profile or a game character): they can be messaged in the market chat. */
+    player?: boolean
     /** Held for a buyer since their Travel to Hideout (ADR 0006): only they can buy it until then. */
     reserved?: { by: string; until: string }
     /** The Farmer that listed it (farmers.json label), e.g. "Heist farmer". */
@@ -107,7 +109,10 @@ export interface Phase { id: string; label: string }
 export interface LeState {
   game: { connected: boolean; bridge: unknown } | null
   phase: Phase & Record<string, unknown>
-  phases: Phase[]
+  /** The league day now (fractional; moves with the League Clock). */
+  day?: number
+  /** The named phases to jump to, with their league day. */
+  phases: (Phase & { leagueDay?: number })[]
   rates: Record<string, number>
   offers: number
   profiles: string[]
@@ -135,6 +140,9 @@ export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
+/** Called on a 401 (sign-in needed): session.ts opens the sign-in dialog. */
+export const auth = { onUnauthorized: null as null | (() => void) }
+
 export async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,
@@ -145,6 +153,7 @@ export async function api<T>(method: string, url: string, body?: unknown): Promi
   let json: unknown = null
   try { json = text ? JSON.parse(text) : null } catch { /* not JSON */ }
   if (!res.ok) {
+    if (res.status === 401) auth.onUnauthorized?.()
     const err = (json as { error?: string | { message?: string } } | null)?.error
     throw new ApiError((typeof err === 'string' ? err : err?.message) || res.statusText, res.status)
   }
@@ -176,3 +185,23 @@ export interface MarketEvent {
   start: number; end: number; price: number; demand: number; supply: number; active: boolean
 }
 export const marketEvents = () => api<{ now: number; events: MarketEvent[] }>('GET', '/api/le/events')
+
+// ---------- Wealth page (/api/le/wealth) ----------
+export interface WealthTab {
+  id: string; name: string; kind: 'stash' | 'inventory' | 'merchant' | 'earnings' | 'wallet' | 'listings'; type?: string
+  colour?: { r: number; g: number; b: number } | null; value: number; items: number; unpriced: number
+}
+export interface WealthRow { key: string; name: string; category: string; rarity: string; tabs: string[]; byTab: Record<string, number>; qty: number; each: number; total: number; item?: ApiItem; icon?: string }
+export interface WealthUnpriced { key: string; name: string; qty: number; tabs: string[]; reason: string }
+export interface WealthReport {
+  source: 'game' | 'simulated'; owner: string; account: string; league: string; character: string; updated: number
+  day: number; divine: number; total: number; gold: number | null
+  tabs: WealthTab[]; rows: WealthRow[]; unpriced: WealthUnpriced[]; categories: { name: string; value: number }[]
+  session: { at: number; total: number } | null
+}
+export interface WealthPoint { t: number; total: number }
+const wealthUrl = (profile: string, rest = '') => `/api/le/wealth/${encodeURIComponent(profile)}${rest}`
+export const wealthReport = (profile: string) => api<WealthReport>('GET', wealthUrl(profile))
+export const wealthHistory = (profile: string, hours: number) => api<{ owner: string; points: WealthPoint[] }>('GET', wealthUrl(profile, `/history?hours=${hours}`))
+export const startWealthSession = (profile: string) => api<{ at: number; total: number }>('POST', wealthUrl(profile, '/session'), {})
+export const stopWealthSession = (profile: string) => api<{ ok: boolean }>('DELETE', wealthUrl(profile, '/session'))

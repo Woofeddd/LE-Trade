@@ -6,6 +6,7 @@ import Icon from '../shared/Icon.vue'
 import ItemIcon from '../shared/ItemIcon.vue'
 import ItemPopup from '../shared/ItemPopup.vue'
 import PriceChart from '../shared/PriceChart.vue'
+import { openDm } from '../shared/chat'
 import { ago, session, toast } from '../shared/session'
 import { itemText } from './itemText'
 import { buy, refreshListing, searchSimilar, sortBy, travel } from './run'
@@ -101,6 +102,7 @@ function ignore() {
         <button v-else type="button" class="btn btn-small" :disabled="bought" title="Buy instantly" @click="buy(r)">
           {{ bought ? (session.state?.game ? 'Delivered' : 'Bought') : 'Buy' }}
         </button>
+        <button v-if="!own && r.le?.player && r.le?.seller" type="button" class="btn btn-small" :title="`Message ${r.le.seller} in the market chat`" @click="openDm(r.le.seller)">Message</button>
         <button v-if="!own" type="button" class="btn btn-small rr-ignore" @click="ignore">Ignore Player</button>
       </div>
     </div>

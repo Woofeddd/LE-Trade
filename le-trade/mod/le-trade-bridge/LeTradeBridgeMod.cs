@@ -23,6 +23,9 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     static readonly string Replies = Path.Combine(Root, "replies");
     static readonly string Events = Path.Combine(Root, "events");
     static readonly string Loaded = Path.Combine(Root, "loaded.json");
+    /// <summary>Who plays from which address (LE.trade signs a browser on the same machine in as that character).</summary>
+    static readonly string Players = Path.Combine(Root, "players.json");
+    string? _playersWritten;
 
     readonly Lock _scanning = new();
     static readonly string[] AsyncTradeFlags = ["HideoutAsyncTradeEnabled"], NoFlags = [];
@@ -61,6 +64,8 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         GameEvents.AreaTick.Add(id, GameEvents.Always(shops.Tick));
         GameEvents.Packet(InstanceItems.SetItemNoteId).Add(id, shops.OnSetNote);
         GameEvents.Packet(MerchantShops.ListWithPriceId).Add(id, shops.OnListWithPrice);
+        // The Wealth page: the personal stash, inventory, gold and earnings of each account, as a snapshot.
+        GameEvents.AreaTick.Add(id, GameEvents.Always(new StashSnapshots(mod).Tick));
         // Phase C: buying in game (Faustus "Purchase Items" in another hideout or the Market Hideout).
         _purchases = new MarketPurchases(mod, notes, _sales, () => _choices.Port, _choices.AsyncWindow);
         GameEvents.AreaTick.Add(id, GameEvents.Always(_purchases.Tick));
@@ -233,6 +238,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             {
                 if (!Serving()) return;
                 EnsureServer();
+                WritePlayers();
                 foreach (string file in Directory.EnumerateFiles(Requests, "*.json"))
                 {
                     string id = Path.GetFileNameWithoutExtension(file);
@@ -295,6 +301,42 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         {
             _mod.Log($"answering {id} failed: {e.Message}");
         }
+    }
+
+    /// <summary>
+    /// The characters in game now with the address their client connects from (no port), written when it changes.
+    /// LE.trade compares it with a browser's address: the same machine signs in as that character (auto login).
+    /// </summary>
+    void WritePlayers()
+    {
+        var list = Program.InGame.Keys
+            .Select(p => (Character: CharacterName(p), Account: p.Character.Account ?? CharacterName(p), League: p.Character.League ?? "",
+                Address: AddressOf(p.Connection.Remote)))
+            .Where(p => p.Character.Length > 0)
+            .DistinctBy(p => p.Character, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => p.Character, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var players = new JsonArray([.. list.Select(p => (JsonNode)new JsonObject
+        {
+            ["character"] = p.Character, ["account"] = p.Account, ["league"] = p.League, ["address"] = p.Address,
+        })]);
+        string body = players.ToJsonString();
+        if (body == _playersWritten) return;
+        WriteAtomically(Players, new JsonObject
+        {
+            ["protocol"] = Protocol,
+            ["players"] = players,
+            ["updated"] = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+        });
+        _playersWritten = body;
+    }
+
+    /// <summary>"127.0.0.1:63306" or "[::1]:63306" -> the address without the port.</summary>
+    static string AddressOf(string remote)
+    {
+        if (remote.StartsWith('[')) { int end = remote.IndexOf(']'); return end > 0 ? remote[1..end] : remote; }
+        int colon = remote.LastIndexOf(':');
+        return colon > 0 && remote.IndexOf(':') == colon ? remote[..colon] : remote;
     }
 
     /// <summary>Reports something that happened in game to LE.trade (read and removed by LE.trade).</summary>

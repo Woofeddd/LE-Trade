@@ -269,7 +269,7 @@ export function toTradeResult(o: Offer, reserved?: { buyer: string; until: numbe
     item: itemJson(it, LEAGUE),
     // LE.trade extension, ignored by official clients
     le: {
-      fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}), ...(it.special ? { special: it.special.label } : {}),
+      fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, ...(o.seller ? { player: true } : {}), slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}), ...(it.special ? { special: it.special.label } : {}),
       ...(reserved ? { reserved: { by: reserved.buyer, until: new Date(reserved.until).toISOString() } } : {}),
     },
   }

@@ -222,7 +222,7 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
 
     /// <summary>The item as LE.trade reads it (le-trade/server/src/domain/game-item.ts): its base and mods by their game data
     /// ids, its name as the game shows it, and its states.</summary>
-    static JsonObject Describe(Item item, ItemCatalog catalog)
+    internal static JsonObject Describe(Item item, ItemCatalog catalog)
     {
         var type = catalog.ByHash(item.TypeHash);
         var mods = new JsonArray();
@@ -274,6 +274,8 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
             ["synthesised"] = item.Synthesised,
             ["fractured"] = item.FracturedCount,
             ["stack"] = item.StackSize,
+            // A skill gem's level (from its experience), for its price; null for everything else.
+            ["gemLevel"] = type?.Class is { } cls && cls.Contains("Gem", StringComparison.Ordinal) ? catalog.GemLevel(item) : null,
             ["influences"] = influences,
             ["sockets"] = sockets,
             ["mods"] = mods,
