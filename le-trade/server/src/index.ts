@@ -41,6 +41,12 @@ setInterval(() => void rates.refresh(m => app.log.info(m)), 3_600_000).unref()
 const started = Date.now()
 // LE_SEED pins the league roll; without it the league seed lives in the database (New League rolls a new one).
 const market = new Market(db, bridge, rates, process.env.LE_SEED ? Number(process.env.LE_SEED) : undefined)
+// Market time speed (the mod's setting, LE_CLOCK_SPEED: x real time, 0 = stopped). Applied when the setting changes;
+// /letrade speed changes it for this market until the setting is changed again.
+if (process.env.LE_CLOCK_SPEED !== undefined && market.metaGet('clockSetting') !== process.env.LE_CLOCK_SPEED) {
+  const s = Number(process.env.LE_CLOCK_SPEED)
+  if (Number.isFinite(s) && s >= 0) { market.setSpeed(s); market.metaSet('clockSetting', process.env.LE_CLOCK_SPEED) }
+}
 market.onEvent = e => console.log(`[market] ${e.label}: ${e.headline} (${Math.round((e.end - e.start) / 3_600_000)} h)`)
 let mod: BridgeClient | null = null
 if (process.env.LE_BRIDGE === 'localexile') {

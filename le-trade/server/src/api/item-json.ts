@@ -2,6 +2,7 @@
 import { baseByName, craftedLines, craftedOf, displayLines, enchantLines, explicitLines, explicitOf, fracturedLines, fracturedOf, implicitLines, mutatedLines, veiledLines } from '../domain/catalog.ts'
 import { gemByName } from '../domain/gems.ts'
 import type { Item, ItemMod } from '../domain/types.ts'
+import { generation } from '../domain/data.ts'
 
 type Prop = { name: string; values: [string, number][]; displayMode: number; type?: number }
 const CLASS_NAME: Record<string, string> = {
@@ -9,6 +10,8 @@ const CLASS_NAME: Record<string, string> = {
   'One Hand Mace': 'One Handed Mace', 'Two Hand Sword': 'Two Handed Sword', 'Two Hand Axe': 'Two Handed Axe', 'Two Hand Mace': 'Two Handed Mace',
 }
 const ELE_COLOUR: Record<string, number> = { fire: 4, cold: 5, lightning: 6 }
+
+const foilIndex = (f: string) => Math.max(1, Object.keys(generation.foilKinds ?? {}).indexOf(f) + 1)
 
 function properties(it: Item): Prop[] {
   const p = it.props ?? {}
@@ -31,6 +34,7 @@ function properties(it: Item): Prop[] {
   }
   // Special listings (specials.ts): the site's own line for what makes this copy different.
   if (it.special) out.push({ name: it.special.label, values: [], displayMode: 0 })
+  if (it.foil) out.push({ name: `Foil: ${it.foil}`, values: [], displayMode: 0 })
   return out
 }
 
@@ -128,6 +132,8 @@ export function itemJson(it: Item, league: string): ApiItem {
     ...(mutatedLines(it).length ? { mutatedMods: mutatedLines(it), mutated: true } : {}),
     ...(it.corrupted ? { corrupted: true } : {}),
     ...(it.mirrored ? { duplicated: true } : {}),
+    // Foil uniques: the official API's foilVariation (index of the finish in generation.json foilKinds, from 1).
+    ...(it.foil ? { foilVariation: foilIndex(it.foil) } : {}),
     ...(it.fractured ? { fractured: true } : {}),
     ...(it.synthesised ? { synthesised: true } : {}),
     ...(it.influences ? { influences: it.influences } : {}),

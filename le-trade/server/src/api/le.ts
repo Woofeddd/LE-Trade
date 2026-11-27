@@ -80,6 +80,18 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     return e ?? reply.code(409).send({ error: 'no event could start (unknown kind, or no target fits)' })
   })
   app.post('/api/le/dev/console', async () => ({ message: openMarketConsole(Number(process.env.PORT ?? 3000)) }))
+  // Market time (the mod's /letrade day, speed, pause, time reset): the league day moves on at `speed` x real time.
+  app.get('/api/le/time', { logLevel: 'warn' }, async () => market.timeNow())
+  app.put<{ Body: { day?: number; fresh?: boolean; speed?: number; reset?: boolean } }>('/api/le/time', async (req, reply) => {
+    try {
+      const b = req.body ?? {}
+      if (b.speed !== undefined) market.setSpeed(Number(b.speed))
+      if (b.reset) market.setDay(1, !!b.fresh)
+      else if (b.day !== undefined) market.setDay(Number(b.day), !!b.fresh)
+      exchange.reset()
+      return market.timeNow()
+    } catch (e) { return fail(reply, e) }
+  })
   app.get('/api/le/dev/clock', { logLevel: 'warn' }, async () => ({ phase: market.phase.id, leagueDay: market.phase.leagueDay, clock: market.clock }))
   app.put<{ Body: { minutesPerDay?: number | null; day?: number } }>('/api/le/dev/clock', async (req, reply) => {
     try { market.setClock(req.body.minutesPerDay ?? null, req.body.day); exchange.reset(); return { phase: market.phase.id, leagueDay: market.phase.leagueDay, clock: market.clock } }

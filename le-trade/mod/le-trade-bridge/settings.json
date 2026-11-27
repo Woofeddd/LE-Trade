@@ -50,6 +50,28 @@
         "autostart": true
       }
     },
+    "marketSpeed": {
+      "type": "integer",
+      "default": 1,
+      "min": 0,
+      "max": 1000,
+      "label": "Market time speed (x real time)",
+      "description": "How fast the market's league day moves: 1 = a league day per real day, 2 = twice as fast, 0 = stopped. In game: /letrade time, /letrade day <n> [fresh], /letrade speed <x>, /letrade pause, /letrade resume, /letrade time reset. Farmers and crafters show up from their league day (expert crafters day 7, uber bosses 10, mirror-tier 14).",
+      "when": {
+        "autostart": true
+      }
+    },
+    "reasonMinChaos": {
+      "type": "integer",
+      "default": 10,
+      "min": 0,
+      "max": 100000,
+      "label": "Listings need a reason above (chaos)",
+      "description": "A Normal/Magic/Rare item worth this much or more is listed only when it has a reason players pay for (tier-1 affixes, a fracture, synthesis, a corruption, influence, elevated mods, a Recombinator mod ...); most without one are not listed and the rest sell cheap. Boots also need movement speed. 0: anything is listed.",
+      "when": {
+        "autostart": true
+      }
+    },
     "farmerPercent": {
       "type": "integer",
       "default": 30,
@@ -140,10 +162,13 @@
       "advanced": true
     },
     "faustusExchange": {
-      "type": "bool", "default": true,
+      "type": "bool",
+      "default": true,
       "label": "Faustus trades at LE.trade's economy",
       "description": "Faustus's Currency Exchange trades every currency item at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league (within 10%), rare ones only from the day they really appeared. Turn the liveeconomy mod off with it. Off: the exchange keeps its own rates (liveeconomy's or LocalExile's).",
-      "when": { "autostart": true }
+      "when": {
+        "autostart": true
+      }
     },
     "asyncWindow": {
       "type": "bool",

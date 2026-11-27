@@ -110,6 +110,16 @@ export function bug(rng: Rng, item: Item, kind?: string): Item | null {
   return refresh(item)
 }
 
+/** More affixes than the item can hold (an abyss jewel with 5 or 6): `n` more, labelled as a bugged item. */
+export function overfill(rng: Rng, item: Item, n: number, label = 'Bugged: more affixes than it can hold'): Item | null {
+  let added = 0
+  for (let i = 0; i < n; i++) if (extraAffix(rng, item)) added++
+  if (!added) return null
+  const B = specials.bugged
+  item.special = { kind: 'bugged', bug: 'overfilled', label, factor: lerp(rng, B.factor), minDivines: Math.round(skewed(rng, B.minDivines)) }
+  return refresh(item)
+}
+
 /** A mod from another item class's pool (e.g. minion gem levels on a ring). */
 function foreignMod(rng: Rng, item: Item): boolean {
   const own = baseByName.get(item.baseType)

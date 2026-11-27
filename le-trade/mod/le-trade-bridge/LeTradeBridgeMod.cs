@@ -50,7 +50,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"writing {Loaded} failed: {e.Message}"); }
         string id = mod.Manifest.Id;
         // Not "/trade": the client keeps that one for itself (it never reaches the server).
-        GameEvents.Command(id, "letrade", "/letrade (opens LE.trade)", OpenTrade);
+        GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset", OpenTrade);
         // Faustus offers "Manage Shop" (own hideout) and "Purchase Items" (another's) only with this flag (NPCTalk 3548/3549,
         // QuestFlags 3332). LocalExile never sets it: grant it in every hideout, for the area only (not saved). Not in SSF.
         GameEvents.AreaQuestFlags.Add(id, player => !player.Character.Ssf && HideoutCatalog.ByArea(player.Layout.Hash) is not null ? AsyncTradeFlags : NoFlags);
@@ -89,6 +89,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         var me = PlayerOf(player);
         if (!_choices.Autostart) { await me.Tell("LE.trade: the server's autostart is off (Waypoint → Mods → LE.trade Bridge → Settings)."); return; }
         if (!_server.Running()) { await me.Tell("LE.trade: the server is not running; see data/mods/le-trade-bridge/server.log."); return; }
+        if (args.Length > 0) { await me.Tell(await MarketTime(args)); return; }
         string remote = player.Connection.Remote;
         bool local = remote.StartsWith("127.", StringComparison.Ordinal) || remote.StartsWith("[::1]", StringComparison.Ordinal) || remote.StartsWith("::1", StringComparison.Ordinal);
         if (local && _choices.OpenBrowser)
@@ -102,6 +103,43 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { _mod.Log($"opening the browser failed: {e.Message}"); }
         }
         await me.Tell(local ? $"LE.trade: {_server.LocalUrl}" : $"LE.trade: http://<this server's address>:{_server.Port}/");
+    }
+
+    static readonly HttpClient TimeHttp = new() { Timeout = TimeSpan.FromSeconds(300) };
+
+    /// <summary>/letrade time | day N [fresh] | speed X | pause | resume | time reset [fresh]: the market's league day and how
+    /// fast it moves (x real time), through the server's /api/le/time.</summary>
+    async Task<string> MarketTime(string[] args)
+    {
+        string verb = args[0].ToLowerInvariant();
+        bool fresh = args.Any(a => a.Equals("fresh", StringComparison.OrdinalIgnoreCase));
+        string? body = verb switch
+        {
+            "time" when args.Length > 1 && args[1].Equals("reset", StringComparison.OrdinalIgnoreCase) => $"{{\"reset\":true,\"fresh\":{(fresh ? "true" : "false")}}}",
+            "time" => null,
+            "day" when args.Length > 1 && double.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double d) => FormattableString.Invariant($"{{\"day\":{d},\"fresh\":{(fresh ? "true" : "false")}}}"),
+            "speed" when args.Length > 1 && double.TryParse(args[1].TrimEnd('x', 'X'), NumberStyles.Float, CultureInfo.InvariantCulture, out double s) => FormattableString.Invariant($"{{\"speed\":{s}}}"),
+            "pause" or "stop" => "{\"speed\":0}",
+            "resume" or "start" => FormattableString.Invariant($"{{\"speed\":{Math.Max(1, _choices.MarketSpeed)}}}"),
+            _ => "?",
+        };
+        if (body == "?") return "LE.trade: /letrade time | day <n> [fresh] | speed <x> | pause | resume | time reset [fresh]";
+        string url = $"http://127.0.0.1:{_choices.Port}/api/le/time";
+        try
+        {
+            using var response = body is null ? await TimeHttp.GetAsync(url)
+                : await TimeHttp.PutAsync(url, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+            string text = await response.Content.ReadAsStringAsync();
+            using var doc = System.Text.Json.JsonDocument.Parse(text);
+            var root = doc.RootElement;
+            if (!response.IsSuccessStatusCode) return $"LE.trade: {(root.TryGetProperty("message", out var m) ? m.GetString() : text)}";
+            double day = root.GetProperty("day").GetDouble(), speed = root.GetProperty("speed").GetDouble();
+            string label = root.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "";
+            string pace = speed <= 0 ? "stopped" : FormattableString.Invariant($"{speed:0.##}x real time");
+            return FormattableString.Invariant($"LE.trade: market day {Math.Floor(day)} ({label}), time {pace}{(fresh ? "; a fresh market was built" : "")}");
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+        { return $"LE.trade: market time: {e.Message}"; }
     }
 
     /// <summary>Tells each character once per Gateway where LE.trade is, when it first enters an area.</summary>

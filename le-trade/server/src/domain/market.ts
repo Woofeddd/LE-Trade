@@ -6,8 +6,8 @@ import { generateGem } from './gems.ts'
 import { League, league, poisson, setLeague } from './league.ts'
 
 const randomSeed = () => (Math.random() * 0x7fffffff) | 0
-import { generateItem, generateUnique, rollUnique, setGenerationBias } from './generator.ts'
-import { catalogUniques } from './catalog.ts'
+import { addMovementSpeed, generateItem, generateUnique, rollUnique, setGenerationBias } from './generator.ts'
+import { baseByName, catalogUniques } from './catalog.ts'
 import type { InventoryBridge } from './bridge.ts'
 import type { ItemGiver } from './localexile.ts'
 import type { RateSource } from './rates.ts'
@@ -22,6 +22,7 @@ import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
 import { farmerLabel, farmItem, farmerTable } from './farmers.ts'
 import { applySpecials, floorDivines } from './specials.ts'
+import { curation, needsMovementSpeed, prepareForSale, reasonFloorDivines, wouldList } from './reasons.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
@@ -240,7 +241,7 @@ export class Market {
   fairValue(item: Item): number {
     const v = fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now)
     // Floors in divines (specials.json): premium bases, Delve-only mods, alternate art and bugged items.
-    const floor = floorDivines(item)
+    const floor = Math.max(floorDivines(item), reasonFloorDivines(item))
     return floor > 0 ? Math.max(v, floor * this.rates.chaosPer('divine')) : v
   }
 
@@ -306,10 +307,17 @@ export class Market {
     const unique = forced ?? farmed?.item ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
     // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
     const gem = unique ? null : this.rng.next() < (generation.gemShare ?? 0) ? generateGem(this.rng, this.phase) : null
-    const item = unique ?? gem ?? generateItem(this.rng, this.phase)
+    // A seller lists what has a reason to sell (reasons.ts): most junk asking real money, and boots without movement
+    // speed, never reach the market; another item is drawn in their place.
+    let item = unique ?? gem ?? generateItem(this.rng, this.phase)
+    for (let t = 0; t < 6 && !unique && !gem && !wouldList(this.rng, item, fairValueChaos(item, this.phase)); t++) item = generateItem(this.rng, this.phase)
+    // Boots that still have no movement speed: most sellers would have rolled or crafted it first (curation.json bootsAddMs).
+    if (!unique && !gem && needsMovementSpeed(item) && this.rng.next() < (curation.bootsAddMs ?? 0)) addMovementSpeed(this.rng, item)
     // Rare finds (specials.json): alternate art, Reflecting Mist halves, bugged items.
     if (!forced) applySpecials(this.rng, item)
-    const fair = this.fairValue(item)
+    let fair = this.fairValue(item)
+    // Dear items come ready for sale (curation.json forSale): linked, qualitied, coloured sockets.
+    if (!forced && this.readyForSale(item, fair)) fair = this.fairValue(item)
     // Seller Types (ADR 0008) price around Fair Value: undercutters, fair, greedy and clueless sellers.
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
@@ -325,6 +333,20 @@ export class Market {
     }
     this.scheduleSale(o, now)
     this.offers.set(item.id, o)
+    // Bulk (a farmer's unidentified gambles): the same seller lists more copies at the same price.
+    for (const x of farmed?.extra ?? []) {
+      const b: Offer = { ...o, id: x.id, item: x, fairValueChaos: this.fairValue(x) }
+      delete b.sellAt
+      this.scheduleSale(b, now)
+      this.offers.set(x.id, b)
+    }
+  }
+
+  /** curation.json forSale for one listing; true when it changed the item. */
+  private readyForSale(item: Item, fairChaos: number): boolean {
+    const base = baseByName.get(item.baseType)
+    const max = base?.sockets ? Math.min(base.sockets, base.w * base.h, 6) : 0
+    return prepareForSale(this.rng, item, fairChaos / this.rates.chaosPer('divine'), max, base?.req ?? { str: 0, dex: 0, int: 0 })
   }
 
   /** A mirror-tier crafter's least asking price: minDivines, toward upToMirrors Mirrors of Kalandra by `towardTop`. */
@@ -452,6 +474,32 @@ export class Market {
     this.clock = minutesPerDay && minutesPerDay > 0 ? { minutesPerDay, day0: day, t0: now } : null
     if (Math.abs(day - this.phase.leagueDay) > 1e-9) this.advanceTo(day)
     this.save(now)
+  }
+
+  // ---- market time (the League Clock for players: /letrade day, speed, time reset) ----
+  /** Market time now: the league day, its phase, and how fast it runs (x real time; 0 = stopped). */
+  timeNow(now = Date.now()): { day: number; phase: string; label: string; speed: number } {
+    return { day: this.leagueDayAt(now), phase: this.phase.id, label: this.phase.label, speed: this.clock ? 1440 / this.clock.minutesPerDay : 0 }
+  }
+  /** Market time runs `speed` times real time from the current day (1 = a league day per real day; 0 stops it). */
+  setSpeed(speed: number, now = Date.now()): void {
+    if (!(speed >= 0) || speed > 100000) throw new MarketError('speed must be 0 (stopped) or more')
+    this.setClock(speed > 0 ? 1440 / speed : null, this.leagueDayAt(now), now)
+  }
+  /** Moves market time to a league day at the same speed. `fresh` builds a new market for that day (slow on a big one);
+   *  otherwise the listed items age out on their own and new listings follow the day. */
+  setDay(day: number, fresh = false, now = Date.now()): void {
+    if (!(day >= 1) || day > 365) throw new MarketError('the day must be 1 to 365')
+    const minutesPerDay = this.clock?.minutesPerDay ?? null
+    if (fresh) { this.setPhase(`day:${day}`); this.setClock(minutesPerDay, day, Date.now()) } else this.setClock(minutesPerDay, day, now)
+  }
+  /** A small key/value the server keeps beside the market (meta table). */
+  metaGet(key: string): string | undefined {
+    if (!this.db) return undefined
+    return (this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value
+  }
+  metaSet(key: string, value: string): void {
+    this.db?.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value)
   }
 
   /** Moves the league to another day without regenerating the stock (League Clock): new offers, prices and buyers

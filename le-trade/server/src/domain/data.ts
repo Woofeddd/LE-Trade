@@ -78,6 +78,11 @@ export interface GenerationTable {
   /** Uniques: share corrupted (x the phase's craftScale), what the Vaal Orb did, and the share of those corrupted twice. */
   uniqueCorruptedChance?: number; uniqueCorruptOutcomes?: { implicit: number; nothing: number; sockets: number }; doubleCorruptChance?: number
   veiledGenericWeight?: number; runeEnchantChance?: number; unveiledShare?: number; clusterThemes?: Record<string, number>
+  rareDoubleCorruptChance?: number
+  recombinedChance?: number
+  foilChance?: number
+  foilKinds?: Record<string, number>
+  influencedUniqueChance?: number
 }
 export const generation = load<GenerationTable>('generation.json')
 

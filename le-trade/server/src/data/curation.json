@@ -1,0 +1,124 @@
+{
+ "_note": "Why a player lists an item (domain/reasons.ts). A Normal/Magic/Rare listing worth minChaos or more needs a reason: without one, noReasonReroll of them are not listed at all (a seller would not ask that much) and the rest are worth at most noReasonCapChaos, except noReasonKeepShare of them (sellers who see something the reasons do not: kept at full value). Reasons: tier1 (at least tier1Count tier-1 affixes), goodMods (goodModsCount affixes of tier goodTier or better, or goodModsTight of tier 2 or better), keyMod (a mod whose id matches keyMods: gem levels, maximum charges, minion counts ...), fractured (a fractured affix of tier fracturedTier or better), synthesised, eldritch (Searing Exarch / Eater of Worlds implicits of tier eldritchTier or better), corrupted (a corruption implicit), doubleCorrupted, recombined (a Recombinator-only mod), influenced, doubleInfluenced, veiled (an unrevealed Veiled mod), craftBase (Normal/Magic of item level craftBaseIlvl or more), premiumBase, special (alternate art, Reflecting Mist, bugged). Boots that are not unique need movement speed: without it bootsNoMsReroll of them are not listed and the rest are worth at most bootsNoMsCapChaos, unless they have an influence, a fracture, a synthesis, an Eldritch implicit or are a crafting base (those are still dropped bootsExcusedReroll of the time). value: Fair Value factors per reason (multiplied, then capped at maxFactor), combo (double-synthesised or double-corrupted rares with a corruption implicit and at least comboMods affixes of tier comboTier or better: x factor and a floor of minDivines [min, max]), foil and influencedUnique for uniques (factor [min, max], floor minDivines [min, max]). elevated (Maven's Orb mods): x perMod per elevated mod, a floor of minDivines[count - 1] [min, max] for one, two and three of them. gambleFactor: an unidentified gamble unique (gamble sellers) costs this times the unique's typical price (players pay a little over for the chance at a top roll). bootsAddMs: of the boots still listed without movement speed, the share whose seller rolled or crafted it on first (a natural movement speed affix by item level). forSale: how sellers get dearer items ready. Armour (armourSlots, uniques too) worth armourAboveDivines or more is fully linked and has a quality drawn from `quality` (relative weights by quality; over 20 is a catalyst / Hillock job). Socketed gear worth colouredAboveDivines or more has sockets [min, max] (as many as the base holds) and none of them white. Corrupted and mirrored items are left as they are. value.qualityPerPointOver20: each quality point above 20 adds this share to the item's value.",
+ "minChaos": 10,
+ "noReasonReroll": 0.8,
+ "noReasonCapChaos": 8,
+ "tier1Count": 2,
+ "goodTier": 3,
+ "goodModsCount": 4,
+ "goodModsTight": 3,
+ "fracturedTier": 3,
+ "eldritchTier": 3,
+ "craftBaseIlvl": 84,
+ "keyMods": [
+  "GemLevel",
+  "SocketedGemLevel",
+  "MaximumMinionCount",
+  "MaximumEnduranceCharge",
+  "MaximumFrenzyCharge",
+  "MaximumPowerCharge",
+  "AdditionalArrow",
+  "AdditionalProjectile",
+  "IncreasedCastSpeedTwoHand",
+  "LocalIncreaseSocketedGemLevel",
+  "GlobalSpellGemsLevel",
+  "GlobalRaiseSpectreGemLevel",
+  "IncreasedChaosDamageGemLevel",
+  "CriticalMultiplierWithDot"
+ ],
+ "bootsNoMsReroll": 0.9,
+ "bootsNoMsCapChaos": 4,
+ "value": {
+  "maxFactor": 6,
+  "tier1": 1.15,
+  "tier1PerExtra": 0.25,
+  "fractured": 1.3,
+  "synthesised": 1.25,
+  "doubleCorrupted": 1.6,
+  "recombined": 2.5,
+  "doubleInfluenced": 1.3,
+  "veiled": 1.2,
+  "combo": {
+   "comboMods": 4,
+   "comboTier": 3,
+   "factor": 3,
+   "minDivines": [
+    3,
+    40
+   ]
+  },
+  "foil": {
+   "factor": [
+    1.5,
+    4
+   ],
+   "minDivines": [
+    1,
+    8
+   ]
+  },
+  "influencedUnique": {
+   "factor": [
+    2,
+    5
+   ],
+   "minDivines": [
+    2,
+    20
+   ]
+  },
+  "elevated": {
+   "perMod": 1.6,
+   "minDivines": [
+    [
+     1,
+     6
+    ],
+    [
+     8,
+     30
+    ],
+    [
+     40,
+     150
+    ]
+   ]
+  },
+  "qualityPerPointOver20": 0.03
+ },
+ "noReasonKeepShare": 0.1,
+ "bootsExcusedReroll": 0.5,
+ "gambleFactor": 1.1,
+ "bootsAddMs": 0.6,
+ "forSale": {
+  "armourAboveDivines": 2,
+  "armourSlots": [
+   "body",
+   "helmet",
+   "gloves",
+   "boots",
+   "shield"
+  ],
+  "quality": {
+   "20": 6,
+   "18": 1,
+   "16": 1,
+   "0": 1,
+   "21": 0.6,
+   "22": 0.5,
+   "23": 0.4,
+   "24": 0.3,
+   "25": 0.25,
+   "26": 0.2,
+   "27": 0.15,
+   "28": 0.12,
+   "29": 0.08,
+   "30": 0.06
+  },
+  "colouredAboveDivines": 30,
+  "sockets": [
+   3,
+   6
+  ]
+ }
+}

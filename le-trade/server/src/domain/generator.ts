@@ -9,6 +9,7 @@ import { categoryFactor } from './valuation.ts'
 import { randomUUID } from 'node:crypto'
 import { affixRules, effectOf, withEffect, ascendancyNotables, baseByName, catalogBases, catalogMods, catalogUniques, computeProps, computeStats, pools, rareWords, renderMod, veiledMods, type AffixRules, type CatalogBase, type CatalogMod, type CatalogUnique } from './catalog.ts'
 import { generation, listWeight } from './data.ts'
+import { rollCollectorValue } from './reasons.ts'
 import { basePriceAt, forbiddenNotables } from './ninja.ts'
 import { league } from './league.ts'
 import { AliasTable, type Rng } from './rng.ts'
@@ -291,7 +292,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   mods.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'prefix' ? -1 : 1))
 
   // Corrupted: half of them got a corruption implicit (Vaal Orb) in place of the base's.
-  let corrupted = false
+  let corrupted = false, doubleCorrupted = false
   // Eldritch implicits (Searing Exarch = generation 28, Eater of Worlds = 29) replace the base's; never on influenced items.
   let eldritch = false
   if (!magic && !normal && !influences && !rules.locked && base.eldritch && rng.next() < G.eldritchChance * craft) {
@@ -335,6 +336,12 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
     if (!rules.locked && rng.next() < G.corruptImplicitChance) {
       const e = rng.weighted((base.corrupted ? pools[base.corrupted] ?? [] : []).map(x => ({ def: catalogMods.get(x.mod)!, weight: x.weight })).filter(x => x.def), x => x.weight)
       if (e) implicits = [rollMod(rng, e.def, 'implicit')]
+      // Double corrupted (two corruption implicits): generation.json rareDoubleCorruptChance of those.
+      if (e && rng.next() < (G.rareDoubleCorruptChance ?? 0)) {
+        const pool = (base.corrupted ? pools[base.corrupted] ?? [] : []).map(x => ({ def: catalogMods.get(x.mod)!, weight: x.weight })).filter(x => x.def && x.def.id !== e.def.id && !x.def.families.some(f => e.def.families.includes(f)))
+        const e2 = rng.weighted(pool, x => x.weight)
+        if (e2) { implicits = [...implicits, rollMod(rng, e2.def, 'implicit')]; doubleCorrupted = true }
+      }
     }
   }
 
@@ -346,7 +353,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
     baseType: base.name, class: base.class, category, slot: slotOf(category), rarity: normal ? 'normal' : magic ? 'magic' : 'rare',
     ilvl, w: base.w, h: base.h, meta: false, icon: base.icon,
     implicits, mods,
-    ...(influences ? { influences } : {}), ...(fractured ? { fractured } : {}), ...(corrupted ? { corrupted } : {}), ...(eldritch ? { eldritch } : {}),
+    ...(influences ? { influences } : {}), ...(fractured ? { fractured } : {}), ...(corrupted ? { corrupted } : {}), ...(doubleCorrupted ? { doubleCorrupted } : {}), ...(eldritch ? { eldritch } : {}),
     ...(synthesised ? { synthesised } : {}), ...(veiled ? { veiled } : {}), ...(enchants.length ? { enchants } : {}),
     quality: base.quality ? rng.weighted([0, 5, 10, 15, 20], q => (q === 0 ? 4 : q === 20 ? 2 : 1))! : undefined,
     sockets: rollSockets(rng, base, ilvl),
@@ -354,10 +361,74 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
     req: { level: reqLevel, str: Math.round(base.req.str * scale), dex: Math.round(base.req.dex * scale), int: Math.round(base.req.int * scale) },
   }
   // Unidentified (crafting gambles): high item level rares, mostly on influenced or top bases.
+  // Recombined (generation.json recombinedChance): a Recombinator-only mod for the item's class.
+  if (!magic && !normal && !jewel && !corrupted && ilvl >= 68 && rng.next() < (G.recombinedChance ?? 0) * craft) recombine(rng, item)
   if (!magic && !normal && !fractured && !synthesised && !veiled && !corrupted && !jewel && ilvl >= 82 && rng.next() < (G.unidRareChance ?? 0)) item.identified = false
+  rollCollectorValue(rng, item)
   item.props = computeProps(item, base)
   item.stats = computeStats(item)
   return item
+}
+
+/** The Recombinator-only mods (items/extra-mods.json `recombinator`) a base can carry. */
+export function recombinatorMods(base: CatalogBase | undefined, category: string | undefined): CatalogMod[] {
+  if (!base || !category) return []
+  const r = base.req, attr = r.str >= r.dex && r.str >= r.int ? 'str' : r.dex >= r.int ? 'dex' : 'int'
+  const two = /two|2h|bow|staff|warstaff/i.test(category) || (base.w ?? 1) * (base.h ?? 1) >= 8 && category.startsWith('weapon')
+  return [...catalogMods.values()].filter(m => {
+    const c = (m as CatalogMod & { recombinator?: string }).recombinator
+    if (!c) return false
+    const [cat, need] = c.split(':')
+    if (cat === 'weapon.one') return category.startsWith('weapon') && !two
+    if (cat === 'weapon.two') return category.startsWith('weapon') && two
+    return cat === category && (!need || need === attr)
+  })
+}
+
+/** Puts a Recombinator-only mod on a rare (in place of a same-side one when full). Null when its class has none. */
+export function recombine(rng: Rng, item: Item): Item | null {
+  const opts = recombinatorMods(baseByName.get(item.baseType), item.category)
+  const def = opts.length ? rng.pick(opts) : undefined
+  return def ? withMod(rng, item, def.id) : null
+}
+
+const INFLUENCE_WORDS: [string, RegExp][] = [['shaper', /shap/i], ['elder', /elder/i], ['crusader', /crusader|conquest/i],
+  ['redeemer', /redeemer|eyrie/i], ['hunter', /hunter|basilisk/i], ['warlord', /warlord/i]]
+const influenceOf = (name: string) => INFLUENCE_WORDS.find(([, re]) => re.test(name))?.[0]
+let elevatedBy: Map<string, CatalogMod[]> | undefined
+/** Elevated influence mods (Maven's Orb) by the influence mod they replace (items/extra-mods.json `elevates`). */
+function elevatedFor(modId: string): CatalogMod[] {
+  if (!elevatedBy) {
+    elevatedBy = new Map()
+    for (const m of catalogMods.values()) for (const id of (m as CatalogMod & { elevates?: string[] }).elevates ?? []) {
+      const l = elevatedBy.get(id) ?? []; l.push(m); elevatedBy.set(id, l)
+    }
+  }
+  return elevatedBy.get(modId) ?? []
+}
+/** Elevates up to `n` of an influenced rare's influence mods (Maven's Orb): each becomes its Elevated version, of the
+ *  same influence. Returns how many were elevated. */
+export function elevate(rng: Rng, item: Item, n: number): number {
+  const rules = rulesOf(item)
+  let done = 0
+  const open = () => (item.mods ?? []).filter(m => !m.fractured && !m.crafted && !catalogMods.get(m.id)?.tags.includes('elevated')
+    && elevatedFor(m.id).some(e => influenceOf(e.name) === influenceOf(m.name)))
+  for (let c = open(); done < n && c.length; c = open()) {
+    const m = rng.pick(c)
+    const e = rng.pick(elevatedFor(m.id).filter(x => influenceOf(x.name) === influenceOf(m.name)))
+    item.mods![item.mods!.indexOf(m)] = rollMod(rng, e, m.kind, { tier: 1, tierCount: 1 }, effectOf(rules, m.kind))
+    done++
+  }
+  if (done) refresh(item)
+  return done
+}
+
+/** Movement speed for boots a seller would not list without it: a natural movement speed affix by item level (it takes
+ *  a prefix; a full side loses one). Null when the base has none. */
+export function addMovementSpeed(rng: Rng, item: Item): Item | null {
+  const base = baseByName.get(item.baseType)
+  const e = rng.weighted(poolOf(base?.pool, item.ilvl).filter(x => x.def.id.startsWith('MovementVelocity')), x => x.weight)
+  return e ? withMod(rng, item, e.def.id) : null
 }
 
 /** The base's affix rules (affixRules) for an item. */
@@ -452,8 +523,12 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
       if (m) item.implicits = [m]
     } else if (outcome === 'sockets' && item.sockets) item.sockets = rollSockets(rng, base, ilvl)
   }
+  // Foil (Relic Vault) copies and influenced uniques (generation.json foilChance, influencedUniqueChance).
+  if (rng.next() < (G.foilChance ?? 0) && G.foilKinds) item.foil = rng.weighted(Object.keys(G.foilKinds), k => G.foilKinds![k])
+  if (!mutated && rng.next() < (G.influencedUniqueChance ?? 0)) item.influences = { [rng.weighted(Object.keys(G.influences), k => G.influences[k])!]: true }
+  rollCollectorValue(rng, item)
   // Unidentified: only the base shows (players sell drops without identifying them); not Foulborn or corrupted ones.
-  if (!mutated && !u.corrupted && !item.corrupted && rng.next() < (G.unidUniqueChance ?? 0)) item.identified = false
+  if (!mutated && !u.corrupted && !item.corrupted && !item.foil && rng.next() < (G.unidUniqueChance ?? 0)) item.identified = false
   if (base) item.props = computeProps(item, base)
   item.stats = computeStats(item)
   return item

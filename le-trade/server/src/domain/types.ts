@@ -76,6 +76,17 @@ export interface Item {
   synthesised?: boolean; veiled?: boolean
   /** Foulborn unique: one mod replaced by a mutated mod (name carries the Foulborn prefix). */
   foulborn?: boolean
+  /** Foil unique (Relic Vault / Reliquary Key): its foil finish ("Celestial Ruby", "Rainbow" ...), and the collector numbers
+   *  reasons.ts rolls for it. */
+  foil?: string; foilFactor?: number; foilMinDivines?: number
+  /** An influenced unique: its collector numbers (reasons.ts). */
+  influencedFactor?: number; influencedMinDivines?: number
+  /** A double-synthesised / double-corrupted showpiece rare: its floor in divines (reasons.ts). */
+  comboMinDivines?: number
+  /** Elevated influence mods: the floor in divines for their count (reasons.ts). */
+  elevatedMinDivines?: number
+  /** An unidentified unique sold as a gamble on its rolls (a gamble seller's): valued as that unique, not as its base. */
+  gamble?: boolean
   /** Mirrored (Mirror of Kalandra copy or a Reflecting Mist half): cannot be modified. */
   mirrored?: boolean
   /** Alternate art (race / event reward copy). */

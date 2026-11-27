@@ -11,11 +11,12 @@ namespace LeTrade.Bridge;
 /// <summary>The settings the player tunes in Waypoint (settings.json, ADR 0007).</summary>
 sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan, bool AsyncWindow, bool MarketConsole,
     int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
-    int AltArtOneIn = 100000, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100)
+    int AltArtOneIn = 100000, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100,
+    int MarketSpeed = 1, int ReasonMinChaos = 10)
 {
     /// <summary>The performance settings as one value: a running server with other ones is restarted (LeTradeServer.Ensure).</summary>
     public string Tuning => FormattableString.Invariant(
-        $"{MaxOffers}/{TickSeconds}/{RevalueMinutes}/{MarketSize}/{AltArtOneIn}/{ReflectedOneIn}/{BuggedOneIn}/{FarmerPercent}/{CrafterPercent}");
+        $"{MaxOffers}/{TickSeconds}/{RevalueMinutes}/{MarketSize}/{AltArtOneIn}/{ReflectedOneIn}/{BuggedOneIn}/{FarmerPercent}/{CrafterPercent}/{MarketSpeed}/{ReasonMinChaos}");
 }
 
 /// <summary>
@@ -109,6 +110,9 @@ sealed class LeTradeServer
         info.Environment["LE_BUGGED_ONE_IN"] = _choices.BuggedOneIn.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_FARMER_PERCENT"] = _choices.FarmerPercent.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_CRAFTER_PERCENT"] = _choices.CrafterPercent.ToString(CultureInfo.InvariantCulture);
+        // Market time: x real time (0 = stopped); what a listing above this many chaos needs a reason for (0 = never).
+        info.Environment["LE_CLOCK_SPEED"] = _choices.MarketSpeed.ToString(CultureInfo.InvariantCulture);
+        info.Environment["LE_REASON_MIN_CHAOS"] = _choices.ReasonMinChaos.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_REVALUE_MINUTES"] = _choices.RevalueMinutes.ToString(CultureInfo.InvariantCulture);
         // The rates liveeconomy publishes to the Gateway (ExchangeRateStore.File); without them LE.trade uses poe.ninja's.
         string rates = Path.GetFullPath(Path.Combine("data", "currency-exchange-rates.json"));

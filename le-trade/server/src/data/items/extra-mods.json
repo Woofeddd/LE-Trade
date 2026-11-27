@@ -1,5 +1,5 @@
 {
- "_note": "Mods the generated catalog (mods.json) leaves out because nothing rolls them by weight: Delve fossil-only mods that Farmers (farmers.json) force onto items. Same shape as mods.json.",
+ "_note": "Mods the generated catalog (mods.json) leaves out because nothing rolls them by weight: Delve fossil-only mods that Farmers (farmers.json) force onto items. Same shape as mods.json. Recombinator-only mods (RecombinatorSpecial*, poedb's Recombinator list): `recombinator` = the item class they come on (category, ':str'/':dex'/':int' = that attribute's bases), each its own family; the generator puts one on a recombined rare (generation.json recombinedChance). Elevated influence mods (Maven's Orb, client.db Mods *Maven*): tag `elevated`, `elevates` = the influence mods (same stats) they replace; the Maven crafter (farmers.json) elevates one to three of an influenced rare's mods.",
  "mods": [
   {
    "id": "MaximumMinionCountSpectreDelve",
@@ -182,6 +182,9865 @@
    ],
    "tierCount": 1,
    "generation": 2
+  },
+  {
+   "id": "RecombinatorSpecialMaximumEnduranceCharge",
+   "name": "Sentinel's",
+   "generation": 1,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90000
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "max_endurance_charges",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 884,
+     "trade": [
+      "explicit.stat_1515657623"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "accessory.ring"
+  },
+  {
+   "id": "RecombinatorSpecialMaximumFrenzyCharge",
+   "name": "Sentinel's",
+   "generation": 1,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90001
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "max_frenzy_charges",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 889,
+     "trade": [
+      "explicit.stat_4078695"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "accessory.ring"
+  },
+  {
+   "id": "RecombinatorSpecialMaximumPowerCharge",
+   "name": "Sentinel's",
+   "generation": 1,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90002
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "max_power_charges",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 894,
+     "trade": [
+      "explicit.stat_227523295"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "accessory.ring"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneMinionInstability",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90003
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_minion_instability",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4720,
+     "trade": [
+      "explicit.stat_433293234"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneResoluteTechnique",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90004
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "resolute_technique",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4746,
+     "trade": [
+      "implicit.stat_3943945975"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneBloodMagic",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90005
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_blood_magic",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4694,
+     "trade": [
+      "explicit.stat_2801937280"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystonePainAttunement",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90006
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_pain_attunement",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4722,
+     "trade": [
+      "explicit.stat_98977150"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneElementalEquilibrium",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90007
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_elemental_equilibrium",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4703,
+     "trade": [
+      "implicit.stat_1263158408"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneIronGrip",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90008
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_strong_bowman",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4737,
+     "trade": [
+      "enchant.stat_573347393"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystonePointBlank",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90009
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_point_blank",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4723,
+     "trade": [
+      "implicit.stat_2896346114"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneAcrobatics",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90010
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_acrobatics",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4689,
+     "trade": [
+      "explicit.stat_383557755"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneGhostReaver",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90011
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_ghost_reaver",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4710,
+     "trade": [
+      "explicit.stat_4272248216"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneVaalPact",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90012
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_vaal_pact",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4741,
+     "trade": [
+      "explicit.stat_2257118425"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneElementalOverload",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90013
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_elemental_overload",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4704,
+     "trade": [
+      "implicit.stat_3574189159"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneAvatarOfFire",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90014
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_avatar_of_fire",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4692,
+     "trade": [
+      "explicit.stat_346029096"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneEldritchBattery",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90015
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_eldritch_battery",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4702,
+     "trade": [
+      "explicit.stat_2262736444"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneAncestralBond",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90016
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_ancestral_bond",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4691,
+     "trade": [
+      "explicit.stat_2648570028"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneCrimsonDance",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90017
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_crimson_dance",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4699,
+     "trade": [
+      "explicit.stat_300702212"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystonePerfectAgony",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90018
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_ailment_crit",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4690,
+     "trade": [
+      "explicit.stat_3884934810"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneRunebinder",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90019
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_runebinder",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4730,
+     "trade": [
+      "explicit.stat_4080245957"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneMortalConviction",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90020
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_blood_magic",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4694,
+     "trade": [
+      "explicit.stat_2801937280"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneCallToArms",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90021
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_call_to_arms",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4695,
+     "trade": [
+      "explicit.stat_3292262540"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneTheAgnostic",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90022
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_miracle_of_thaumaturgy",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4721,
+     "trade": [
+      "explicit.stat_462691314"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneSupremeEgo",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90023
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_supreme_ego",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4738,
+     "trade": [
+      "explicit.stat_1421267186"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneTheImpaler",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90024
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_impale",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4714,
+     "trade": [
+      "explicit.stat_1441799693"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneDoomsday",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90025
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_hex_master",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4713,
+     "trade": [
+      "explicit.stat_3849554033"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneLetheShade1",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90026
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_lethe_shade",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4716,
+     "trade": [
+      "explicit.stat_1678358883"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneGhostDance",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90027
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_ghost_dance",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4709,
+     "trade": [
+      "explicit.stat_3590128077"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneVersatileCombatant",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90028
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_versatile_combatant",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4742,
+     "trade": [
+      "implicit.stat_593845252"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneMagebane",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90029
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_magebane",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4718,
+     "trade": [
+      "explicit.stat_4180925106"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneSolipsism",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90030
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_solipsism",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4735,
+     "trade": [
+      "explicit.stat_112130960"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneDivineShield",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90031
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "keystone_divine_shield",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4701,
+     "trade": [
+      "explicit.stat_2048995720"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialKeystoneIronWill",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90032
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "strong_casting",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4747,
+     "trade": [
+      "enchant.stat_4092697134"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.chest"
+  },
+  {
+   "id": "RecombinatorSpecialAuraEffect",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    90033
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "non_curse_aura_effect_+%",
+     "min": 15,
+     "max": 20
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1800,
+     "trade": [
+      "explicit.stat_1880071428"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "recombinator": "accessory.amulet"
+  },
+  {
+   "id": "RecombinatorSpecialFireDamageToAttacksPerStrength",
+   "name": "Sentinel's",
+   "generation": 1,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90034
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_fire_damage_to_attacks_per_10_strength",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "id": "maximum_added_fire_damage_to_attacks_per_10_strength",
+     "min": 4,
+     "max": 4
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4037,
+     "trade": [
+      "explicit.stat_68673913"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.boots:str"
+  },
+  {
+   "id": "RecombinatorSpecialColdDamageToAttacksPerDexterity",
+   "name": "Sentinel's",
+   "generation": 1,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90035
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_cold_damage_to_attacks_per_10_dexterity",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "id": "maximum_added_cold_damage_to_attacks_per_10_dexterity",
+     "min": 4,
+     "max": 4
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4029,
+     "trade": [
+      "explicit.stat_769783486"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.boots:dex"
+  },
+  {
+   "id": "RecombinatorSpecialLightningDamageToAttacksPerIntelligence",
+   "name": "Sentinel's",
+   "generation": 1,
+   "level": 68,
+   "tier": 1,
+   "families": [
+    90036
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_lightning_damage_to_attacks_per_10_intelligence",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "maximum_added_lightning_damage_to_attacks_per_10_intelligence",
+     "min": 5,
+     "max": 5
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4042,
+     "trade": [
+      "explicit.stat_3168149399"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "recombinator": "armour.boots:int"
+  },
+  {
+   "id": "RecombinatorSpecialMarkEffect",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    90037
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "mark_skills_curse_effect_+%",
+     "min": 30,
+     "max": 40
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1267,
+     "trade": [
+      "implicit.stat_803185500"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "recombinator": "armour.quiver"
+  },
+  {
+   "id": "RecombinatorSpecialArcaneSurgeEffect1H",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    90038
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "arcane_surge_effect_+%",
+     "min": 30,
+     "max": 40
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1650,
+     "trade": [
+      "implicit.stat_3015437071"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "recombinator": "weapon.one"
+  },
+  {
+   "id": "RecombinatorSpecialArcaneSurgeEffect2H",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    90039
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "arcane_surge_effect_+%",
+     "min": 50,
+     "max": 70
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1650,
+     "trade": [
+      "implicit.stat_3015437071"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "recombinator": "weapon.two"
+  },
+  {
+   "id": "RecombinatorSpecialOnslaughtEffect1H",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    90040
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "onslaught_effect_+%",
+     "min": 30,
+     "max": 40
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1651,
+     "trade": [
+      "implicit.stat_3151397056"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "recombinator": "weapon.one"
+  },
+  {
+   "id": "RecombinatorSpecialOnslaughtEffect2H",
+   "name": "of the Sentinel",
+   "generation": 2,
+   "level": 68,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    90041
+   ],
+   "tags": [
+    "recombinator"
+   ],
+   "stats": [
+    {
+     "id": "onslaught_effect_+%",
+     "min": 50,
+     "max": 70
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1651,
+     "trade": [
+      "implicit.stat_3151397056"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "recombinator": "weapon.two"
+  },
+  {
+   "id": "LocalIncreaseSocketedSupportGemLevelUberMaven___",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    116
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "local_socketed_support_gem_level_+",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "local_socketed_support_gem_quality_+",
+     "min": 5,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 76,
+     "trade": [
+      "explicit.stat_4154259475"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 91,
+     "trade": [
+      "explicit.stat_1328548975"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "LocalIncreaseSocketedSupportGemLevelUber1",
+    "SocketedSupportGemLevelInfluence1"
+   ]
+  },
+  {
+   "id": "PhysicalDamageTakenAsFirePercentUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_fire",
+     "min": 16,
+     "max": 18
+    },
+    {
+     "id": "fire_damage_taken_goes_to_life_over_4_seconds_%",
+     "min": 7,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1170,
+     "trade": [
+      "explicit.stat_3342989455"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3119,
+     "trade": [
+      "implicit.stat_1742651309"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsFireHelmetInfluence1",
+    "PhysTakenAsFireHelmetInfluence2",
+    "PhysTakenAsFireInfluence1",
+    "PhysTakenAsFireInfluence2",
+    "PhysicalDamageTakenAsFirePercentUber1",
+    "PhysicalDamageTakenAsFirePercentUber2"
+   ]
+  },
+  {
+   "id": "PhysicalDamageTakenAsColdPercentUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_cold",
+     "min": 16,
+     "max": 18
+    },
+    {
+     "id": "cold_damage_taken_goes_to_life_over_4_seconds_%",
+     "min": 7,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1171,
+     "trade": [
+      "explicit.stat_1871056256"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 2825,
+     "trade": [
+      "implicit.stat_3679418014"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsColdHelmetInfluence1__",
+    "PhysTakenAsColdHelmetInfluence2",
+    "PhysTakenAsColdInfluence1",
+    "PhysTakenAsColdInfluence2",
+    "PhysicalDamageTakenAsColdPercentUber1",
+    "PhysicalDamageTakenAsColdPercentUber2"
+   ]
+  },
+  {
+   "id": "PhysicalDamageTakenAsLightningPercentUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_lightning",
+     "min": 16,
+     "max": 18
+    },
+    {
+     "id": "lightning_damage_taken_goes_to_life_over_4_seconds_%",
+     "min": 7,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1172,
+     "trade": [
+      "explicit.stat_425242359"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3434,
+     "trade": [
+      "implicit.stat_2970621759"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsLightningHelmInfluence1",
+    "PhysTakenAsLightningHelmInfluence2",
+    "PhysTakenAsLightningInfluence1",
+    "PhysTakenAsLightningInfluence2",
+    "PhysicalDamageTakenAsLightningPercentUber1",
+    "PhysicalDamageTakenAsLightningPercentUber2___"
+   ]
+  },
+  {
+   "id": "ElementalDamageCannotBeReflectedPercentUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    997
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "%_of_your_and_your_minions_elemental_damage_cannot_be_reflected",
+     "min": 100,
+     "max": 100
+    },
+    {
+     "id": "elemental_damage_taken_+%",
+     "min": -5,
+     "max": -3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 13,
+     "trade": [
+      "explicit.stat_3408683611"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1653,
+     "trade": [
+      "explicit.stat_2734809852"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ElementalDamageCannotBeReflectedPercentInfluence1",
+    "ElementalDamageCannotBeReflectedPercentRingUber1",
+    "ElementalDamageCannotBeReflectedPercentRingUber2",
+    "ElementalDamageCannotBeReflectedPercentUber1"
+   ]
+  },
+  {
+   "id": "PhysicalDamageCannotBeReflectedPercentUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    997
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "%_of_your_and_your_minions_physical_damage_cannot_be_reflected",
+     "min": 100,
+     "max": 100
+    },
+    {
+     "id": "physical_damage_taken_+%",
+     "min": -5,
+     "max": -3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 14,
+     "trade": [
+      "explicit.stat_1818622832"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1137,
+     "trade": [
+      "explicit.stat_3853018505"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalDamageCannotBeReflectedPercentInfluence1",
+    "PhysicalDamageCannotBeReflectedPercentRingUber1",
+    "PhysicalDamageCannotBeReflectedPercentRingUber2",
+    "PhysicalDamageCannotBeReflectedPercentUber1"
+   ]
+  },
+  {
+   "id": "MaximumLifeUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    63
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "life",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "maximum_life_+%",
+     "min": 13,
+     "max": 15
+    }
+   ],
+   "lines": [
+    {
+     "desc": 759,
+     "trade": [
+      "explicit.stat_983749596"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumLifeIncreasePercentBeltUber1",
+    "MaximumLifeIncreasePercentBeltUber2",
+    "MaximumLifeIncreasePercentShieldUber1",
+    "MaximumLifeIncreasePercentShieldUber2",
+    "MaximumLifeUber1",
+    "MaximumLifeUber2"
+   ]
+  },
+  {
+   "id": "MaximumManaBodyUberMaven__",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    141
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "maximum_mana_+%",
+     "min": 16,
+     "max": 18
+    }
+   ],
+   "lines": [
+    {
+     "desc": 766,
+     "trade": [
+      "explicit.stat_2748665614"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumManaBodyUber1",
+    "MaximumManaBodyUber2",
+    "MaximumManaInfluence1",
+    "MaximumManaInfluence2_",
+    "MaximumManaUber1",
+    "MaximumManaUber2_"
+   ]
+  },
+  {
+   "id": "PercentageStrengthUberMaven__",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1274
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "strength_+%",
+     "min": 9,
+     "max": 12
+    },
+    {
+     "id": "local_socketed_strength_gem_level_+",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 584,
+     "trade": [
+      "explicit.stat_734614379"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 49,
+     "trade": [
+      "explicit.stat_916797432"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageStrengthBodyInfluence1",
+    "PercentageStrengthBodyInfluence2_",
+    "PercentageStrengthUber1_",
+    "PercentageStrengthUber2__"
+   ]
+  },
+  {
+   "id": "PercentageDexterityUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1275
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "dexterity_+%",
+     "min": 9,
+     "max": 12
+    },
+    {
+     "id": "local_socketed_dexterity_gem_level_+",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 585,
+     "trade": [
+      "explicit.stat_4139681126"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 50,
+     "trade": [
+      "explicit.stat_2718698372"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageDexterityBodyInfluence1",
+    "PercentageDexterityBodyInfluence2",
+    "PercentageDexterityUber1",
+    "PercentageDexterityUber2"
+   ]
+  },
+  {
+   "id": "SupportedByItemRarityUberMaven__",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1724
+   ],
+   "tags": [
+    "drop",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_item_rarity",
+     "min": 20,
+     "max": 20
+    },
+    {
+     "id": "unique_monster_dropped_item_rarity_+%",
+     "min": 19,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 125,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 4572,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "SupportedByItemRarityUber1",
+    "SupportedByItemRarityUber2"
+   ]
+  },
+  {
+   "id": "AdditionalCriticalStrikeChanceWithAttacksUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2881
+   ],
+   "tags": [
+    "attack",
+    "critical",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "attack_additional_critical_strike_chance_permyriad",
+     "min": 160,
+     "max": 200
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2529,
+     "trade": [
+      "explicit.stat_2572042788"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalCriticalStrikeChanceWithAttacksUber1",
+    "AdditionalCriticalStrikeChanceWithAttacksUber2"
+   ]
+  },
+  {
+   "id": "AdditionalCriticalStrikeChanceWithSpellsUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2882
+   ],
+   "tags": [
+    "caster",
+    "critical",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_additional_critical_strike_chance_permyriad",
+     "min": 160,
+     "max": 200
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4397,
+     "trade": [
+      "explicit.stat_791835907"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalCriticalStrikeChanceWithSpellsUber1_",
+    "AdditionalCriticalStrikeChanceWithSpellsUber2_"
+   ]
+  },
+  {
+   "id": "MaximumManaInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    141
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "maximum_mana_+%",
+     "min": 16,
+     "max": 18
+    }
+   ],
+   "lines": [
+    {
+     "desc": 766,
+     "trade": [
+      "explicit.stat_2748665614"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumManaBodyUber1",
+    "MaximumManaBodyUber2",
+    "MaximumManaInfluence1",
+    "MaximumManaInfluence2_",
+    "MaximumManaUber1",
+    "MaximumManaUber2_"
+   ]
+  },
+  {
+   "id": "PhysTakenAsLightningInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_lightning",
+     "min": 16,
+     "max": 18
+    },
+    {
+     "id": "lightning_damage_taken_goes_to_life_over_4_seconds_%",
+     "min": 7,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1172,
+     "trade": [
+      "explicit.stat_425242359"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3434,
+     "trade": [
+      "implicit.stat_2970621759"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsLightningHelmInfluence1",
+    "PhysTakenAsLightningHelmInfluence2",
+    "PhysTakenAsLightningInfluence1",
+    "PhysTakenAsLightningInfluence2",
+    "PhysicalDamageTakenAsLightningPercentUber1",
+    "PhysicalDamageTakenAsLightningPercentUber2___"
+   ]
+  },
+  {
+   "id": "ConsecratedGroundStationaryInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    3687
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "consecrated_ground_while_stationary_radius",
+     "min": 18,
+     "max": 18
+    },
+    {
+     "id": "your_consecrated_ground_effect_lingers_for_ms_after_leaving_the_area",
+     "min": 1000,
+     "max": 1000
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2840,
+     "trade": [
+      "explicit.stat_880970200"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 4646,
+     "trade": [
+      "explicit.stat_4113372195"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "ConsecratedGroundStationaryInfluence1_"
+   ]
+  },
+  {
+   "id": "HolyPhysicalExplosionChanceInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    681
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "explode_enemies_for_10%_life_as_physical_on_kill_chance_%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "base_skill_area_of_effect_+%",
+     "min": 8,
+     "max": 12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1656,
+     "trade": [
+      "explicit.stat_3295179224"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 933,
+     "trade": [
+      "explicit.stat_280731498"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "HolyPhysicalExplosionChanceInfluence1",
+    "HolyPhysicalExplosionChanceInfluence2_"
+   ]
+  },
+  {
+   "id": "AddPowerChargeOnCritInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "families": [
+    1660
+   ],
+   "tags": [
+    "critical",
+    "elevated",
+    "influence_mod",
+    "power_charge"
+   ],
+   "stats": [
+    {
+     "id": "add_power_charge_on_critical_strike_%",
+     "min": 15,
+     "max": 15
+    },
+    {
+     "id": "damage_+%_per_power_charge",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 903,
+     "trade": [
+      "explicit.stat_3814876985"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 2933,
+     "trade": [
+      "explicit.stat_2034658008"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "AddPowerChargeOnCritInfluence1"
+   ]
+  },
+  {
+   "id": "EnergyShieldRecoveryRateBodyInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1814
+   ],
+   "tags": [
+    "defences",
+    "elevated",
+    "energy_shield",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "energy_shield_recovery_rate_+%",
+     "min": 12,
+     "max": 15
+    },
+    {
+     "id": "base_energy_shield_regeneration_rate_per_minute",
+     "min": 3000,
+     "max": 6000
+    }
+   ],
+   "lines": [
+    {
+     "desc": 756,
+     "trade": [
+      "explicit.stat_988575597"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1281,
+     "trade": [
+      "explicit.stat_1330109706"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "EnergyShieldRecoveryRateBodyInfluence1",
+    "EnergyShieldRecoveryRateBodyInfluence2",
+    "EnergyShieldRecoveryRateInfluence1",
+    "EnergyShieldRecoveryRateInfluence2",
+    "EnergyShieldRecoveryRateUber1",
+    "EnergyShieldRecoveryRateUber2"
+   ]
+  },
+  {
+   "id": "PhysTakenAsFireInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_fire",
+     "min": 16,
+     "max": 18
+    },
+    {
+     "id": "fire_damage_taken_goes_to_life_over_4_seconds_%",
+     "min": 7,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1170,
+     "trade": [
+      "explicit.stat_3342989455"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3119,
+     "trade": [
+      "implicit.stat_1742651309"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsFireHelmetInfluence1",
+    "PhysTakenAsFireHelmetInfluence2",
+    "PhysTakenAsFireInfluence1",
+    "PhysTakenAsFireInfluence2",
+    "PhysicalDamageTakenAsFirePercentUber1",
+    "PhysicalDamageTakenAsFirePercentUber2"
+   ]
+  },
+  {
+   "id": "PhysicalDamageCannotBeReflectedPercentInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    997
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "%_of_your_and_your_minions_physical_damage_cannot_be_reflected",
+     "min": 100,
+     "max": 100
+    },
+    {
+     "id": "physical_damage_taken_+%",
+     "min": -5,
+     "max": -3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 14,
+     "trade": [
+      "explicit.stat_1818622832"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1137,
+     "trade": [
+      "explicit.stat_3853018505"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalDamageCannotBeReflectedPercentInfluence1",
+    "PhysicalDamageCannotBeReflectedPercentRingUber1",
+    "PhysicalDamageCannotBeReflectedPercentRingUber2",
+    "PhysicalDamageCannotBeReflectedPercentUber1"
+   ]
+  },
+  {
+   "id": "AllResistancesInfluenceMaven____",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    43
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_resist_all_elements_%",
+     "min": 19,
+     "max": 22
+    },
+    {
+     "id": "additional_maximum_all_elemental_resistances_%",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 792,
+     "trade": [
+      "explicit.stat_2901986750"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 813,
+     "trade": [
+      "explicit.stat_1978899297"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AllResistancesBeltUber1",
+    "AllResistancesBeltUber2",
+    "AllResistancesInfluence1",
+    "AllResistancesInfluence2_",
+    "AllResistancesInfluence3_"
+   ]
+  },
+  {
+   "id": "PercentageStrengthBodyInfluenceMaven_",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1274
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "strength_+%",
+     "min": 9,
+     "max": 12
+    },
+    {
+     "id": "local_socketed_strength_gem_level_+",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 584,
+     "trade": [
+      "explicit.stat_734614379"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 49,
+     "trade": [
+      "explicit.stat_916797432"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageStrengthBodyInfluence1",
+    "PercentageStrengthBodyInfluence2_",
+    "PercentageStrengthUber1_",
+    "PercentageStrengthUber2__"
+   ]
+  },
+  {
+   "id": "EnduranceChargeIfHitRecentlyInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "families": [
+    3243
+   ],
+   "tags": [
+    "elevated",
+    "endurance_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "gain_endurance_charge_per_second_if_have_been_hit_recently",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "area_of_effect_+%_per_endurance_charge",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3198,
+     "trade": [
+      "explicit.stat_2894476716"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 2506,
+     "trade": [
+      "explicit.stat_2448279015"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "EnduranceChargeIfHitRecentlyInfluence1"
+   ]
+  },
+  {
+   "id": "LifeRecoveryRateBodyInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2832
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "life",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "life_recovery_rate_+%",
+     "min": 12,
+     "max": 15
+    },
+    {
+     "id": "life_flask_charges_recovered_per_3_seconds",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 764,
+     "trade": [
+      "explicit.stat_3240073117"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3392,
+     "trade": [
+      "explicit.stat_2592686757"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "LifeRecoveryRateBodyInfluence1",
+    "LifeRecoveryRateBodyInfluence2",
+    "LifeRecoveryRateInfluence1",
+    "LifeRecoveryRateInfluence2",
+    "LifeRecoveryRateUber1",
+    "LifeRecoveryRateUber2_"
+   ]
+  },
+  {
+   "id": "PhysTakenAsColdInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_cold",
+     "min": 16,
+     "max": 18
+    },
+    {
+     "id": "cold_damage_taken_goes_to_life_over_4_seconds_%",
+     "min": 7,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1171,
+     "trade": [
+      "explicit.stat_1871056256"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 2825,
+     "trade": [
+      "implicit.stat_3679418014"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsColdHelmetInfluence1__",
+    "PhysTakenAsColdHelmetInfluence2",
+    "PhysTakenAsColdInfluence1",
+    "PhysTakenAsColdInfluence2",
+    "PhysicalDamageTakenAsColdPercentUber1",
+    "PhysicalDamageTakenAsColdPercentUber2"
+   ]
+  },
+  {
+   "id": "SocketedSupportGemLevelInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    116
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "local_socketed_support_gem_level_+",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "local_socketed_support_gem_quality_+",
+     "min": 5,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 76,
+     "trade": [
+      "explicit.stat_4154259475"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 91,
+     "trade": [
+      "explicit.stat_1328548975"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "LocalIncreaseSocketedSupportGemLevelUber1",
+    "SocketedSupportGemLevelInfluence1"
+   ]
+  },
+  {
+   "id": "ElementalDamageCannotBeReflectedPercentInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    997
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "%_of_your_and_your_minions_elemental_damage_cannot_be_reflected",
+     "min": 100,
+     "max": 100
+    },
+    {
+     "id": "elemental_damage_taken_+%",
+     "min": -5,
+     "max": -3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 13,
+     "trade": [
+      "explicit.stat_3408683611"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1653,
+     "trade": [
+      "explicit.stat_2734809852"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ElementalDamageCannotBeReflectedPercentInfluence1",
+    "ElementalDamageCannotBeReflectedPercentRingUber1",
+    "ElementalDamageCannotBeReflectedPercentRingUber2",
+    "ElementalDamageCannotBeReflectedPercentUber1"
+   ]
+  },
+  {
+   "id": "PercentageDexterityBodyInfluenceMaven_",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1275
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "dexterity_+%",
+     "min": 9,
+     "max": 12
+    },
+    {
+     "id": "local_socketed_dexterity_gem_level_+",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 585,
+     "trade": [
+      "explicit.stat_4139681126"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 50,
+     "trade": [
+      "explicit.stat_2718698372"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageDexterityBodyInfluence1",
+    "PercentageDexterityBodyInfluence2",
+    "PercentageDexterityUber1",
+    "PercentageDexterityUber2"
+   ]
+  },
+  {
+   "id": "FrenzyChargeOnHitChanceInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "families": [
+    3244
+   ],
+   "tags": [
+    "elevated",
+    "frenzy_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "add_frenzy_charge_on_skill_hit_%",
+     "min": 10,
+     "max": 10
+    },
+    {
+     "id": "movement_velocity_+%_per_frenzy_charge",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 904,
+     "trade": [
+      "explicit.stat_2323242761"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 882,
+     "trade": [
+      "explicit.stat_1541516339"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "FrenzyChargeOnHitChanceInfluence1"
+   ]
+  },
+  {
+   "id": "ManaRecoveryRateBodyInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1976
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "mana_recovery_rate_+%",
+     "min": 12,
+     "max": 15
+    },
+    {
+     "id": "flask_mana_to_recover_+%",
+     "min": 20,
+     "max": 35
+    }
+   ],
+   "lines": [
+    {
+     "desc": 770,
+     "trade": [
+      "explicit.stat_3513180117"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1020,
+     "trade": [
+      "explicit.stat_2222186378"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ManaRecoveryRateBodyInfluence1_",
+    "ManaRecoveryRateBodyInfluence2",
+    "ManaRecoveryRateInfluence1",
+    "ManaRecoveryRateInfluence2__",
+    "ManaRecoveryRateUber1_",
+    "ManaRecoveryRateUber2"
+   ]
+  },
+  {
+   "id": "AuraEffectBodyInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    478
+   ],
+   "tags": [
+    "aura",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "non_curse_aura_effect_+%",
+     "min": 26,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1800,
+     "trade": [
+      "explicit.stat_1880071428"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AuraEffectBodyInfluence1",
+    "AuraEffectBodyInfluence2",
+    "AuraEffectInfluence1_",
+    "AuraEffectInfluence2"
+   ]
+  },
+  {
+   "id": "MaximumLifeBodyInfluenceMaven__",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    63
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "life",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "maximum_life_+%",
+     "min": 13,
+     "max": 15
+    }
+   ],
+   "lines": [
+    {
+     "desc": 759,
+     "trade": [
+      "explicit.stat_983749596"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumLifeIncreasePercentBeltUber1",
+    "MaximumLifeIncreasePercentBeltUber2",
+    "MaximumLifeIncreasePercentShieldUber1",
+    "MaximumLifeIncreasePercentShieldUber2",
+    "MaximumLifeUber1",
+    "MaximumLifeUber2"
+   ]
+  },
+  {
+   "id": "AdditionalCritWithAttacksInfluenceMaven",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2881
+   ],
+   "tags": [
+    "attack",
+    "critical",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "attack_additional_critical_strike_chance_permyriad",
+     "min": 160,
+     "max": 200
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2529,
+     "trade": [
+      "explicit.stat_2572042788"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalCriticalStrikeChanceWithAttacksUber1",
+    "AdditionalCriticalStrikeChanceWithAttacksUber2"
+   ]
+  },
+  {
+   "id": "AdditionalCritWithSpellsInfluenceMaven",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2882
+   ],
+   "tags": [
+    "caster",
+    "critical",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_additional_critical_strike_chance_permyriad",
+     "min": 160,
+     "max": 200
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4397,
+     "trade": [
+      "explicit.stat_791835907"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalCriticalStrikeChanceWithSpellsUber1_",
+    "AdditionalCriticalStrikeChanceWithSpellsUber2_"
+   ]
+  },
+  {
+   "id": "AreaDamageSupportedUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    482
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "area_damage_+%",
+     "min": 23,
+     "max": 25
+    },
+    {
+     "id": "local_display_socketed_gems_get_concentrated_area_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1005,
+     "trade": [
+      "explicit.stat_4251717817"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 160,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AreaDamageSupportedUber1",
+    "AreaDamageSupportedUber2_",
+    "AreaDamageSupportedUber3",
+    "SupportedByIncreasedAreaOfEffectDamageUber1_",
+    "SupportedByIncreasedAreaOfEffectDamageUber2",
+    "SupportedByIncreasedAreaOfEffectDamageUber3_"
+   ]
+  },
+  {
+   "id": "AreaOfEffectSupportedUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    142
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "base_skill_area_of_effect_+%",
+     "min": 13,
+     "max": 15
+    },
+    {
+     "id": "local_display_socketed_gems_get_increased_area_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 933,
+     "trade": [
+      "explicit.stat_280731498"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 96,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AreaOfEffectInfluence1",
+    "AreaOfEffectInfluence2",
+    "AreaOfEffectInfluence3",
+    "AreaOfEffectSupportedUber1_",
+    "AreaOfEffectSupportedUber2",
+    "AreaOfEffectSupportedUber3",
+    "AreaOfEffectTwoHandedWeaponUber1",
+    "AreaOfEffectTwoHandedWeaponUber2",
+    "AreaOfEffectTwoHandedWeaponUber3",
+    "AreaOfEffectUber1_",
+    "AreaOfEffectUber2",
+    "AreaOfEffectUber3_",
+    "SupportedBySpellCascadeAreaUber1",
+    "SupportedBySpellCascadeAreaUber2",
+    "SupportedBySpellCascadeAreaUber3_"
+   ]
+  },
+  {
+   "id": "MaximumManaUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    141
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "maximum_mana_+%",
+     "min": 12,
+     "max": 15
+    },
+    {
+     "id": "additive_mana_modifiers_apply_to_damage_at_30%_value",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 766,
+     "trade": [
+      "explicit.stat_2748665614"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 2468,
+     "trade": [
+      "explicit.stat_2571899044"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumManaBodyUber1",
+    "MaximumManaBodyUber2",
+    "MaximumManaInfluence1",
+    "MaximumManaInfluence2_",
+    "MaximumManaUber1",
+    "MaximumManaUber2_"
+   ]
+  },
+  {
+   "id": "MinionDamageSupportedUberMaven___",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    154
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "minion",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "minion_damage_+%",
+     "min": 23,
+     "max": 25
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_x_increased_minion_damage_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 973,
+     "trade": [
+      "explicit.stat_1589917703"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 198,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MinionDamageInfluence1",
+    "MinionDamageInfluence2",
+    "MinionDamageInfluence3_",
+    "MinionDamageRingInfluence1",
+    "MinionDamageRingInfluence2_",
+    "MinionDamageRingInfluence3",
+    "MinionDamageSupportedUber1",
+    "MinionDamageSupportedUber2",
+    "MinionDamageSupportedUber3"
+   ]
+  },
+  {
+   "id": "MinionLifeSupportedUberMaven_",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    153
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "life",
+    "minion",
+    "resource",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "minion_maximum_life_+%",
+     "min": 23,
+     "max": 25
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_x_increased_minion_life_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 861,
+     "trade": [
+      "explicit.stat_770672621"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 196,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MinionLifeInfluence1_",
+    "MinionLifeInfluence2",
+    "MinionLifeInfluence3",
+    "MinionLifeSupportedUber1",
+    "MinionLifeSupportedUber2",
+    "MinionLifeSupportedUber3"
+   ]
+  },
+  {
+   "id": "MineDamageUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2810
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "mine_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_get_remote_mine_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 595,
+     "trade": [
+      "explicit.stat_2137912951"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 189,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MineDamageTrapUber1",
+    "MineDamageTrapUber2",
+    "MineDamageTrapUber3",
+    "MineDamageUber1",
+    "MineDamageUber2",
+    "MineDamageUber3"
+   ]
+  },
+  {
+   "id": "MineDamageTrapUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2810
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "mine_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_trap_and_mine_damage",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 595,
+     "trade": [
+      "explicit.stat_2137912951"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 163,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MineDamageTrapUber1",
+    "MineDamageTrapUber2",
+    "MineDamageTrapUber3",
+    "MineDamageUber1",
+    "MineDamageUber2",
+    "MineDamageUber3"
+   ]
+  },
+  {
+   "id": "IncreasedChillEffectSupportedUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2812
+   ],
+   "tags": [
+    "ailment",
+    "cold",
+    "elemental",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "cold_ailment_effect_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_x_hypothermia",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2814,
+     "trade": [
+      "explicit.stat_1793818220"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 200,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedChillEffectSupportedUber1",
+    "IncreasedChillEffectSupportedUber2",
+    "IncreasedChillEffectSupportedUber3"
+   ]
+  },
+  {
+   "id": "IncreasedShockEffectSupportedUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2812
+   ],
+   "tags": [
+    "ailment",
+    "elemental",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "lightning",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "lightning_ailment_effect_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_x_innervate_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3424,
+     "trade": [
+      "explicit.stat_3081816887"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 207,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedShockEffectSupportedUber1",
+    "IncreasedShockEffectSupportedUber2___",
+    "IncreasedShockEffectSupportedUber3_"
+   ]
+  },
+  {
+   "id": "IgniteDurationSupportedUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2812
+   ],
+   "tags": [
+    "ailment",
+    "elemental",
+    "elevated",
+    "fire",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "ignite_duration_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_immolate",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 923,
+     "trade": [
+      "explicit.stat_1086147743"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 118,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IgniteDurationSupportedUber1",
+    "IgniteDurationSupportedUber2",
+    "IgniteDurationSupportedUber3"
+   ]
+  },
+  {
+   "id": "IncreasedBurningDamageSupportedUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2812
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "burn_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_increased_burning_damage",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 931,
+     "trade": [
+      "explicit.stat_1175385867"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 121,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "BurningDamagePrefixInfluence1___",
+    "BurningDamagePrefixInfluence2",
+    "BurningDamagePrefixInfluence3",
+    "BurningDamagePrefixInfluence4",
+    "BurningDamagePrefixTwoHandInfluence1",
+    "BurningDamagePrefixTwoHandInfluence2_",
+    "BurningDamagePrefixTwoHandInfluence3",
+    "BurningDamagePrefixTwoHandInfluence4_",
+    "IncreasedBurningDamageSupportedUber1",
+    "IncreasedBurningDamageSupportedUber2",
+    "IncreasedBurningDamageSupportedUber3"
+   ]
+  },
+  {
+   "id": "ChanceToGainPowerChargeOnKillUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    604
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "power_charge"
+   ],
+   "stats": [
+    {
+     "id": "add_power_charge_on_kill_%_chance",
+     "min": 11,
+     "max": 15
+    },
+    {
+     "id": "power_charge_duration_+%",
+     "min": 50,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1274,
+     "trade": [
+      "explicit.stat_2483795307"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1082,
+     "trade": [
+      "explicit.stat_3872306017"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToGainPowerChargeOnKillUber1",
+    "ChanceToGainPowerChargeOnKillUber2",
+    "PowerChargeOnKillInfluence1",
+    "PowerChargeOnKillInfluence2"
+   ]
+  },
+  {
+   "id": "SupportedByLessDurationUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 78,
+   "tier": 1,
+   "families": [
+    1724
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_reduced_duration",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 143,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "SupportedByLessDurationUber1"
+   ]
+  },
+  {
+   "id": "SpellAddedFireDamageUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2818
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_fire_damage",
+     "min": 35,
+     "max": 49
+    },
+    {
+     "id": "spell_maximum_added_fire_damage",
+     "min": 60,
+     "max": 73
+    }
+   ],
+   "lines": [
+    {
+     "desc": 672,
+     "trade": [
+      "explicit.stat_1133016593"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedFireDamagePenetrationInfluence1_",
+    "SpellAddedFireDamagePenetrationInfluence2",
+    "SpellAddedFireDamagePenetrationInfluence3",
+    "SpellAddedFireDamagePenetrationInfluence4",
+    "SpellAddedFireDamagePenetrationInfluence5",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence1_",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence2",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence3_",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence4",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence5_",
+    "SpellAddedFireDamageUber1",
+    "SpellAddedFireDamageUber2",
+    "SpellAddedFireDamageUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedColdDamageUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2819
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "cold",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_cold_damage",
+     "min": 29,
+     "max": 39
+    },
+    {
+     "id": "spell_maximum_added_cold_damage",
+     "min": 49,
+     "max": 61
+    }
+   ],
+   "lines": [
+    {
+     "desc": 673,
+     "trade": [
+      "explicit.stat_2469416729"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedColdDamagePenetrationInfluence1",
+    "SpellAddedColdDamagePenetrationInfluence2_",
+    "SpellAddedColdDamagePenetrationInfluence3",
+    "SpellAddedColdDamagePenetrationInfluence4",
+    "SpellAddedColdDamagePenetrationInfluence5",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence1",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence2",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence3",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence4_",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence5",
+    "SpellAddedColdDamageUber1",
+    "SpellAddedColdDamageUber2",
+    "SpellAddedColdDamageUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedLightningDamageUberMaven",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2820
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod",
+    "lightning"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_lightning_damage",
+     "min": 2,
+     "max": 8
+    },
+    {
+     "id": "spell_maximum_added_lightning_damage",
+     "min": 101,
+     "max": 121
+    }
+   ],
+   "lines": [
+    {
+     "desc": 674,
+     "trade": [
+      "explicit.stat_2831165374"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedLightningDamagePenetrationInfluence1___",
+    "SpellAddedLightningDamagePenetrationInfluence2_",
+    "SpellAddedLightningDamagePenetrationInfluence3",
+    "SpellAddedLightningDamagePenetrationInfluence4_",
+    "SpellAddedLightningDamagePenetrationInfluence5",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence1",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence2",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence3",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence4__",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence5_",
+    "SpellAddedLightningDamageUber1",
+    "SpellAddedLightningDamageUber2",
+    "SpellAddedLightningDamageUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedPhysicalDamageUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2817
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_physical_damage",
+     "min": 35,
+     "max": 49
+    },
+    {
+     "id": "spell_maximum_added_physical_damage",
+     "min": 60,
+     "max": 73
+    }
+   ],
+   "lines": [
+    {
+     "desc": 671,
+     "trade": [
+      "explicit.stat_2435536961"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedPhysicalDamageTwoHandWeaponUber1_",
+    "SpellAddedPhysicalDamageTwoHandWeaponUber2",
+    "SpellAddedPhysicalDamageTwoHandWeaponUber3",
+    "SpellAddedPhysicalDamageUber1",
+    "SpellAddedPhysicalDamageUber2",
+    "SpellAddedPhysicalDamageUber3",
+    "SpellAddedPhysicalDamageWeaponUber1",
+    "SpellAddedPhysicalDamageWeaponUber2_",
+    "SpellAddedPhysicalDamageWeaponUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedChaosDamageUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1124
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "chaos",
+    "chaos_damage",
+    "damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_chaos_damage",
+     "min": 29,
+     "max": 39
+    },
+    {
+     "id": "spell_maximum_added_chaos_damage",
+     "min": 49,
+     "max": 61
+    }
+   ],
+   "lines": [
+    {
+     "desc": 675,
+     "trade": [
+      "explicit.stat_2300399854"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedChaosDamageTwoHandWeaponUber1",
+    "SpellAddedChaosDamageTwoHandWeaponUber2",
+    "SpellAddedChaosDamageTwoHandWeaponUber3",
+    "SpellAddedChaosDamageUber1",
+    "SpellAddedChaosDamageUber2",
+    "SpellAddedChaosDamageUber3",
+    "SpellAddedChaosDamageWeaponUber1",
+    "SpellAddedChaosDamageWeaponUber2",
+    "SpellAddedChaosDamageWeaponUber3_"
+   ]
+  },
+  {
+   "id": "AddedManaRegenerationUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    32
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "base_mana_regeneration_rate_per_minute",
+     "min": 360,
+     "max": 480
+    },
+    {
+     "id": "mana_flasks_gain_X_charges_every_3_seconds",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 768,
+     "trade": [
+      "explicit.stat_4291461939"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3965,
+     "trade": [
+      "explicit.stat_1193925814"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AddedManaRegenerationInfluence1",
+    "AddedManaRegenerationInfluence2__",
+    "AddedManaRegenerationUber1",
+    "AddedManaRegenerationUber2"
+   ]
+  },
+  {
+   "id": "AdditionalSpellBlockChanceUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1000
+   ],
+   "tags": [
+    "block",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_spell_block_%",
+     "min": 5,
+     "max": 6
+    },
+    {
+     "id": "base_maximum_spell_block_%",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 567,
+     "trade": [
+      "explicit.stat_561307714"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 981,
+     "trade": [
+      "explicit.stat_2388574377"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalSpellBlockChanceUber1",
+    "AdditionalSpellBlockChanceUber2",
+    "SpellBlockAmuletInfluence1",
+    "SpellBlockAmuletInfluence2",
+    "SpellBlockAmuletUber1_",
+    "SpellBlockAmuletUber2_",
+    "SpellBlockPercentInfluence1",
+    "SpellBlockPercentInfluence2"
+   ]
+  },
+  {
+   "id": "SocketedSpellCriticalStrikeChanceUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2829
+   ],
+   "tags": [
+    "caster",
+    "critical",
+    "elevated",
+    "gem",
+    "has_caster_mod",
+    "influence_mod",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_spells_additional_critical_strike_chance",
+     "min": 400,
+     "max": 400
+    }
+   ],
+   "lines": [
+    {
+     "desc": 234,
+     "trade": [
+      "explicit.stat_135378852"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "SocketedSpellCriticalStrikeChanceUber1_",
+    "SocketedSpellCriticalStrikeChanceUber2",
+    "SocketedSpellCriticalStrikeChanceUber3"
+   ]
+  },
+  {
+   "id": "SocketedAttackCriticalStrikeChanceUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2829
+   ],
+   "tags": [
+    "attack",
+    "critical",
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_attacks_additional_critical_strike_chance",
+     "min": 400,
+     "max": 400
+    }
+   ],
+   "lines": [
+    {
+     "desc": 223,
+     "trade": [
+      "explicit.stat_2867348718"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "SocketedAttackCriticalStrikeChanceUber1__",
+    "SocketedAttackCriticalStrikeChanceUber2",
+    "SocketedAttackCriticalStrikeChanceUber3"
+   ]
+  },
+  {
+   "id": "EnemyPhysicalDamageTakenAuraUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "families": [
+    3261
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "local_display_nearby_enemy_physical_damage_taken_+%",
+     "min": 12,
+     "max": 12
+    },
+    {
+     "id": "physical_damage_taken_+%",
+     "min": 12,
+     "max": 12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3817,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1137,
+     "trade": [
+      "explicit.stat_3853018505"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "EnemyPhysicalDamageTakenAuraUber1_"
+   ]
+  },
+  {
+   "id": "EnemyElementalDamageTakenAuraUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "families": [
+    3262
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "local_display_nearby_enemy_elemental_damage_taken_+%",
+     "min": 9,
+     "max": 9
+    },
+    {
+     "id": "elemental_damage_taken_+%",
+     "min": 9,
+     "max": 9
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3812,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1653,
+     "trade": [
+      "explicit.stat_2734809852"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "EnemyElementalDamageTakenAuraUber1"
+   ]
+  },
+  {
+   "id": "MaximumLightningResistanceInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1278
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_maximum_lightning_damage_resistance_%",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 804,
+     "trade": [
+      "explicit.stat_1011760251"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumLightningResistanceInfluence1New_",
+    "MaximumLightningResistanceInfluence2New_"
+   ]
+  },
+  {
+   "id": "MaximumLightningResistanceInfluenceMavenNew",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1278
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_maximum_lightning_damage_resistance_%",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 804,
+     "trade": [
+      "explicit.stat_1011760251"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumLightningResistanceInfluence1New_",
+    "MaximumLightningResistanceInfluence2New_"
+   ]
+  },
+  {
+   "id": "PhysTakenAsLightningHelmInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_lightning",
+     "min": 11,
+     "max": 13
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1172,
+     "trade": [
+      "explicit.stat_425242359"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsLightningHelmInfluence1",
+    "PhysTakenAsLightningHelmInfluence2",
+    "PhysTakenAsLightningInfluence1",
+    "PhysTakenAsLightningInfluence2",
+    "PhysicalDamageTakenAsLightningPercentUber1",
+    "PhysicalDamageTakenAsLightningPercentUber2___"
+   ]
+  },
+  {
+   "id": "EnemyLightningResistanceAuraInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "families": [
+    3259
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "local_display_nearby_enemy_lightning_damage_resistance_%",
+     "min": -12,
+     "max": -12
+    },
+    {
+     "id": "base_lightning_damage_resistance_%",
+     "min": -12,
+     "max": -12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3815,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 806,
+     "trade": [
+      "explicit.stat_1671376347"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "EnemyLightningResistanceAuraInfluence1_"
+   ]
+  },
+  {
+   "id": "SpellBlockPercentInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1000
+   ],
+   "tags": [
+    "block",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_spell_block_%",
+     "min": 5,
+     "max": 6
+    },
+    {
+     "id": "base_maximum_spell_block_%",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 567,
+     "trade": [
+      "explicit.stat_561307714"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 981,
+     "trade": [
+      "explicit.stat_2388574377"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalSpellBlockChanceUber1",
+    "AdditionalSpellBlockChanceUber2",
+    "SpellBlockAmuletInfluence1",
+    "SpellBlockAmuletInfluence2",
+    "SpellBlockAmuletUber1_",
+    "SpellBlockAmuletUber2_",
+    "SpellBlockPercentInfluence1",
+    "SpellBlockPercentInfluence2"
+   ]
+  },
+  {
+   "id": "MaximumPowerChargeInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    575
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "power_charge"
+   ],
+   "stats": [
+    {
+     "id": "max_power_charges",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "gain_maximum_power_charges_on_power_charge_gained_%_chance",
+     "min": 10,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 894,
+     "trade": [
+      "explicit.stat_227523295"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3218,
+     "trade": [
+      null,
+      null
+     ],
+     "avg": [
+      false,
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "MaximumPowerChargeInfluence1",
+    "MaximumPowerChargeUber1"
+   ]
+  },
+  {
+   "id": "PhysTakenAsFireHelmetInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_fire",
+     "min": 11,
+     "max": 13
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1170,
+     "trade": [
+      "explicit.stat_3342989455"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsFireHelmetInfluence1",
+    "PhysTakenAsFireHelmetInfluence2",
+    "PhysTakenAsFireInfluence1",
+    "PhysTakenAsFireInfluence2",
+    "PhysicalDamageTakenAsFirePercentUber1",
+    "PhysicalDamageTakenAsFirePercentUber2"
+   ]
+  },
+  {
+   "id": "WarcryAreaOfEffectInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    142
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "warcry_skill_area_of_effect_+%",
+     "min": 26,
+     "max": 30
+    },
+    {
+     "id": "warcry_buff_effect_+%",
+     "min": 15,
+     "max": 15
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4604,
+     "trade": [
+      "explicit.stat_2567751411"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 4600,
+     "trade": [
+      "explicit.stat_3037553757"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "WarcryAreaOfEffectInfluence1_",
+    "WarcryAreaOfEffectInfluence2"
+   ]
+  },
+  {
+   "id": "EnemyFireResistanceAuraInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "families": [
+    3257
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "local_display_nearby_enemy_fire_damage_resistance_%",
+     "min": -12,
+     "max": -12
+    },
+    {
+     "id": "base_fire_damage_resistance_%",
+     "min": -12,
+     "max": -12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3813,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 795,
+     "trade": [
+      "explicit.stat_3372524247"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "EnemyFireResistanceAuraInfluence1"
+   ]
+  },
+  {
+   "id": "CriticalStrikeMultiplierInfluenceMaven__",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    77
+   ],
+   "tags": [
+    "critical",
+    "damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_critical_strike_multiplier_+",
+     "min": 21,
+     "max": 24
+    }
+   ],
+   "lines": [
+    {
+     "desc": 715,
+     "trade": [
+      "explicit.stat_3556824919"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "CriticalMultiplierSupportedTwoHandedUber1",
+    "CriticalMultiplierSupportedTwoHandedUber2",
+    "CriticalMultiplierSupportedUber1",
+    "CriticalMultiplierSupportedUber2",
+    "CriticalStrikeMultiplierInfluence1",
+    "CriticalStrikeMultiplierInfluence2",
+    "CriticalStrikeMultiplierInfluence3",
+    "CriticalStrikeMultiplierRingInfluence1",
+    "CriticalStrikeMultiplierRingInfluence2_",
+    "CriticalStrikeMultiplierRingInfluence3_",
+    "CriticalStrikeMultiplierUber1",
+    "CriticalStrikeMultiplierUber2_",
+    "CriticalStrikeMultiplierUber3"
+   ]
+  },
+  {
+   "id": "MinionLifeInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    153
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "life",
+    "minion",
+    "resource",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "minion_maximum_life_+%",
+     "min": 36,
+     "max": 40
+    },
+    {
+     "id": "minion_life_regeneration_rate_per_minute_%",
+     "min": 60,
+     "max": 90
+    }
+   ],
+   "lines": [
+    {
+     "desc": 861,
+     "trade": [
+      "explicit.stat_770672621"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1436,
+     "trade": [
+      "explicit.stat_2479683456"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MinionLifeInfluence1_",
+    "MinionLifeInfluence2",
+    "MinionLifeInfluence3",
+    "MinionLifeSupportedUber1",
+    "MinionLifeSupportedUber2",
+    "MinionLifeSupportedUber3"
+   ]
+  },
+  {
+   "id": "PowerChargeOnKillInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    604
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "power_charge"
+   ],
+   "stats": [
+    {
+     "id": "add_power_charge_on_kill_%_chance",
+     "min": 11,
+     "max": 15
+    },
+    {
+     "id": "power_charge_duration_+%",
+     "min": 50,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1274,
+     "trade": [
+      "explicit.stat_2483795307"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1082,
+     "trade": [
+      "explicit.stat_3872306017"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToGainPowerChargeOnKillUber1",
+    "ChanceToGainPowerChargeOnKillUber2",
+    "PowerChargeOnKillInfluence1",
+    "PowerChargeOnKillInfluence2"
+   ]
+  },
+  {
+   "id": "PhysTakenAsColdHelmetInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2813
+   ],
+   "tags": [
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "physical"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_taken_%_as_cold",
+     "min": 11,
+     "max": 13
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1171,
+     "trade": [
+      "explicit.stat_1871056256"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysTakenAsColdHelmetInfluence1__",
+    "PhysTakenAsColdHelmetInfluence2",
+    "PhysTakenAsColdInfluence1",
+    "PhysTakenAsColdInfluence2",
+    "PhysicalDamageTakenAsColdPercentUber1",
+    "PhysicalDamageTakenAsColdPercentUber2"
+   ]
+  },
+  {
+   "id": "EnemyColdResistanceAuraInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "families": [
+    3258
+   ],
+   "tags": [
+    "cold",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "local_display_nearby_enemy_cold_damage_resistance_%",
+     "min": -12,
+     "max": -12
+    },
+    {
+     "id": "base_cold_damage_resistance_%",
+     "min": -12,
+     "max": -12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 3811,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 801,
+     "trade": [
+      "explicit.stat_4220027924"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "EnemyColdResistanceAuraInfluence1__"
+   ]
+  },
+  {
+   "id": "ManaReservationEfficiencyInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    508
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "base_mana_reservation_efficiency_+%",
+     "min": 11,
+     "max": 14
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1130,
+     "trade": [
+      "explicit.stat_4237190083"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ManaReservationEfficiencyInfluence1___",
+    "ManaReservationEfficiencyInfluence2",
+    "ManaReservationEfficiencyUber1"
+   ]
+  },
+  {
+   "id": "IgniteChanceAndDamageInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2896
+   ],
+   "tags": [
+    "ailment",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_chance_to_ignite_%",
+     "min": 10,
+     "max": 15
+    },
+    {
+     "id": "faster_burn_%",
+     "min": 10,
+     "max": 15
+    }
+   ],
+   "lines": [
+    {
+     "desc": 998,
+     "trade": [
+      "explicit.stat_1335054179"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1240,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToIgniteAddedDamageInfluence1",
+    "ChanceToIgniteAddedDamageInfluence2",
+    "ChanceToIgniteAddedDamageUber1",
+    "ChanceToIgniteAddedDamageUber2__",
+    "IgniteChanceAndDamageInfluence1__",
+    "IgniteChanceAndDamageInfluence2_"
+   ]
+  },
+  {
+   "id": "AddedManaRegenerationInfluenceMaven_",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    32
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "mana",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "base_mana_regeneration_rate_per_minute",
+     "min": 360,
+     "max": 480
+    },
+    {
+     "id": "mana_flasks_gain_X_charges_every_3_seconds",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 768,
+     "trade": [
+      "explicit.stat_4291461939"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3965,
+     "trade": [
+      "explicit.stat_1193925814"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AddedManaRegenerationInfluence1",
+    "AddedManaRegenerationInfluence2__",
+    "AddedManaRegenerationUber1",
+    "AddedManaRegenerationUber2"
+   ]
+  },
+  {
+   "id": "SpellAddedFireDamageInfluenceMaven",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2818
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_fire_damage",
+     "min": 35,
+     "max": 49
+    },
+    {
+     "id": "spell_maximum_added_fire_damage",
+     "min": 60,
+     "max": 73
+    }
+   ],
+   "lines": [
+    {
+     "desc": 672,
+     "trade": [
+      "explicit.stat_1133016593"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedFireDamagePenetrationInfluence1_",
+    "SpellAddedFireDamagePenetrationInfluence2",
+    "SpellAddedFireDamagePenetrationInfluence3",
+    "SpellAddedFireDamagePenetrationInfluence4",
+    "SpellAddedFireDamagePenetrationInfluence5",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence1_",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence2",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence3_",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence4",
+    "SpellAddedFireDamagePenetrationTwoHandInfluence5_",
+    "SpellAddedFireDamageUber1",
+    "SpellAddedFireDamageUber2",
+    "SpellAddedFireDamageUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedColdDamageInfluenceMaven",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2819
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "cold",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_cold_damage",
+     "min": 29,
+     "max": 39
+    },
+    {
+     "id": "spell_maximum_added_cold_damage",
+     "min": 49,
+     "max": 61
+    }
+   ],
+   "lines": [
+    {
+     "desc": 673,
+     "trade": [
+      "explicit.stat_2469416729"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedColdDamagePenetrationInfluence1",
+    "SpellAddedColdDamagePenetrationInfluence2_",
+    "SpellAddedColdDamagePenetrationInfluence3",
+    "SpellAddedColdDamagePenetrationInfluence4",
+    "SpellAddedColdDamagePenetrationInfluence5",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence1",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence2",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence3",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence4_",
+    "SpellAddedColdDamagePenetrationTwoHandInfluence5",
+    "SpellAddedColdDamageUber1",
+    "SpellAddedColdDamageUber2",
+    "SpellAddedColdDamageUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedLightningDamageInfluenceMaven_",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2820
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod",
+    "lightning"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_lightning_damage",
+     "min": 2,
+     "max": 8
+    },
+    {
+     "id": "spell_maximum_added_lightning_damage",
+     "min": 101,
+     "max": 121
+    }
+   ],
+   "lines": [
+    {
+     "desc": 674,
+     "trade": [
+      "explicit.stat_2831165374"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedLightningDamagePenetrationInfluence1___",
+    "SpellAddedLightningDamagePenetrationInfluence2_",
+    "SpellAddedLightningDamagePenetrationInfluence3",
+    "SpellAddedLightningDamagePenetrationInfluence4_",
+    "SpellAddedLightningDamagePenetrationInfluence5",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence1",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence2",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence3",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence4__",
+    "SpellAddedLightningDamagePenetrationTwoHandInfluence5_",
+    "SpellAddedLightningDamageUber1",
+    "SpellAddedLightningDamageUber2",
+    "SpellAddedLightningDamageUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedPhysicalDamageInfluenceMaven",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2817
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_physical_damage",
+     "min": 35,
+     "max": 49
+    },
+    {
+     "id": "spell_maximum_added_physical_damage",
+     "min": 60,
+     "max": 73
+    }
+   ],
+   "lines": [
+    {
+     "desc": 671,
+     "trade": [
+      "explicit.stat_2435536961"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedPhysicalDamageTwoHandWeaponUber1_",
+    "SpellAddedPhysicalDamageTwoHandWeaponUber2",
+    "SpellAddedPhysicalDamageTwoHandWeaponUber3",
+    "SpellAddedPhysicalDamageUber1",
+    "SpellAddedPhysicalDamageUber2",
+    "SpellAddedPhysicalDamageUber3",
+    "SpellAddedPhysicalDamageWeaponUber1",
+    "SpellAddedPhysicalDamageWeaponUber2_",
+    "SpellAddedPhysicalDamageWeaponUber3"
+   ]
+  },
+  {
+   "id": "SpellAddedChaosDamageInfluenceMaven_",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1124
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "chaos",
+    "chaos_damage",
+    "damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "spell_minimum_added_chaos_damage",
+     "min": 29,
+     "max": 39
+    },
+    {
+     "id": "spell_maximum_added_chaos_damage",
+     "min": 49,
+     "max": 61
+    }
+   ],
+   "lines": [
+    {
+     "desc": 675,
+     "trade": [
+      "explicit.stat_2300399854"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellAddedChaosDamageTwoHandWeaponUber1",
+    "SpellAddedChaosDamageTwoHandWeaponUber2",
+    "SpellAddedChaosDamageTwoHandWeaponUber3",
+    "SpellAddedChaosDamageUber1",
+    "SpellAddedChaosDamageUber2",
+    "SpellAddedChaosDamageUber3",
+    "SpellAddedChaosDamageWeaponUber1",
+    "SpellAddedChaosDamageWeaponUber2",
+    "SpellAddedChaosDamageWeaponUber3_"
+   ]
+  },
+  {
+   "id": "PercentageIntelligenceInfluenceMaven_",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1276
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "intelligence_+%",
+     "min": 11,
+     "max": 12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 586,
+     "trade": [
+      "explicit.stat_656461285"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageIntelligenceBodyInfluence1",
+    "PercentageIntelligenceBodyInfluence2___",
+    "PercentageIntelligenceUber1",
+    "PercentageIntelligenceUber2"
+   ]
+  },
+  {
+   "id": "IncreasedAttackSpeedUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    29
+   ],
+   "tags": [
+    "attack",
+    "elevated",
+    "has_attack_mod",
+    "influence_mod",
+    "speed"
+   ],
+   "stats": [
+    {
+     "id": "attack_speed_+%",
+     "min": 13,
+     "max": 14
+    },
+    {
+     "id": "local_display_socketed_gems_get_faster_attacks_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 677,
+     "trade": [
+      "explicit.stat_681332047"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 171,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedAttackSpeedAmuletUber1",
+    "IncreasedAttackSpeedUber1",
+    "IncreasedAttackSpeedUber2_",
+    "IncreasedAttackSpeedUber3"
+   ]
+  },
+  {
+   "id": "IncreasedCastSpeedUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    29
+   ],
+   "tags": [
+    "caster",
+    "elevated",
+    "gem",
+    "has_caster_mod",
+    "influence_mod",
+    "speed",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "base_cast_speed_+%",
+     "min": 13,
+     "max": 14
+    },
+    {
+     "id": "local_display_socketed_gems_get_faster_cast_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 696,
+     "trade": [
+      "explicit.stat_2891184298"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 192,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedCastSpeedFasterCastingUber1",
+    "IncreasedCastSpeedFasterCastingUber2",
+    "IncreasedCastSpeedSpellEchoUber1",
+    "IncreasedCastSpeedSpellEchoUber2",
+    "IncreasedCastSpeedTwoHandedAvoidInterruptionUber1",
+    "IncreasedCastSpeedTwoHandedAvoidInterruptionUber2",
+    "IncreasedCastSpeedTwoHandedKilledRecentlyUber1",
+    "IncreasedCastSpeedTwoHandedKilledRecentlyUber2",
+    "IncreasedCastSpeedUber1",
+    "IncreasedCastSpeedUber2",
+    "IncreasedCastSpeedUber3"
+   ]
+  },
+  {
+   "id": "ProjectileSpeedUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    80
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "speed",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "base_projectile_speed_+%",
+     "min": 26,
+     "max": 30
+    },
+    {
+     "id": "local_display_socketed_gems_get_faster_projectiles_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 878,
+     "trade": [
+      "explicit.stat_3759663284"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 179,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ProjectileSpeedUber1",
+    "ProjectileSpeedUber2",
+    "ProjectileSpeedUber3_",
+    "SupportedByVolleySpeedUber1__",
+    "SupportedByVolleySpeedUber2",
+    "SupportedByVolleySpeedUber3"
+   ]
+  },
+  {
+   "id": "ProjectileDamageUberMaven_",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    587
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "projectile_damage_+%",
+     "min": 23,
+     "max": 25
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_slower_projectiles",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 985,
+     "trade": [
+      "explicit.stat_1839076647"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 146,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ProjectileDamageUber1",
+    "ProjectileDamageUber2",
+    "ProjectileDamageUber3",
+    "SupportedByLesserMultipleProjectilesDamageUber1",
+    "SupportedByLesserMultipleProjectilesDamageUber2",
+    "SupportedByLesserMultipleProjectilesDamageUber3_"
+   ]
+  },
+  {
+   "id": "ChanceToAvoidInterruptionWhileCastingUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2808
+   ],
+   "tags": [
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "avoid_interruption_while_casting_%",
+     "min": 31,
+     "max": 60
+    }
+   ],
+   "lines": [
+    {
+     "desc": 939,
+     "trade": [
+      "explicit.stat_1916706958"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidInterruptionWhileCastingInfluence1_",
+    "AvoidInterruptionWhileCastingInfluence2",
+    "AvoidInterruptionWhileCastingInfluence3",
+    "ChanceToAvoidInterruptionWhileCastingUber1_",
+    "ChanceToAvoidInterruptionWhileCastingUber2",
+    "ChanceToAvoidInterruptionWhileCastingUber3"
+   ]
+  },
+  {
+   "id": "IncreasedMeleeWeaponRangeUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "families": [
+    600
+   ],
+   "tags": [
+    "attack",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "melee_range_+",
+     "min": 3,
+     "max": 4
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1225,
+     "trade": [
+      "explicit.stat_2264295449"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "MeleeWeaponRangeInfluence1"
+   ]
+  },
+  {
+   "id": "IncreasedMeleeWeaponRangeAndMeleeDamageUberMaven_",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    673
+   ],
+   "tags": [
+    "attack",
+    "damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "melee_damage_+%",
+     "min": 13,
+     "max": 16
+    },
+    {
+     "id": "melee_range_+",
+     "min": 3,
+     "max": 4
+    }
+   ],
+   "lines": [
+    {
+     "desc": 613,
+     "trade": [
+      "explicit.stat_1002362373"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1225,
+     "trade": [
+      "explicit.stat_2264295449"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedMeleeWeaponRangeAndMeleeDamageUber1",
+    "MeleeDamageInfluence1",
+    "MeleeDamageInfluence2_",
+    "MeleeDamageInfluence3",
+    "MeleeDamageRingInfluence1",
+    "MeleeDamageRingInfluence2",
+    "MeleeDamageRingInfluence3"
+   ]
+  },
+  {
+   "id": "TrapDamageUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2809
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "trap_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_get_trap_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 594,
+     "trade": [
+      "explicit.stat_2941585404"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 161,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TrapDamageCooldownUber1_",
+    "TrapDamageCooldownUber2",
+    "TrapDamageCooldownUber3_",
+    "TrapDamageMineUber1",
+    "TrapDamageMineUber2_",
+    "TrapDamageMineUber3",
+    "TrapDamageUber1",
+    "TrapDamageUber2",
+    "TrapDamageUber3"
+   ]
+  },
+  {
+   "id": "TrapDamageCooldownUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2809
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "trap_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_trap_cooldown",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 594,
+     "trade": [
+      "explicit.stat_2941585404"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 150,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TrapDamageCooldownUber1_",
+    "TrapDamageCooldownUber2",
+    "TrapDamageCooldownUber3_",
+    "TrapDamageMineUber1",
+    "TrapDamageMineUber2_",
+    "TrapDamageMineUber3",
+    "TrapDamageUber1",
+    "TrapDamageUber2",
+    "TrapDamageUber3"
+   ]
+  },
+  {
+   "id": "TrapSpeedCooldownUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2809
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "trap_throwing_speed_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_trap_cooldown",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 947,
+     "trade": [
+      "explicit.stat_118398748"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 150,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TrapSpeedCooldownUber1",
+    "TrapSpeedCooldownUber2",
+    "TrapSpeedCooldownUber3"
+   ]
+  },
+  {
+   "id": "TrapDamageMineUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2809
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "trap_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_trap_and_mine_damage",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 594,
+     "trade": [
+      "explicit.stat_2941585404"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 163,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TrapDamageCooldownUber1_",
+    "TrapDamageCooldownUber2",
+    "TrapDamageCooldownUber3_",
+    "TrapDamageMineUber1",
+    "TrapDamageMineUber2_",
+    "TrapDamageMineUber3",
+    "TrapDamageUber1",
+    "TrapDamageUber2",
+    "TrapDamageUber3"
+   ]
+  },
+  {
+   "id": "PoisonDamageSupportedUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2068
+   ],
+   "tags": [
+    "ailment",
+    "chaos",
+    "chaos_damage",
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "poison",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "base_poison_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_X_lesser_poison",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1597,
+     "trade": [
+      "explicit.stat_1290399200"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 209,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PoisonDamageSupportedUber1_",
+    "PoisonDamageSupportedUber2",
+    "PoisonDamageSupportedUber3",
+    "PoisonDamageWeaponSupportedUber1",
+    "PoisonDamageWeaponSupportedUber2"
+   ]
+  },
+  {
+   "id": "PoisonDurationSupportedUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2023
+   ],
+   "tags": [
+    "ailment",
+    "chaos",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "poison",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "base_poison_duration_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_X_lesser_poison",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1590,
+     "trade": [
+      "explicit.stat_2011656677"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 209,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PoisonDurationWeaponSupportedUber1_",
+    "PoisonDurationWeaponSupportedUber2"
+   ]
+  },
+  {
+   "id": "BleedingDamageUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2610
+   ],
+   "tags": [
+    "ailment",
+    "attack",
+    "bleed",
+    "damage",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "bleeding_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_chance_to_bleed",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1589,
+     "trade": [
+      "explicit.stat_1294118672"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 106,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "BleedDamageAndDurationInfluence1__",
+    "BleedDamageAndDurationInfluence2_",
+    "BleedDamageAndDurationInfluence3",
+    "BleedingDamageUber1",
+    "BleedingDamageUber2",
+    "BleedingDamageUber3"
+   ]
+  },
+  {
+   "id": "ChanceToGainFrenzyChargeOnKillUberElderMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    603
+   ],
+   "tags": [
+    "elevated",
+    "frenzy_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "add_frenzy_charge_on_kill_%_chance",
+     "min": 7,
+     "max": 10
+    },
+    {
+     "id": "base_frenzy_charge_duration_+%",
+     "min": 50,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1273,
+     "trade": [
+      "explicit.stat_1826802197"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1074,
+     "trade": [
+      "explicit.stat_3338298622"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToGainFrenzyChargeOnKillUberElder1",
+    "ChanceToGainFrenzyChargeOnKillUberElder2_",
+    "ChanceToGainFrenzyChargeOnKillUberShaper1",
+    "ChanceToGainFrenzyChargeOnKillUberShaper2_",
+    "FrenzyChargeOnKillInfluence1",
+    "FrenzyChargeOnKillInfluence2"
+   ]
+  },
+  {
+   "id": "IncreasedAccuracySupportedUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    81
+   ],
+   "tags": [
+    "attack",
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "accuracy_rating_+%",
+     "min": 16,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_get_additional_accuracy_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 695,
+     "trade": [
+      "explicit.stat_624954515"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 177,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedAccuracyPercentInfluence1",
+    "IncreasedAccuracyPercentInfluence2",
+    "IncreasedAccuracyPercentUber1_",
+    "IncreasedAccuracyPercentUber2",
+    "IncreasedAccuracyPercentUber3",
+    "IncreasedAccuracySupportedUber1",
+    "IncreasedAccuracySupportedUber2",
+    "IncreasedAccuracySupportedUber3"
+   ]
+  },
+  {
+   "id": "AdditionalBlockChanceUberMaven___",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    562
+   ],
+   "tags": [
+    "block",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "monster_base_block_%",
+     "min": 4,
+     "max": 5
+    },
+    {
+     "id": "maximum_block_%",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 552,
+     "trade": [
+      "explicit.stat_2530372417"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 980,
+     "trade": [
+      "explicit.stat_4124805414"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalBlockChanceUber1",
+    "AdditionalBlockChanceUber2",
+    "BlockPercentInfluence1_",
+    "BlockPercentInfluence2"
+   ]
+  },
+  {
+   "id": "BlindOnHitSupportedUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2738
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "global_chance_to_blind_on_hit_%",
+     "min": 9,
+     "max": 10
+    },
+    {
+     "id": "local_display_socketed_gems_get_blind_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1468,
+     "trade": [
+      "explicit.stat_2221570601"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 172,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "BlindOnHitSupportedUber1",
+    "BlindOnHitSupportedUber2",
+    "BlindOnHitSupportedUber3",
+    "GlobalChanceToBlindOnHitInfluence1__",
+    "GlobalChanceToBlindOnHitInfluence2_"
+   ]
+  },
+  {
+   "id": "SocketedSpellCriticalMultiplierUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2828
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "critical",
+    "damage",
+    "elevated",
+    "gem",
+    "has_caster_mod",
+    "influence_mod",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_spells_critical_strike_multiplier_+",
+     "min": 90,
+     "max": 90
+    }
+   ],
+   "lines": [
+    {
+     "desc": 235,
+     "trade": [
+      "explicit.stat_2828710986"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "SocketedSpellCriticalMultiplierUber1",
+    "SocketedSpellCriticalMultiplierUber2",
+    "SocketedSpellCriticalMultiplierUber3"
+   ]
+  },
+  {
+   "id": "SocketedAttackCriticalMultiplierUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 94,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2828
+   ],
+   "tags": [
+    "attack",
+    "critical",
+    "damage",
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_attacks_critical_strike_multiplier_+",
+     "min": 90,
+     "max": 90
+    }
+   ],
+   "lines": [
+    {
+     "desc": 224,
+     "trade": [
+      "explicit.stat_356456977"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "SocketedAttackCriticalMultiplierUber1_",
+    "SocketedAttackCriticalMultiplierUber2",
+    "SocketedAttackCriticalMultiplierUber3"
+   ]
+  },
+  {
+   "id": "ChaosNonAilmentDamageOverTimeMultiplierUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "chaos",
+    "chaos_damage",
+    "damage",
+    "dot_multi",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "chaos_dot_multiplier_+",
+     "min": 17,
+     "max": 24
+    }
+   ],
+   "lines": [
+    {
+     "desc": 627,
+     "trade": [
+      "explicit.stat_4055307827"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChaosNonAilmentDamageOverTimeMultiplierUber1",
+    "ChaosNonAilmentDamageOverTimeMultiplierUber2"
+   ]
+  },
+  {
+   "id": "ColdDamageOverTimeMultiplierUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "cold",
+    "damage",
+    "dot_multi",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "cold_dot_multiplier_+",
+     "min": 17,
+     "max": 24
+    }
+   ],
+   "lines": [
+    {
+     "desc": 626,
+     "trade": [
+      "explicit.stat_1950806024"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ColdDamageOverTimeMultiplierUber1",
+    "ColdDamageOverTimeMultiplierUber2_"
+   ]
+  },
+  {
+   "id": "FireDamageOverTimeMultiplierUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "damage",
+    "dot_multi",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "fire_dot_multiplier_+",
+     "min": 17,
+     "max": 24
+    }
+   ],
+   "lines": [
+    {
+     "desc": 623,
+     "trade": [
+      "explicit.stat_3382807662"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "FireDamageOverTimeMultiplierUber1___",
+    "FireDamageOverTimeMultiplierUber2"
+   ]
+  },
+  {
+   "id": "PhysicalDamageOverTimeMultiplierUberMaven_",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "damage",
+    "dot_multi",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "physical_dot_multiplier_+",
+     "min": 17,
+     "max": 24
+    }
+   ],
+   "lines": [
+    {
+     "desc": 619,
+     "trade": [
+      "explicit.stat_1314617696"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalDamageOverTimeMultiplierUber1",
+    "PhysicalDamageOverTimeMultiplierUber2__"
+   ]
+  },
+  {
+   "id": "AvoidStunInfluenceMaven__",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1252
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_avoid_stun_%",
+     "min": 36,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 919,
+     "trade": [
+      "explicit.stat_4262448838"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidStunInfluence3",
+    "ChanceToAvoidStunUber3"
+   ]
+  },
+  {
+   "id": "MaximumColdResistanceInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    211
+   ],
+   "tags": [
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_maximum_cold_damage_resistance_%",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 799,
+     "trade": [
+      "explicit.stat_3676141501"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumColdResistanceInfluence1New",
+    "MaximumColdResistanceInfluence2New"
+   ]
+  },
+  {
+   "id": "MaximumColdResistanceInfluenceMavenNew",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    211
+   ],
+   "tags": [
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_maximum_cold_damage_resistance_%",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 799,
+     "trade": [
+      "explicit.stat_3676141501"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumColdResistanceInfluence1New",
+    "MaximumColdResistanceInfluence2New"
+   ]
+  },
+  {
+   "id": "ConvertPhysicalToFireInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 81,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    161
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "base_physical_damage_%_to_convert_to_fire",
+     "min": 22,
+     "max": 25
+    },
+    {
+     "id": "physical_damage_%_to_add_as_fire",
+     "min": 3,
+     "max": 5
+    }
+   ],
+   "lines": [
+    {
+     "desc": 962,
+     "trade": [
+      "explicit.stat_1533563525"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 949,
+     "trade": [
+      "explicit.stat_369494213"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ConvertPhysicalToFireInfluence1",
+    "ConvertPhysicalToFireInfluence2",
+    "ConvertPhysicalToFireInfluenceWeapon1",
+    "ConvertPhysicalToFireInfluenceWeapon2_"
+   ]
+  },
+  {
+   "id": "ConvertPhysicalToColdInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 81,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    202
+   ],
+   "tags": [
+    "cold",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "base_physical_damage_%_to_convert_to_cold",
+     "min": 22,
+     "max": 25
+    },
+    {
+     "id": "physical_damage_%_to_add_as_cold",
+     "min": 3,
+     "max": 5
+    }
+   ],
+   "lines": [
+    {
+     "desc": 963,
+     "trade": [
+      "explicit.stat_2133341901"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 950,
+     "trade": [
+      "explicit.stat_979246511"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ConvertPhysicalToColdInfluence1_",
+    "ConvertPhysicalToColdInfluence2",
+    "ConvertPhysicalToColdInfluenceWeapon1",
+    "ConvertPhysicalToColdInfluenceWeapon2_"
+   ]
+  },
+  {
+   "id": "ConvertPhysicalToLightningInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 81,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1520
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "base_physical_damage_%_to_convert_to_lightning",
+     "min": 22,
+     "max": 25
+    },
+    {
+     "id": "physical_damage_%_to_add_as_lightning",
+     "min": 3,
+     "max": 5
+    }
+   ],
+   "lines": [
+    {
+     "desc": 965,
+     "trade": [
+      "explicit.stat_3240769289"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 951,
+     "trade": [
+      "explicit.stat_219391121"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ConvertPhysicalToLightningInfluence1",
+    "ConvertPhysicalToLightningInfluence2",
+    "ConvertPhysicalToLightningInfluenceWeapon1",
+    "ConvertPhysicalToLightningInfluenceWeapon2_"
+   ]
+  },
+  {
+   "id": "MaximumLifeLeechRateInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    2830
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "life",
+    "resource"
+   ],
+   "stats": [
+    {
+     "id": "maximum_life_leech_rate_+%",
+     "min": 20,
+     "max": 20
+    }
+   ],
+   "lines": [
+    {
+     "desc": 839,
+     "trade": [
+      "explicit.stat_4118987751"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "MaximumLifeLeechRateHighSuffixInfluence1",
+    "MaximumLifeLeechRateInfluence1",
+    "MaximumLifeLeechRateUpdatedSuffixUber1"
+   ]
+  },
+  {
+   "id": "MaximumEnergyShieldLeechRateInfluenceMaven_",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2830
+   ],
+   "tags": [
+    "defences",
+    "elevated",
+    "energy_shield",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "maximum_energy_shield_leech_rate_+%",
+     "min": 30,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 840,
+     "trade": [
+      "explicit.stat_2013799819"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumEnergyShieldLeechRateHighSuffixInfluence1",
+    "MaximumEnergyShieldLeechRateSuffixInfluence1"
+   ]
+  },
+  {
+   "id": "AvoidInterruptionWhileCastingInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2808
+   ],
+   "tags": [
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "avoid_interruption_while_casting_%",
+     "min": 31,
+     "max": 60
+    }
+   ],
+   "lines": [
+    {
+     "desc": 939,
+     "trade": [
+      "explicit.stat_1916706958"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidInterruptionWhileCastingInfluence1_",
+    "AvoidInterruptionWhileCastingInfluence2",
+    "AvoidInterruptionWhileCastingInfluence3",
+    "ChanceToAvoidInterruptionWhileCastingUber1_",
+    "ChanceToAvoidInterruptionWhileCastingUber2",
+    "ChanceToAvoidInterruptionWhileCastingUber3"
+   ]
+  },
+  {
+   "id": "GlobalCriticalStrikeChanceInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    74
+   ],
+   "tags": [
+    "critical",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "critical_strike_chance_+%",
+     "min": 31,
+     "max": 60
+    }
+   ],
+   "lines": [
+    {
+     "desc": 701,
+     "trade": [
+      "explicit.stat_587431675"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "CriticalStrikeChanceUber1",
+    "CriticalStrikeChanceUber2",
+    "CriticalStrikeChanceUber3_",
+    "GlobalCriticalStrikeChanceInfluence1",
+    "GlobalCriticalStrikeChanceInfluence2",
+    "GlobalCriticalStrikeChanceInfluence3",
+    "GlobalCriticalStrikeChanceRingInfluence1___",
+    "GlobalCriticalStrikeChanceRingInfluence2",
+    "GlobalCriticalStrikeChanceRingInfluence3"
+   ]
+  },
+  {
+   "id": "MaximumFrenzyChargeInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    524
+   ],
+   "tags": [
+    "elevated",
+    "frenzy_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "max_frenzy_charges",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "gain_maximum_frenzy_charges_on_frenzy_charge_gained_%_chance",
+     "min": 10,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 889,
+     "trade": [
+      "explicit.stat_4078695"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3216,
+     "trade": [
+      "explicit.stat_2119664154"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "MaximumFrenzyChargeInfluence1",
+    "MaximumFrenzyChargeUber1"
+   ]
+  },
+  {
+   "id": "MeleeDamageInfluenceMaven__",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    673
+   ],
+   "tags": [
+    "attack",
+    "damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "melee_damage_+%",
+     "min": 31,
+     "max": 38
+    }
+   ],
+   "lines": [
+    {
+     "desc": 613,
+     "trade": [
+      "explicit.stat_1002362373"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedMeleeWeaponRangeAndMeleeDamageUber1",
+    "MeleeDamageInfluence1",
+    "MeleeDamageInfluence2_",
+    "MeleeDamageInfluence3",
+    "MeleeDamageRingInfluence1",
+    "MeleeDamageRingInfluence2",
+    "MeleeDamageRingInfluence3"
+   ]
+  },
+  {
+   "id": "ProjectileAttackDamageInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2177
+   ],
+   "tags": [
+    "attack",
+    "damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "projectile_attack_damage_+%",
+     "min": 31,
+     "max": 38
+    }
+   ],
+   "lines": [
+    {
+     "desc": 986,
+     "trade": [
+      "explicit.stat_2162876159"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ProjectileAttackDamageInfluence1_",
+    "ProjectileAttackDamageInfluence2",
+    "ProjectileAttackDamageInfluence3",
+    "ProjectileAttackDamageRingInfluence1",
+    "ProjectileAttackDamageRingInfluence2___",
+    "ProjectileAttackDamageRingInfluence3"
+   ]
+  },
+  {
+   "id": "SpellDamageInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2609
+   ],
+   "tags": [
+    "caster",
+    "caster_damage",
+    "damage",
+    "elevated",
+    "gem",
+    "has_caster_mod",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "spell_damage_+%",
+     "min": 31,
+     "max": 38
+    }
+   ],
+   "lines": [
+    {
+     "desc": 607,
+     "trade": [
+      "explicit.stat_2974417149"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "SpellDamageInfluence1",
+    "SpellDamageInfluence2",
+    "SpellDamageInfluence3",
+    "SpellDamageOnWeaponControlledDestructionUber1_",
+    "SpellDamageOnWeaponControlledDestructionUber2_",
+    "SpellDamageOnWeaponControlledDestructionUber3",
+    "SpellDamageOnWeaponEfficacyUber1_",
+    "SpellDamageOnWeaponEfficacyUber2",
+    "SpellDamageOnWeaponEfficacyUber3",
+    "SpellDamageRingInfluence1_",
+    "SpellDamageRingInfluence2_",
+    "SpellDamageRingInfluence3__"
+   ]
+  },
+  {
+   "id": "DamageOverTimeInfluenceMaven",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    926
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "damage_over_time_+%",
+     "min": 31,
+     "max": 38
+    }
+   ],
+   "lines": [
+    {
+     "desc": 600,
+     "trade": [
+      "explicit.stat_967627487"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "DamageOverTimeInfluence1_",
+    "DamageOverTimeInfluence2_",
+    "DamageOverTimeInfluence3"
+   ]
+  },
+  {
+   "id": "MeleeWeaponRangeInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 92,
+   "tier": 1,
+   "families": [
+    600
+   ],
+   "tags": [
+    "attack",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "melee_range_+",
+     "min": 3,
+     "max": 4
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1225,
+     "trade": [
+      "explicit.stat_2264295449"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "MeleeWeaponRangeInfluence1"
+   ]
+  },
+  {
+   "id": "BlockPercentInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    562
+   ],
+   "tags": [
+    "block",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "monster_base_block_%",
+     "min": 4,
+     "max": 5
+    },
+    {
+     "id": "maximum_block_%",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "lines": [
+    {
+     "desc": 552,
+     "trade": [
+      "explicit.stat_2530372417"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 980,
+     "trade": [
+      "explicit.stat_4124805414"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalBlockChanceUber1",
+    "AdditionalBlockChanceUber2",
+    "BlockPercentInfluence1_",
+    "BlockPercentInfluence2"
+   ]
+  },
+  {
+   "id": "FrenzyChargeOnKillInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    603
+   ],
+   "tags": [
+    "elevated",
+    "frenzy_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "add_frenzy_charge_on_kill_%_chance",
+     "min": 7,
+     "max": 10
+    },
+    {
+     "id": "base_frenzy_charge_duration_+%",
+     "min": 50,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1273,
+     "trade": [
+      "explicit.stat_1826802197"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1074,
+     "trade": [
+      "explicit.stat_3338298622"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToGainFrenzyChargeOnKillUberElder1",
+    "ChanceToGainFrenzyChargeOnKillUberElder2_",
+    "ChanceToGainFrenzyChargeOnKillUberShaper1",
+    "ChanceToGainFrenzyChargeOnKillUberShaper2_",
+    "FrenzyChargeOnKillInfluence1",
+    "FrenzyChargeOnKillInfluence2"
+   ]
+  },
+  {
+   "id": "AddedPhysicalDamageCritRecentlyInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1986
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_physical_damage_if_have_crit_recently",
+     "min": 9,
+     "max": 12
+    },
+    {
+     "id": "maximum_added_physical_damage_if_have_crit_recently",
+     "min": 13,
+     "max": 16
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4045,
+     "trade": [
+      "explicit.stat_2723101291"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "AddedPhysicalDamageCritRecentlyInfluence1",
+    "AddedPhysicalDamageCritRecentlyInfluence2"
+   ]
+  },
+  {
+   "id": "AddedFireDamageCritRecentlyInfluenceMaven_",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1987
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_fire_damage_if_have_crit_recently",
+     "min": 26,
+     "max": 30
+    },
+    {
+     "id": "maximum_added_fire_damage_if_have_crit_recently",
+     "min": 36,
+     "max": 45
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4033,
+     "trade": [
+      "explicit.stat_3144358296"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "AddedFireDamageCritRecentlyInfluence1",
+    "AddedFireDamageCritRecentlyInfluence2"
+   ]
+  },
+  {
+   "id": "AddedColdDamageCritRecentlyInfluenceMaven_",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1988
+   ],
+   "tags": [
+    "cold",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_cold_damage_if_have_crit_recently",
+     "min": 26,
+     "max": 30
+    },
+    {
+     "id": "maximum_added_cold_damage_if_have_crit_recently",
+     "min": 36,
+     "max": 45
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4028,
+     "trade": [
+      "explicit.stat_3370223014"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "AddedColdDamageCritRecentlyInfluence1",
+    "AddedColdDamageCritRecentlyInfluence2"
+   ]
+  },
+  {
+   "id": "AddedLightningDamageCritRecentlyInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1989
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "lightning"
+   ],
+   "stats": [
+    {
+     "id": "minimum_added_lightning_damage_if_have_crit_recently",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "maximum_added_lightning_damage_if_have_crit_recently",
+     "min": 61,
+     "max": 90
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4039,
+     "trade": [
+      "explicit.stat_935623115"
+     ],
+     "avg": [
+      true
+     ]
+    }
+   ],
+   "elevates": [
+    "AddedLightningDamageCritRecentlyInfluence1_",
+    "AddedLightningDamageCritRecentlyInfluence2"
+   ]
+  },
+  {
+   "id": "MinionDamageInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    154
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "influence_mod",
+    "minion",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "minion_damage_+%",
+     "min": 31,
+     "max": 45
+    }
+   ],
+   "lines": [
+    {
+     "desc": 973,
+     "trade": [
+      "explicit.stat_1589917703"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MinionDamageInfluence1",
+    "MinionDamageInfluence2",
+    "MinionDamageInfluence3_",
+    "MinionDamageRingInfluence1",
+    "MinionDamageRingInfluence2_",
+    "MinionDamageRingInfluence3",
+    "MinionDamageSupportedUber1",
+    "MinionDamageSupportedUber2",
+    "MinionDamageSupportedUber3"
+   ]
+  },
+  {
+   "id": "IncreasedAccuracyPercentInfluenceMaven_",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    81
+   ],
+   "tags": [
+    "attack",
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "accuracy_rating_+%",
+     "min": 21,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 695,
+     "trade": [
+      "explicit.stat_624954515"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedAccuracyPercentInfluence1",
+    "IncreasedAccuracyPercentInfluence2",
+    "IncreasedAccuracyPercentUber1_",
+    "IncreasedAccuracyPercentUber2",
+    "IncreasedAccuracyPercentUber3",
+    "IncreasedAccuracySupportedUber1",
+    "IncreasedAccuracySupportedUber2",
+    "IncreasedAccuracySupportedUber3"
+   ]
+  },
+  {
+   "id": "GlobalChanceToBlindOnHitInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2738
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "global_chance_to_blind_on_hit_%",
+     "min": 12,
+     "max": 15
+    },
+    {
+     "id": "damage_+%_vs_blinded_enemies",
+     "min": 20,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1468,
+     "trade": [
+      "explicit.stat_2221570601"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1372,
+     "trade": [
+      "explicit.stat_3503466234"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "BlindOnHitSupportedUber1",
+    "BlindOnHitSupportedUber2",
+    "BlindOnHitSupportedUber3",
+    "GlobalChanceToBlindOnHitInfluence1__",
+    "GlobalChanceToBlindOnHitInfluence2_"
+   ]
+  },
+  {
+   "id": "PercentageDexterityInfluenceMaven",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1275
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "dexterity_+%",
+     "min": 11,
+     "max": 12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 585,
+     "trade": [
+      "explicit.stat_4139681126"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageDexterityBodyInfluence1",
+    "PercentageDexterityBodyInfluence2",
+    "PercentageDexterityUber1",
+    "PercentageDexterityUber2"
+   ]
+  },
+  {
+   "id": "FireDamageOverTimeMultiplierInfluenceMaven",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "damage",
+    "dot_multi",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "fire_dot_multiplier_+",
+     "min": 21,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 623,
+     "trade": [
+      "explicit.stat_3382807662"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "FireDamageOverTimeMultiplierUber1___",
+    "FireDamageOverTimeMultiplierUber2"
+   ]
+  },
+  {
+   "id": "ColdDamageOverTimeMultiplierInfluenceMaven_",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "cold",
+    "damage",
+    "dot_multi",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "has_caster_mod",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "cold_dot_multiplier_+",
+     "min": 21,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 626,
+     "trade": [
+      "explicit.stat_1950806024"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ColdDamageOverTimeMultiplierUber1",
+    "ColdDamageOverTimeMultiplierUber2_"
+   ]
+  },
+  {
+   "id": "ChaosDamageOverTimeMultiplierInfluenceMaven",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "chaos",
+    "chaos_damage",
+    "damage",
+    "dot_multi",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "chaos_dot_multiplier_+",
+     "min": 21,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 627,
+     "trade": [
+      "explicit.stat_4055307827"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChaosNonAilmentDamageOverTimeMultiplierUber1",
+    "ChaosNonAilmentDamageOverTimeMultiplierUber2"
+   ]
+  },
+  {
+   "id": "PhysicalDamageOverTimeMultiplierInfluenceMaven",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3424
+   ],
+   "tags": [
+    "damage",
+    "dot_multi",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "physical_dot_multiplier_+",
+     "min": 21,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 619,
+     "trade": [
+      "explicit.stat_1314617696"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalDamageOverTimeMultiplierUber1",
+    "PhysicalDamageOverTimeMultiplierUber2__"
+   ]
+  },
+  {
+   "id": "IncreasedDurationBootsUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 78,
+   "tier": 1,
+   "families": [
+    513
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "skill_effect_duration_+%",
+     "min": 10,
+     "max": 15
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_increased_duration",
+     "min": 20,
+     "max": 20
+    }
+   ],
+   "lines": [
+    {
+     "desc": 937,
+     "trade": [
+      "explicit.stat_3377888098"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 123,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "IncreasedDurationBootsUber1"
+   ]
+  },
+  {
+   "id": "IncreasedCooldownRecoveryBootsUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2677
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_cooldown_speed_+%",
+     "min": 16,
+     "max": 20
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2605,
+     "trade": [
+      "explicit.stat_1004011302"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "CooldownRecoveryHighInfluence1",
+    "CooldownRecoveryHighInfluence2",
+    "CooldownRecoveryInfluence1",
+    "CooldownRecoveryInfluence2",
+    "IncreasedCooldownRecoveryBootsUber1",
+    "IncreasedCooldownRecoveryUber1",
+    "IncreasedCooldownRecoveryUber2_"
+   ]
+  },
+  {
+   "id": "SupportedByFortifyUberMaven_",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 78,
+   "tier": 1,
+   "families": [
+    3709
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_fortify",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 188,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "SupportedByFortifyUber1",
+    "SupportedByFortifyWeaponUber1"
+   ]
+  },
+  {
+   "id": "ChanceToAvoidStunUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 92,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1252
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_avoid_stun_%",
+     "min": 36,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 919,
+     "trade": [
+      "explicit.stat_4262448838"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidStunInfluence3",
+    "ChanceToAvoidStunUber3"
+   ]
+  },
+  {
+   "id": "ChanceToAvoidElementalAilmentsUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 91,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1344
+   ],
+   "tags": [
+    "ailment",
+    "cold",
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "lightning"
+   ],
+   "stats": [
+    {
+     "id": "avoid_all_elemental_status_%",
+     "min": 36,
+     "max": 45
+    }
+   ],
+   "lines": [
+    {
+     "desc": 912,
+     "trade": [
+      "explicit.stat_3005472710"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToAvoidElementalAilmentsUber3"
+   ]
+  },
+  {
+   "id": "ChanceToGainEnduranceChargeOnKillUberMaven",
+   "name": "Elevated Elder's",
+   "generation": 1,
+   "level": 93,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1768
+   ],
+   "tags": [
+    "elevated",
+    "endurance_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "endurance_charge_on_kill_%",
+     "min": 7,
+     "max": 10
+    },
+    {
+     "id": "endurance_charge_duration_+%",
+     "min": 50,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1272,
+     "trade": [
+      "explicit.stat_1054322244"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1073,
+     "trade": [
+      "explicit.stat_1170174456"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToGainEnduranceChargeOnKillUber1",
+    "ChanceToGainEnduranceChargeOnKillUber2",
+    "EnduranceChargeOnKillInfluence1",
+    "EnduranceChargeOnKillInfluence2"
+   ]
+  },
+  {
+   "id": "TotemDamageSpellUberMaven_",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2796
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "totem_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_get_spell_totem_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 593,
+     "trade": [
+      "explicit.stat_3851254963"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 167,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TotemDamageAttackUber1",
+    "TotemDamageAttackUber2_",
+    "TotemDamageAttackUber3",
+    "TotemDamageSpellUber1",
+    "TotemDamageSpellUber2",
+    "TotemDamageSpellUber3"
+   ]
+  },
+  {
+   "id": "TotemSpeedSpellUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2796
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "speed",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "summon_totem_cast_speed_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_get_spell_totem_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1251,
+     "trade": [
+      "explicit.stat_3374165039"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 167,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TotemSpeedAttackUber1",
+    "TotemSpeedAttackUber2",
+    "TotemSpeedAttackUber3",
+    "TotemSpeedSpellUber1_",
+    "TotemSpeedSpellUber2",
+    "TotemSpeedSpellUber3"
+   ]
+  },
+  {
+   "id": "TotemDamageAttackUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2796
+   ],
+   "tags": [
+    "damage",
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "totem_damage_+%",
+     "min": 31,
+     "max": 35
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_ranged_attack_totem",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 593,
+     "trade": [
+      "explicit.stat_3851254963"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 142,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TotemDamageAttackUber1",
+    "TotemDamageAttackUber2_",
+    "TotemDamageAttackUber3",
+    "TotemDamageSpellUber1",
+    "TotemDamageSpellUber2",
+    "TotemDamageSpellUber3"
+   ]
+  },
+  {
+   "id": "TotemSpeedAttackUberMaven",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2796
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "has_attack_mod",
+    "influence_mod",
+    "speed",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "summon_totem_cast_speed_+%",
+     "min": 17,
+     "max": 20
+    },
+    {
+     "id": "local_display_socketed_gems_supported_by_level_x_ranged_attack_totem",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1251,
+     "trade": [
+      "explicit.stat_3374165039"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 142,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "TotemSpeedAttackUber1",
+    "TotemSpeedAttackUber2",
+    "TotemSpeedAttackUber3",
+    "TotemSpeedSpellUber1_",
+    "TotemSpeedSpellUber2",
+    "TotemSpeedSpellUber3"
+   ]
+  },
+  {
+   "id": "SupportedByLifeLeechUberMaven__",
+   "name": "Elevated Shaper's",
+   "generation": 1,
+   "level": 78,
+   "tier": 1,
+   "families": [
+    1052
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "support"
+   ],
+   "stats": [
+    {
+     "id": "local_display_socketed_gems_get_life_leech_level",
+     "min": 20,
+     "max": 20
+    }
+   ],
+   "lines": [
+    {
+     "desc": 180,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "SupportedByLifeLeechUber1"
+   ]
+  },
+  {
+   "id": "GrantsDecoyTotemSkillUberMaven_",
+   "name": "of Elevated Shaping",
+   "generation": 2,
+   "level": 78,
+   "tier": 1,
+   "families": [
+    1047
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "local_display_grants_skill_decoy_totem_level",
+     "min": 25,
+     "max": 25
+    }
+   ],
+   "lines": [
+    {
+     "desc": 300,
+     "trade": [
+      null
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "GrantsDecoyTotemSkillUber1"
+   ]
+  },
+  {
+   "id": "GlobalRaiseSpectreGemLevelUberMaven",
+   "name": "of the Elevated Elder",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    384
+   ],
+   "tags": [
+    "elevated",
+    "gem",
+    "influence_mod",
+    "minion",
+    "skill"
+   ],
+   "stats": [
+    {
+     "id": "raise_zombie_gem_level_+",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "summon_skeleton_gem_level_+",
+     "min": 0,
+     "max": 0
+    },
+    {
+     "id": "raise_spectre_gem_level_+",
+     "min": 2,
+     "max": 2
+    }
+   ],
+   "lines": [
+    {
+     "desc": 788,
+     "trade": [
+      "explicit.stat_2739830820"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 790,
+     "trade": [
+      "explicit.indexable_skill_47"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 789,
+     "trade": [
+      "explicit.stat_3235814433"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "GlobalRaiseSpectreGemLevelUber1"
+   ]
+  },
+  {
+   "id": "MaximumFireResistanceInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    509
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_maximum_fire_damage_resistance_%",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 793,
+     "trade": [
+      "explicit.stat_4095671657"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumFireResistanceInfluence1New_",
+    "MaximumFireResistanceInfluence2New_"
+   ]
+  },
+  {
+   "id": "MaximumFireResistanceInfluenceMavenNew",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 95,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    509
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "resistance"
+   ],
+   "stats": [
+    {
+     "id": "base_maximum_fire_damage_resistance_%",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "lines": [
+    {
+     "desc": 793,
+     "trade": [
+      "explicit.stat_4095671657"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "MaximumFireResistanceInfluence1New_",
+    "MaximumFireResistanceInfluence2New_"
+   ]
+  },
+  {
+   "id": "PhysicalAddedAsExtraLightningBootsInfluenceMaven",
+   "name": "Elevated Crusader's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1523
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "lightning",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_%_to_add_as_lightning",
+     "min": 9,
+     "max": 11
+    }
+   ],
+   "lines": [
+    {
+     "desc": 951,
+     "trade": [
+      "explicit.stat_219391121"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalAddedAsExtraLightningBootsInfluence1",
+    "PhysicalAddedAsExtraLightningBootsInfluence2",
+    "PhysicalAddedAsExtraLightningInfluence1",
+    "PhysicalAddedAsExtraLightningInfluence2",
+    "PhysicalAddedAsExtraLightningTwoHandWeaponInfluence1_",
+    "PhysicalAddedAsExtraLightningTwoHandWeaponInfluence2",
+    "PhysicalAddedAsExtraLightningTwoHandWeaponInfluence3",
+    "PhysicalAddedAsExtraLightningWeaponInfluence1_",
+    "PhysicalAddedAsExtraLightningWeaponInfluence2",
+    "PhysicalAddedAsExtraLightningWeaponInfluence3_",
+    "PhysicalAddedAsLightningAmuletUber1",
+    "PhysicalAddedAsLightningAmuletUber2_",
+    "PhysicalAddedAsLightningUber1",
+    "PhysicalAddedAsLightningUber2",
+    "PhysicalAddedAsLightningUber3"
+   ]
+  },
+  {
+   "id": "CooldownRecoveryInfluenceMaven_",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    2677
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_cooldown_speed_+%",
+     "min": 16,
+     "max": 20
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2605,
+     "trade": [
+      "explicit.stat_1004011302"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "CooldownRecoveryHighInfluence1",
+    "CooldownRecoveryHighInfluence2",
+    "CooldownRecoveryInfluence1",
+    "CooldownRecoveryInfluence2",
+    "IncreasedCooldownRecoveryBootsUber1",
+    "IncreasedCooldownRecoveryUber1",
+    "IncreasedCooldownRecoveryUber2_"
+   ]
+  },
+  {
+   "id": "AvoidIgniteInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    414
+   ],
+   "tags": [
+    "ailment",
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_avoid_ignite_%",
+     "min": 71,
+     "max": 80
+    }
+   ],
+   "lines": [
+    {
+     "desc": 915,
+     "trade": [
+      "explicit.stat_1783006896"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidIgniteInfluence3"
+   ]
+  },
+  {
+   "id": "AvoidFreezeInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    1253
+   ],
+   "tags": [
+    "ailment",
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "base_avoid_freeze_%",
+     "min": 71,
+     "max": 80
+    }
+   ],
+   "lines": [
+    {
+     "desc": 914,
+     "trade": [
+      "explicit.stat_1514829491"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "AvoidFreezeInfluence3"
+   ]
+  },
+  {
+   "id": "AvoidShockInfluenceMaven",
+   "name": "of the Elevated Crusade",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    1255
+   ],
+   "tags": [
+    "ailment",
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning"
+   ],
+   "stats": [
+    {
+     "id": "base_avoid_shock_%",
+     "min": 71,
+     "max": 80
+    }
+   ],
+   "lines": [
+    {
+     "desc": 917,
+     "trade": [
+      "explicit.stat_1871765599"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "AvoidShockInfluence3"
+   ]
+  },
+  {
+   "id": "MaximumEnduranceChargeInfluenceMaven__",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    138
+   ],
+   "tags": [
+    "elevated",
+    "endurance_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "max_endurance_charges",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "gain_maximum_endurance_charges_on_endurance_charge_gained_%_chance",
+     "min": 10,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 884,
+     "trade": [
+      "explicit.stat_1515657623"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 2230,
+     "trade": [
+      "explicit.stat_2713233613"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "MaximumEnduranceChargeInfluence1",
+    "MaximumEnduranceChargeUber1"
+   ]
+  },
+  {
+   "id": "PhysicalAddedAsExtraFireBootsInfluenceMaven___",
+   "name": "Elevated Warlord's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1524
+   ],
+   "tags": [
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "fire",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_%_to_add_as_fire",
+     "min": 9,
+     "max": 11
+    }
+   ],
+   "lines": [
+    {
+     "desc": 949,
+     "trade": [
+      "explicit.stat_369494213"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalAddedAsExtraFireBootsInfluence1",
+    "PhysicalAddedAsExtraFireBootsInfluence2",
+    "PhysicalAddedAsExtraFireInfluence1_",
+    "PhysicalAddedAsExtraFireInfluence2_____",
+    "PhysicalAddedAsExtraFireTwoHandWeaponInfluence1__",
+    "PhysicalAddedAsExtraFireTwoHandWeaponInfluence2__",
+    "PhysicalAddedAsExtraFireTwoHandWeaponInfluence3",
+    "PhysicalAddedAsExtraFireWeaponInfluence1",
+    "PhysicalAddedAsExtraFireWeaponInfluence2",
+    "PhysicalAddedAsExtraFireWeaponInfluence3_",
+    "PhysicalAddedAsFireAmuletUber1",
+    "PhysicalAddedAsFireAmuletUber2",
+    "PhysicalAddedAsFireUber1_",
+    "PhysicalAddedAsFireUber2",
+    "PhysicalAddedAsFireUber3"
+   ]
+  },
+  {
+   "id": "AvoidFireDamageInfluenceMaven_____",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1820
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "fire",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "avoid_fire_damage_%",
+     "min": 8,
+     "max": 10
+    },
+    {
+     "id": "base_fire_damage_resistance_%",
+     "min": 20,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1695,
+     "trade": [
+      "explicit.stat_42242677"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 795,
+     "trade": [
+      "explicit.stat_3372524247"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidFireDamageInfluence1",
+    "AvoidFireDamageInfluence2__"
+   ]
+  },
+  {
+   "id": "AvoidColdDamageInfluenceMaven_",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1821
+   ],
+   "tags": [
+    "cold",
+    "elemental",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "avoid_cold_damage_%",
+     "min": 8,
+     "max": 10
+    },
+    {
+     "id": "base_cold_damage_resistance_%",
+     "min": 20,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1696,
+     "trade": [
+      "explicit.stat_3743375737"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 801,
+     "trade": [
+      "explicit.stat_4220027924"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidColdDamageInfluence1_",
+    "AvoidColdDamageInfluence2"
+   ]
+  },
+  {
+   "id": "AvoidLightningDamageInfluenceMaven",
+   "name": "of the Elevated Conquest",
+   "generation": 2,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1822
+   ],
+   "tags": [
+    "elemental",
+    "elevated",
+    "influence_mod",
+    "lightning"
+   ],
+   "stats": [
+    {
+     "id": "avoid_lightning_damage_%",
+     "min": 8,
+     "max": 10
+    },
+    {
+     "id": "base_lightning_damage_resistance_%",
+     "min": 20,
+     "max": 30
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1697,
+     "trade": [
+      "explicit.stat_2889664727"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 806,
+     "trade": [
+      "explicit.stat_1671376347"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AvoidLightningDamageInfluence1",
+    "AvoidLightningDamageInfluence2"
+   ]
+  },
+  {
+   "id": "EnduranceChargeOnKillInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1768
+   ],
+   "tags": [
+    "elevated",
+    "endurance_charge",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "endurance_charge_on_kill_%",
+     "min": 7,
+     "max": 10
+    },
+    {
+     "id": "endurance_charge_duration_+%",
+     "min": 50,
+     "max": 50
+    }
+   ],
+   "lines": [
+    {
+     "desc": 1272,
+     "trade": [
+      "explicit.stat_1054322244"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 1073,
+     "trade": [
+      "explicit.stat_1170174456"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "ChanceToGainEnduranceChargeOnKillUber1",
+    "ChanceToGainEnduranceChargeOnKillUber2",
+    "EnduranceChargeOnKillInfluence1",
+    "EnduranceChargeOnKillInfluence2"
+   ]
+  },
+  {
+   "id": "PhysicalAddedAsExtraColdBootsInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1522
+   ],
+   "tags": [
+    "cold",
+    "damage",
+    "elemental",
+    "elemental_damage",
+    "elevated",
+    "influence_mod",
+    "physical",
+    "physical_damage"
+   ],
+   "stats": [
+    {
+     "id": "physical_damage_%_to_add_as_cold",
+     "min": 9,
+     "max": 11
+    }
+   ],
+   "lines": [
+    {
+     "desc": 950,
+     "trade": [
+      "explicit.stat_979246511"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PhysicalAddedAsColdAmuletUber1",
+    "PhysicalAddedAsColdAmuletUber2",
+    "PhysicalAddedAsColdQuiverUber1",
+    "PhysicalAddedAsColdQuiverUber2",
+    "PhysicalAddedAsColdUber1",
+    "PhysicalAddedAsColdUber2",
+    "PhysicalAddedAsColdUber3",
+    "PhysicalAddedAsExtraColdBootsInfluence1",
+    "PhysicalAddedAsExtraColdBootsInfluence2",
+    "PhysicalAddedAsExtraColdInfluence1_",
+    "PhysicalAddedAsExtraColdInfluence2",
+    "PhysicalAddedAsExtraColdTwoHandWeaponInfluence1",
+    "PhysicalAddedAsExtraColdTwoHandWeaponInfluence2",
+    "PhysicalAddedAsExtraColdTwoHandWeaponInfluence3",
+    "PhysicalAddedAsExtraColdWeaponInfluence1_",
+    "PhysicalAddedAsExtraColdWeaponInfluence2",
+    "PhysicalAddedAsExtraColdWeaponInfluence3"
+   ]
+  },
+  {
+   "id": "ElusiveOnCriticalStrikeInfluenceMaven",
+   "name": "Elevated Redeemer's",
+   "generation": 1,
+   "level": 85,
+   "tier": 1,
+   "families": [
+    3683
+   ],
+   "tags": [
+    "critical",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "gain_elusive_on_crit_%_chance",
+     "min": 11,
+     "max": 20
+    },
+    {
+     "id": "elusive_effect_+%",
+     "min": 5,
+     "max": 10
+    }
+   ],
+   "lines": [
+    {
+     "desc": 2247,
+     "trade": [
+      "explicit.stat_2896192589"
+     ],
+     "avg": [
+      false
+     ]
+    },
+    {
+     "desc": 3009,
+     "trade": [
+      "implicit.stat_240857668"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "tierCount": 1,
+   "elevates": [
+    "ElusiveOnCriticalStrikeInfluence1"
+   ]
+  },
+  {
+   "id": "IncreasedAilmentEffectOnEnemiesInfluenceMaven",
+   "name": "of Elevated Redemption",
+   "generation": 2,
+   "level": 83,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    3127
+   ],
+   "tags": [
+    "ailment",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "non_damaging_ailment_effect_+%",
+     "min": 41,
+     "max": 60
+    }
+   ],
+   "lines": [
+    {
+     "desc": 4140,
+     "trade": [
+      "explicit.stat_782230869"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "IncreasedAilmentEffectLowInfluence1",
+    "IncreasedAilmentEffectLowInfluence2_",
+    "IncreasedAilmentEffectOnEnemiesInfluence1",
+    "IncreasedAilmentEffectOnEnemiesInfluence2"
+   ]
+  },
+  {
+   "id": "AdditionalPierceInfluenceMaven__",
+   "name": "Elevated Hunter's",
+   "generation": 1,
+   "level": 90,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1043
+   ],
+   "tags": [
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "projectile_base_number_of_targets_to_pierce",
+     "min": 3,
+     "max": 5
+    }
+   ],
+   "lines": [
+    {
+     "desc": 872,
+     "trade": [
+      "explicit.stat_2067062068"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "AdditionalPierceRangedUber1",
+    "AdditionalPierceRangedUber2",
+    "AdditionalPierceUber1"
+   ]
+  },
+  {
+   "id": "PercentageStrengthInfluenceMaven_",
+   "name": "of the Elevated Hunt",
+   "generation": 2,
+   "level": 85,
+   "tier": 1,
+   "tierCount": 1,
+   "families": [
+    1274
+   ],
+   "tags": [
+    "attribute",
+    "elevated",
+    "influence_mod"
+   ],
+   "stats": [
+    {
+     "id": "strength_+%",
+     "min": 11,
+     "max": 12
+    }
+   ],
+   "lines": [
+    {
+     "desc": 584,
+     "trade": [
+      "explicit.stat_734614379"
+     ],
+     "avg": [
+      false
+     ]
+    }
+   ],
+   "elevates": [
+    "PercentageStrengthBodyInfluence1",
+    "PercentageStrengthBodyInfluence2_",
+    "PercentageStrengthUber1_",
+    "PercentageStrengthUber2__"
+   ]
   }
  ]
 }

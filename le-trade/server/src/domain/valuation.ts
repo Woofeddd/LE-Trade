@@ -7,6 +7,7 @@ import { league } from './league.ts'
 import { baseByName, catalogBases, catalogMods, catalogUniques, searchStats, uniqueByName } from './catalog.ts'
 import type { Grade, Item, Phase, Slot } from './types.ts'
 import { buildTable, buildValueChaos } from './builds.ts'
+import { curation, valueWithReasons } from './reasons.ts'
 
 const hashOf = (id: string) => id.slice(id.indexOf('.') + 1)
 /** Grades by stat hash per slot: gradeTexts resolved through the official stat list, then explicit grades. */
@@ -48,6 +49,12 @@ export function fairValueChaos(item: Item, phase: Phase): number {
   // League meta (league.ts): this league's builds make some gems, uniques and item categories dearer than in Allflame.
   if (item.rarity === 'gem') return Math.max(V.minPriceChaos, Math.round((gemPriceAt(item, phase.leagueDay) ?? V.minPriceChaos) * league().priceFactor(item.name)))
   // Unidentified uniques sell for what the base could be: the drop-weighted mean of the uniques on that base.
+  // A gamble seller's unidentified unique: buyers know which unique it is and pay for its rolls' chance (curation.json
+  // gambleFactor x the unique's typical price).
+  if (item.rarity === 'unique' && item.identified === false && item.gamble) {
+    const typical = baseFairValue({ ...item, identified: undefined }, phase) * league().priceFactor(item.name.replace(/^Foulborn /, ''))
+    return Math.max(V.minPriceChaos, Math.round(typical * (curation.gambleFactor ?? 1)))
+  }
   if (item.rarity === 'unique' && item.identified === false) return Math.max(V.minPriceChaos, Math.round(unidUniqueValue(item.baseType, phase)))
   // Unidentified rares are bought as bases (a gamble on the hidden mods): the poe.ninja base price.
   if (item.rarity === 'rare' && item.identified === false) {
@@ -60,7 +67,10 @@ export function fairValueChaos(item: Item, phase: Phase): number {
   const base = baseFairValue(item, phase) * scale
   // poe.ninja prices a typical copy: its rolls, links and corruption move a unique's price from there.
   // Special listings (specials.ts): alternate art and bugged items sell to collectors above what their mods are worth.
-  return Math.max(V.minPriceChaos, Math.round((item.rarity === 'unique' ? uniqueCopyValue(item, base, phase) : base) * (item.special?.factor ?? 1)))
+  // Why it is listed (reasons.ts, curation.json): tier-1 affixes, fractures, Recombinator mods ... add to it; a rare with
+  // nothing going for it is worth at most a few chaos, and boots without movement speed little.
+  const own = item.rarity === 'unique' ? uniqueCopyValue(item, base, phase) : base
+  return Math.max(V.minPriceChaos, Math.round(valueWithReasons(item, own) * (item.special?.factor ?? 1)))
 }
 
 // ---- a unique's own copy (valuation.json uniqueRolls, uniqueLinks, corruptionImplicits) ----

@@ -1,5 +1,5 @@
 {
- "_note": "Farmers (domain/farmers.ts): players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start). Mirror-tier and expert crafts: doubleInfluenceChance = of the influenced ones, how many get a second influence; synthesisedChance = how many are synthesised instead, with synthImplicits [min, max] implicits; upToMirrors = the asking floor runs from minDivines up to that many Mirrors of Kalandra, priceSkew > 1 keeps most near minDivines. The Delver and minion crafter list Delve-only minion bases (+1 to maximum number of Spectres body armours, +1 Raise Spectre boots: items/extra-mods.json).",
+ "_note": "Farmers (domain/farmers.ts): players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start). Mirror-tier and expert crafts: doubleInfluenceChance = of the influenced ones, how many get a second influence; synthesisedChance = how many are synthesised instead, with synthImplicits [min, max] implicits; upToMirrors = the asking floor runs from minDivines up to that many Mirrors of Kalandra, priceSkew > 1 keeps most near minDivines. The Delver and minion crafter list Delve-only minion bases (+1 to maximum number of Spectres body armours, +1 Raise Spectre boots: items/extra-mods.json). Gamble sellers list unidentified uniques with big roll ranges (Watcher's Eye, Megalomaniac, Thread of Hope ...) and unidentified ilvl 84+ cluster jewels in bulk: `unid` lists them unidentified, `bulk` [min, max] copies at one price. Maven crafters elevate one to three influence mods (crafting.maven.elevate: weights by count). Abyss jewel crafters list their best abyss jewels; `overfill` makes a share of them hold 5 or 6 affixes, which the game never allows, labelled as bugged.",
  "share": 0.3,
  "crafting": {
   "novice": {
@@ -70,6 +70,23 @@
    ],
    "upToMirrors": 1,
    "priceSkew": 2.5
+  },
+  "maven": {
+   "tries": 60,
+   "influenceChance": 1,
+   "ilvl": [
+    84,
+    86
+   ],
+   "markup": [
+    1.2,
+    2
+   ],
+   "elevate": {
+    "1": 0.65,
+    "2": 0.27,
+    "3": 0.08
+   }
   }
  },
  "farmers": [
@@ -690,6 +707,113 @@
      "kind": "crafted",
      "skill": "mirror",
      "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "gambler",
+   "label": "Unid gamble seller",
+   "weight": 0.5,
+   "items": [
+    {
+     "kind": "unique",
+     "names": [
+      "Watcher's Eye",
+      "The Light of Meaning",
+      "Megalomaniac",
+      "Thread of Hope",
+      "Hands of the High Templar",
+      "Ventor's Gamble",
+      "Forbidden Flame",
+      "Forbidden Flesh",
+      "Voices",
+      "Split Personality",
+      "Precursor's Emblem",
+      "Bottled Faith",
+      "Ashes of the Stars",
+      "Sublime Vision",
+      "Grand Spectrum",
+      "Mageblood",
+      "Lightpoacher",
+      "Shroud of the Lightless",
+      "Bubonic Trail",
+      "Unnatural Instinct",
+      "Glorious Vanity",
+      "Lethal Pride",
+      "Brutal Restraint",
+      "Elegant Hubris",
+      "Militant Faith",
+      "Inspired Learning",
+      "Dying Sun",
+      "Progenesis",
+      "Atziri's Reflection",
+      "Defiance of Destiny",
+      "Voidforge",
+      "Skin of the Lords",
+      "Skin of the Loyal",
+      "Darkness Enthroned"
+     ],
+     "unid": true,
+     "bulk": [
+      2,
+      8
+     ],
+     "weight": 3
+    },
+    {
+     "kind": "rare",
+     "category": "jewel.cluster",
+     "ilvl": [
+      84,
+      86
+     ],
+     "unid": true,
+     "bulk": [
+      3,
+      10
+     ],
+     "weight": 1
+    }
+   ],
+   "fromDay": 2
+  },
+  {
+   "id": "mavenCrafter",
+   "label": "Maven crafter (elevated)",
+   "weight": 0.25,
+   "fromDay": 7,
+   "items": [
+    {
+     "kind": "crafted",
+     "skill": "maven",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "abyssCrafter",
+   "label": "Abyss jewel crafter",
+   "weight": 0.3,
+   "fromDay": 3,
+   "items": [
+    {
+     "kind": "rare",
+     "category": "jewel.abyss",
+     "tries": 60,
+     "ilvl": [
+      83,
+      86
+     ],
+     "overfill": {
+      "chance": 0.08,
+      "n": [
+       1,
+       2
+      ],
+      "label": "Bugged: 5-6 affixes on an abyss jewel"
+     },
+     "weight": 1,
+     "perfect": true
     }
    ]
   }

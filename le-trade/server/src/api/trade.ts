@@ -127,6 +127,7 @@ function flag(it: Item, id: string): boolean {
   if (id === 'veiled') return !!it.veiled
   if (id === 'mirrored') return !!it.mirrored
   if (id === 'alternate_art') return !!it.altArt
+  if (id === 'foil_variation' || id === 'foil_unique') return !!it.foil
   // Lab enchants count; a cluster jewel's passive count/theme is part of the base, as on the official site.
   if (id === 'enchanted') return !!it.enchants?.length && it.category !== 'jewel.cluster'
   // Eldritch implicits: generation 28 = Searing Exarch, 29 = Eater of Worlds.
