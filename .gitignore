@@ -1,0 +1,19 @@
+# Third-party sources used as import inputs (not part of LE.trade)
+LocalExile-main/
+awakened-poe-trade-master/
+# Local tooling
+.claude/settings.local.json
+
+# Built LE.trade release zips (scripts/package-release.ps1)
+release/
+
+# Plans, notes and decision records stay local (only what LE.trade needs to build and run goes into git)
+/Plan.md
+/P5.md
+/PRIORITIES.md
+/ASYNC-TRADE.md
+/KNOWN-BUGS.md
+/GLOSSARY.md
+/CHANGELOG.md
+/docs/
+/.claude/

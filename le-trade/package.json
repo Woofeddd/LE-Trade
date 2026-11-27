@@ -1,0 +1,14 @@
+{
+  "name": "le-trade",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "build": "npm run build -w web",
+    "start": "npm run build -w web && npm run start -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web"
+  }
+}

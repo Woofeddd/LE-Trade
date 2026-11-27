@@ -1,0 +1,13 @@
+{
+  "_note": "Supply feedback, stage 2 of ADR 0008 (domain/agents/feedback.ts). Every cycleMinutes: demand (simulated sales) and supply (listed generated Offers) per cell (slot, and slot x mod tag) are smoothed (EMA, alpha); a cell's weight moves toward (relative demand / relative supply)^elasticity, at most maxStep per cycle, within weightClamp. The weight multiplies how often the generator lists that slot / rolls mods with that tag; weight^scarcityExponent (within scarcityClamp) multiplies Fair Value. State is saved with the Market Stock and reset on New League. oversupply: where a cell is oversupplied (scarcity < 1) sellers reprice faster (interval x scarcity^repriceSpeedExponent, floor x scarcity), and on a slot whose weight is under exitBelowWeight each generated offer is given up (vendored) with chance exitRate x (1 - weight) per cycle.",
+  "enabled": true,
+  "cycleMinutes": 30,
+  "alpha": 0.1,
+  "elasticity": 0.5,
+  "maxStep": 0.2,
+  "weightClamp": [0.5, 2],
+  "scarcityExponent": 0.5,
+  "scarcityClamp": [0.7, 1.5],
+  "minDemand": 0.5,
+  "oversupply": { "repriceSpeedExponent": 2, "exitRate": 0.8, "exitBelowWeight": 0.95 }
+}

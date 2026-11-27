@@ -1,0 +1,19 @@
+{
+  "_note": "Listing sales (domain/demand.ts). mean wait = baseMinutes / (phase.players * upgradeShare * affordShare * (gradeADemandBonus if a grade-A affix at tier <= 2)) * exp(k' * (r - 1)), r = asking price / Fair Value, k' = kBelow for r < 1 else k; at least minMinutes, never past maxMinutes (then no buyer: the listing only expires). upgradeShare = share of buyers the item is an upgrade for: log-normal around phase.buyerBarChaos (barSigma; uniques use the bar * uniqueBarFactor). affordShare = share of buyers who can pay the price: log-normal around phase.buyerWealthChaos (wealthSigma). The actual wait is exponential around the mean. Check with: npm run sell-curve -w server",
+  "baseMinutes": 5,
+  "k": 5,
+  "kBelow": 2,
+  "minMinutes": 1,
+  "maxMinutes": 10080,
+  "gradeADemandBonus": 1.5,
+  "barSigma": 0.6,
+  "wealthSigma": 1.5,
+  "uniqueBarFactor": 0.3,
+  "expiryHours": 24,
+  "minPriceChaos": 1,
+  "tickSeconds": 5,
+  "_reserve": "Travel to Hideout reserves the item for the traveller (ADR 0006): nobody else, and no simulated buyer, can buy it until it is bought, the traveller travels to another item, or reserveMinutes pass.",
+  "reserveMinutes": 10,
+  "_living": "Living market: every tick a slice of the listed generated offers is valued again (league day, poe.ninja prices interpolated between days, oversupply), so every offer is looked at once per revalueMinutes. When its Fair Value moved by more than threshold, the seller reacts: a falling market is followed (price x new/old Fair Value), a rising one only with chance raiseChance (the others stay cheap: deals for whoever looks). The next simulated buyer is drawn again.",
+  "living": { "revalueMinutes": 10, "threshold": 0.03, "raiseChance": 0.5 }
+}

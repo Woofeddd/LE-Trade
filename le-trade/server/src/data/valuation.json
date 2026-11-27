@@ -1,0 +1,819 @@
+{
+  "_note": "Valuation Matrix (ADR 0001). price = baseValue[slot] * score^scoreExponent * synergy * baseFactors * phase.priceScale; score = sum(gradeWeight[grade] * tierFactor[tier-1]). Unlisted stats count as grade B. Calibrated 2026-11-24 on the 3.29 catalog (week4): p50 ~3c, p90 ~20c, p99 ~1.3 div, p99.9 ~4 div, max ~20 div. Re-check with: npm run calib -w server. gradeTexts: per slot, the official stat texts graded A or C (all others B); resolved to stat hashes at start, so explicit, crafted and fractured lines of a stat share a grade. craftedFactor scales a bench craft's contribution to the score; influenceFactor / fracturedFactor (fractured A-grade T1-2 affix) / corruptedFactor multiply the price. synergies: requireTexts are official stat texts (every hash with that text counts). hybridFactor: a two-stat mod over a single one. eldritchTierFactor: per eldritch implicit by its tier. synthesisedAFactor/synthesisedFactor: per synthesis implicit with/without an A-grade stat. enchantFactor/veiledFactor: Labyrinth enchant, unrevealed Veiled affix. craftBase: Normal top bases (dropLevel >= 60) by item level. cluster: cluster jewel = baseChaos[size] * notableFactor^notables (* lowPassivesFactor for 8-passive Large / 4-passive Medium). Double influence counts influenceFactor twice. craftBase.rankFactors: Normal bases by rank of drop level in their category (1st, 2nd, 3rd highest). cluster.metaNotables/metaNotableFactor: notables builds look for (AfflictionNotable<Id>) and their factor instead of notableFactor. Gems: poe.ninja price of their variant. Normal bases: poe.ninja crafting base price (item level 82-86, by influence) when listed, else craftBase. unidUniqueFactor: an unidentified unique = drop-weighted mean price of the uniques on its base (x factor when more than one is possible). unidRareFactor: an unidentified rare = its poe.ninja base price (else craftBase) x factor. Forbidden Flame/Flesh: poe.ninja price of the allocated notable.",
+  "gradeWeights": {
+    "A": 10,
+    "C": 2.5,
+    "B": 1.2
+  },
+  "tierFactor": [
+    1,
+    0.75,
+    0.55,
+    0.4,
+    0.3,
+    0.22,
+    0.16,
+    0.12,
+    0.08
+  ],
+  "scoreExponent": 3.25,
+  "baseValueChaos": {
+    "boots": 0.0331,
+    "gloves": 0.0331,
+    "helmet": 0.0331,
+    "body": 0.0331,
+    "amulet": 0.0442,
+    "ring": 0.0331,
+    "belt": 0.0331,
+    "weapon": 0.0331,
+    "shield": 0.0331,
+    "quiver": 0.0331,
+    "jewel": 0.0442,
+    "flask": 0.0111
+  },
+  "metaBaseFactor": 1.5,
+  "ilvlFactors": [
+    {
+      "minIlvl": 86,
+      "factor": 1.3
+    },
+    {
+      "minIlvl": 84,
+      "factor": 1.15
+    }
+  ],
+  "openAffixBonus": 1.15,
+  "minPriceChaos": 1,
+  "grades": {
+    "boots": {
+      "explicit.stat_2250533757": "A",
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_3372524247": "C",
+      "explicit.stat_4220027924": "C",
+      "explicit.stat_1671376347": "C",
+      "explicit.stat_2923486259": "C",
+      "explicit.stat_3489782002": "C"
+    },
+    "gloves": {
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_3372524247": "C",
+      "explicit.stat_4220027924": "C",
+      "explicit.stat_1671376347": "C",
+      "explicit.stat_2923486259": "C",
+      "explicit.stat_3489782002": "C",
+      "explicit.stat_3261801346": "C"
+    },
+    "helmet": {
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_3489782002": "C",
+      "explicit.stat_3372524247": "C",
+      "explicit.stat_4220027924": "C",
+      "explicit.stat_1671376347": "C",
+      "explicit.stat_2923486259": "C",
+      "explicit.stat_587431675": "C"
+    },
+    "body": {
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_3489782002": "A",
+      "explicit.stat_3372524247": "C",
+      "explicit.stat_4220027924": "C",
+      "explicit.stat_1671376347": "C",
+      "explicit.stat_2923486259": "C"
+    },
+    "amulet": {
+      "explicit.stat_4283407333": "A",
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_587431675": "A",
+      "explicit.stat_2901986750": "C",
+      "explicit.stat_3489782002": "C",
+      "explicit.stat_4080418644": "C",
+      "explicit.stat_3261801346": "C",
+      "explicit.stat_328541901": "C"
+    },
+    "ring": {
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_2901986750": "C",
+      "explicit.stat_3372524247": "C",
+      "explicit.stat_4220027924": "C",
+      "explicit.stat_1671376347": "C",
+      "explicit.stat_2923486259": "C"
+    },
+    "belt": {
+      "explicit.stat_3299347043": "A",
+      "explicit.stat_3372524247": "C",
+      "explicit.stat_4220027924": "C",
+      "explicit.stat_1671376347": "C",
+      "explicit.stat_4080418644": "C",
+      "explicit.stat_2923486259": "C"
+    },
+    "weapon": {
+      "explicit.stat_1940865751": "A",
+      "explicit.stat_210067635": "A",
+      "explicit.stat_691932474": "C",
+      "explicit.stat_4080418644": "C",
+      "explicit.stat_3261801346": "C"
+    },
+    "shield": {},
+    "quiver": {},
+    "jewel": {},
+    "flask": {}
+  },
+  "synergies": [
+    {
+      "name": "Life + Movement Speed boots",
+      "slot": "boots",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "#% increased Movement Speed"
+      ],
+      "factor": 3
+    },
+    {
+      "name": "Movement Speed + Suppress boots",
+      "slot": "boots",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "#% increased Movement Speed",
+        "+#% chance to Suppress Spell Damage"
+      ],
+      "factor": 2
+    },
+    {
+      "name": "Life + Suppress gloves",
+      "slot": "gloves",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "+#% chance to Suppress Spell Damage"
+      ],
+      "factor": 1.8
+    },
+    {
+      "name": "Life + Attack Speed gloves",
+      "slot": "gloves",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "#% increased Attack Speed"
+      ],
+      "factor": 1.6
+    },
+    {
+      "name": "Life + Suppress body",
+      "slot": "body",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "+#% chance to Suppress Spell Damage"
+      ],
+      "factor": 1.8
+    },
+    {
+      "name": "Life + Suppress helmet",
+      "slot": "helmet",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "+#% chance to Suppress Spell Damage"
+      ],
+      "factor": 1.6
+    },
+    {
+      "name": "Phys + Attack Speed weapon",
+      "slot": "weapon",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "Adds # to # Physical Damage",
+        "#% increased Attack Speed"
+      ],
+      "factor": 4
+    },
+    {
+      "name": "Crit chance + Crit multi weapon",
+      "slot": "weapon",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "#% increased Critical Strike Chance",
+        "+#% to Global Critical Strike Multiplier"
+      ],
+      "factor": 2
+    },
+    {
+      "name": "Gem level + Life amulet",
+      "slot": "amulet",
+      "requireMaxTier": 3,
+      "requireTexts": [
+        "+# to Level of all Skill Gems",
+        "+# to maximum Life"
+      ],
+      "factor": 3
+    },
+    {
+      "name": "Crit multi + Life amulet",
+      "slot": "amulet",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+#% to Global Critical Strike Multiplier",
+        "+# to maximum Life"
+      ],
+      "factor": 1.8
+    },
+    {
+      "name": "Life + Phys to attacks ring",
+      "slot": "ring",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "Adds # to # Physical Damage to Attacks"
+      ],
+      "factor": 1.6
+    },
+    {
+      "name": "Life + Armour/ES belt",
+      "slot": "belt",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "+# to maximum Life",
+        "+# to Armour"
+      ],
+      "factor": 1.4
+    },
+    {
+      "name": "Life + Crit multi jewel",
+      "slot": "jewel",
+      "requireMaxTier": 2,
+      "requireTexts": [
+        "#% increased maximum Life",
+        "+#% to Global Critical Strike Multiplier"
+      ],
+      "factor": 2
+    }
+  ],
+  "metaBases": [
+    "Two-Toned Boots",
+    "Spiked Gloves",
+    "Bone Helmet",
+    "Vaal Regalia",
+    "Astral Plate",
+    "Marble Amulet",
+    "Vermillion Ring",
+    "Stygian Vise",
+    "Ambusher",
+    "Fingerless Silk Gloves",
+    "Opal Ring",
+    "Steel Ring",
+    "Crystal Belt",
+    "Hubris Circlet",
+    "Jewelled Foil",
+    "Spine Bow",
+    "Imbued Wand",
+    "Titanium Spirit Shield",
+    "Sorcerer Boots",
+    "Slink Boots"
+  ],
+  "gradeTexts": {
+    "boots": {
+      "A": [
+        "+# to maximum Life",
+        "#% increased Movement Speed",
+        "+#% chance to Suppress Spell Damage"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to all Elemental Resistances",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Energy Shield",
+        "+# to maximum Energy Shield",
+        "#% increased Armour",
+        "#% increased Evasion Rating",
+        "#% increased Armour and Evasion",
+        "#% increased Armour and Energy Shield",
+        "#% increased Evasion and Energy Shield"
+      ]
+    },
+    "gloves": {
+      "A": [
+        "+# to maximum Life",
+        "+#% chance to Suppress Spell Damage",
+        "#% increased Attack Speed"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Energy Shield",
+        "+# to maximum Energy Shield",
+        "#% increased Armour",
+        "#% increased Evasion Rating",
+        "#% increased Armour and Evasion",
+        "#% increased Armour and Energy Shield",
+        "#% increased Evasion and Energy Shield",
+        "Adds # to # Physical Damage to Attacks"
+      ]
+    },
+    "helmet": {
+      "A": [
+        "+# to maximum Life",
+        "+# to Level of Socketed Minion Gems",
+        "+# to Accuracy Rating"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Energy Shield",
+        "+# to maximum Energy Shield",
+        "#% increased Armour",
+        "#% increased Evasion Rating",
+        "#% increased Armour and Evasion",
+        "#% increased Armour and Energy Shield",
+        "#% increased Evasion and Energy Shield",
+        "#% increased maximum Mana"
+      ]
+    },
+    "body": {
+      "A": [
+        "+# to maximum Life",
+        "#% increased maximum Life",
+        "+#% chance to Suppress Spell Damage",
+        "+# to Level of Socketed Gems"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Energy Shield",
+        "+# to maximum Energy Shield",
+        "#% increased Armour",
+        "#% increased Evasion Rating",
+        "#% increased Armour and Evasion",
+        "#% increased Armour and Energy Shield",
+        "#% increased Evasion and Energy Shield"
+      ]
+    },
+    "shield": {
+      "A": [
+        "+# to maximum Life",
+        "#% increased Spell Damage",
+        "+#% to Global Critical Strike Multiplier",
+        "+#% chance to Suppress Spell Damage"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to all Elemental Resistances",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Energy Shield",
+        "+# to maximum Energy Shield",
+        "#% increased Armour",
+        "#% increased Evasion Rating",
+        "#% increased Armour and Evasion",
+        "#% increased Armour and Energy Shield",
+        "#% increased Evasion and Energy Shield",
+        "+#% Chance to Block"
+      ]
+    },
+    "quiver": {
+      "A": [
+        "+# to maximum Life",
+        "+#% to Global Critical Strike Multiplier",
+        "#% increased Attack Speed",
+        "Adds # to # Physical Damage to Attacks"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "#% increased Global Critical Strike Chance",
+        "#% increased Elemental Damage with Attack Skills"
+      ]
+    },
+    "amulet": {
+      "A": [
+        "+# to maximum Life",
+        "+# to Level of all Skill Gems",
+        "+#% to Global Critical Strike Multiplier",
+        "#% increased maximum Energy Shield",
+        "+#% to Damage over Time Multiplier",
+        "+# to Level of all Spell Skill Gems"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to all Elemental Resistances",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Global Critical Strike Chance",
+        "#% increased Spell Damage",
+        "#% increased Cast Speed",
+        "+# to maximum Energy Shield",
+        "#% increased Elemental Damage with Attack Skills"
+      ]
+    },
+    "ring": {
+      "A": [
+        "+# to maximum Life",
+        "#% increased Elemental Damage with Attack Skills"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to all Elemental Resistances",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Cast Speed",
+        "+# to maximum Energy Shield",
+        "#% increased Rarity of Items found",
+        "Adds # to # Physical Damage to Attacks",
+        "#% increased Attack Speed"
+      ]
+    },
+    "belt": {
+      "A": [
+        "+# to maximum Life",
+        "#% increased maximum Life",
+        "#% increased Elemental Damage with Attack Skills"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to Chaos Resistance",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "+# to maximum Energy Shield",
+        "#% increased Flask Effect Duration",
+        "#% increased effect of Flasks on you",
+        "+# to Armour"
+      ]
+    },
+    "weapon": {
+      "A": [
+        "#% increased Physical Damage",
+        "Adds # to # Physical Damage",
+        "#% increased Attack Speed",
+        "+#% to Global Critical Strike Multiplier",
+        "+# to Level of all Spell Skill Gems",
+        "#% increased Spell Damage",
+        "+#% to Damage over Time Multiplier",
+        "+# to Level of Socketed Gems"
+      ],
+      "C": [
+        "#% increased Critical Strike Chance",
+        "Adds # to # Fire Damage",
+        "Adds # to # Cold Damage",
+        "Adds # to # Lightning Damage",
+        "Adds # to # Chaos Damage",
+        "#% increased Cast Speed",
+        "#% increased Elemental Damage with Attack Skills",
+        "#% increased Fire Damage",
+        "#% increased Cold Damage",
+        "#% increased Lightning Damage",
+        "+# to Accuracy Rating"
+      ]
+    },
+    "jewel": {
+      "A": [
+        "#% increased maximum Life",
+        "#% increased maximum Energy Shield",
+        "+#% to Critical Strike Multiplier with One Handed Melee Weapons",
+        "+#% to Global Critical Strike Multiplier",
+        "#% increased Attack Speed",
+        "#% increased Cast Speed"
+      ],
+      "C": [
+        "+#% to Fire Resistance",
+        "+#% to Cold Resistance",
+        "+#% to Lightning Resistance",
+        "+#% to Chaos Resistance",
+        "+#% to all Elemental Resistances",
+        "+# to Strength",
+        "+# to Dexterity",
+        "+# to Intelligence",
+        "+# to all Attributes",
+        "#% increased Damage",
+        "#% increased Spell Damage",
+        "#% increased Global Critical Strike Chance"
+      ]
+    },
+    "flask": {
+      "A": [
+        "#% increased Effect",
+        "#% increased Movement Speed during Effect",
+        "#% chance to Avoid being Stunned during Effect"
+      ],
+      "C": [
+        "#% increased Charge Recovery",
+        "#% reduced Charges per use",
+        "#% increased Duration"
+      ]
+    }
+  },
+  "craftedFactor": 0.35,
+  "influenceFactor": 1.4,
+  "fracturedFactor": 1.3,
+  "corruptedFactor": 0.8,
+  "hybridFactor": 1.05,
+  "eldritchTierFactor": [
+    1.8,
+    1.4,
+    1.15,
+    1.05,
+    1,
+    1
+  ],
+  "synthesisedAFactor": 1.5,
+  "synthesisedFactor": 1.05,
+  "enchantFactor": 1.15,
+  "veiledFactor": 1.4,
+  "craftBase": {
+    "chaos": 4,
+    "ilvlFactors": [
+      {
+        "minIlvl": 86,
+        "factor": 3
+      },
+      {
+        "minIlvl": 85,
+        "factor": 1.6
+      },
+      {
+        "minIlvl": 84,
+        "factor": 1
+      },
+      {
+        "minIlvl": 82,
+        "factor": 0.4
+      }
+    ],
+    "rankFactors": [
+      1.5,
+      1.25,
+      1.1
+    ]
+  },
+  "cluster": {
+    "baseChaos": {
+      "Large": 1,
+      "Medium": 1,
+      "Small": 1
+    },
+    "notableFactor": 4,
+    "lowPassivesFactor": 2,
+    "metaNotableFactor": 12,
+    "metaNotables": [
+      "FeedtheFury",
+      "FueltheFight",
+      "BornofChaos",
+      "CorrosiveElements",
+      "DoryanisLesson",
+      "EyeoftheStorm",
+      "DisorientingDisplay",
+      "OverwhelmingMalice",
+      "UnwaveringFocus",
+      "WickedPall",
+      "Haemorrhage",
+      "RoteReinforcement",
+      "MageHunter",
+      "Renewal",
+      "RapidInfusion",
+      "WishforDeath",
+      "UnholyGrace",
+      "PurposefulHarbinger",
+      "Snowstorm",
+      "StormDrinker",
+      "Sadist",
+      "ProdigiousDefense",
+      "SmitetheWeak",
+      "MartialProwess",
+      "IronBreaker",
+      "ExpansiveMight",
+      "HoundsMark",
+      "PreciseRetaliation"
+    ]
+  },
+  "uniqueSmoothingDays": 2,
+  "unpricedUniqueCapChaos": 300,
+  "uniqueRangesDiv": {
+    "_note": "Typical PoE league value in divines for chase uniques: [min, max] per League Phase (or all). The poe.ninja price is clamped into this range; null = no limit. One league (Allflame) alone skews some of them. Svalinn, Original Sin, Voices: real Allflame price on purpose.",
+    "Headhunter": {
+      "day1": [
+        80,
+        200
+      ],
+      "week1": [
+        100,
+        200
+      ],
+      "week4": [
+        60,
+        130
+      ],
+      "late": [
+        50,
+        110
+      ]
+    },
+    "Mageblood": {
+      "day1": [
+        120,
+        null
+      ],
+      "week1": [
+        150,
+        null
+      ],
+      "week4": [
+        130,
+        null
+      ],
+      "late": [
+        120,
+        null
+      ]
+    },
+    "Nimis": {
+      "all": [
+        30,
+        120
+      ]
+    },
+    "Ashes of the Stars": {
+      "day1": [
+        4,
+        15
+      ],
+      "week1": [
+        3,
+        10
+      ],
+      "week4": [
+        2,
+        6
+      ],
+      "late": [
+        1.5,
+        5
+      ]
+    },
+    "Kalandra's Touch": {
+      "all": [
+        5,
+        30
+      ]
+    },
+    "The Squire": {
+      "all": [
+        8,
+        30
+      ]
+    },
+    "Progenesis": {
+      "all": [
+        10,
+        60
+      ]
+    },
+    "Dying Sun": {
+      "all": [
+        5,
+        30
+      ]
+    },
+    "Aegis Aurora": {
+      "all": [
+        3,
+        15
+      ]
+    },
+    "Impossible Escape": {
+      "all": [
+        2,
+        15
+      ]
+    },
+    "Thread of Hope": {
+      "all": [
+        2,
+        10
+      ]
+    },
+    "Unnatural Instinct": {
+      "all": [
+        3,
+        15
+      ]
+    },
+    "Bottled Faith": {
+      "all": [
+        3,
+        20
+      ]
+    },
+    "Shavronne's Wrappings": {
+      "all": [
+        5,
+        30
+      ]
+    },
+    "Inspired Learning": {
+      "all": [
+        5,
+        25
+      ]
+    },
+    "Melding of the Flesh": {
+      "all": [
+        3,
+        20
+      ]
+    },
+    "Badge of the Brotherhood": {
+      "all": [
+        2,
+        10
+      ]
+    },
+    "Defiance of Destiny": {
+      "all": [
+        2,
+        12
+      ]
+    },
+    "Crystallised Omniscience": {
+      "all": [
+        5,
+        30
+      ]
+    },
+    "Replica Dragonfang's Flight": {
+      "all": [
+        5,
+        25
+      ]
+    },
+    "Stasis Prison": {
+      "all": [
+        5,
+        30
+      ]
+    },
+    "The Golden Charlatan": {
+      "all": [
+        20,
+        80
+      ]
+    },
+    "Replica Alberon's Warpath": {
+      "all": [
+        5,
+        30
+      ]
+    },
+    "Reclaimed Malevolence": {
+      "all": [
+        5,
+        30
+      ]
+    }
+  },
+  "unidUniqueFactor": 0.9,
+  "unidRareFactor": 1.0
+}

@@ -1,0 +1,105 @@
+# LE.trade Bridge (`le-trade-bridge`)
+
+A local trade market for LocalExile: search, buy and sell equipment on a simulated league market at
+`http://localhost:3100/`, with simulated buyers and sellers whose prices follow a real league's economy. The mod starts
+the LE.trade server with the game (LocalExile's own Node, nothing to install). In game, `/letrade` opens it in the
+browser. Bought items go straight into the game; items priced in Faustus's Merchant Tab are listed on the market.
+
+Works with LocalExile **v0.6.1-beta**. Two in-game extras need LocalExile with the patch in
+`le-trade/localexile-patches/` (not yet in the official release): the in-game Trade Market panel searching LE.trade,
+and the "Leave Hideout" button in someone else's hideout. Everything else works on the official release.
+
+The market, listings and database stay in `data\mods\le-trade-bridge` and `data\le-trade`; an update keeps them.
+
+## Settings (Waypoint → Mods → LE.trade Bridge)
+
+| Setting (Waypoint) | Default | |
+|---|---|---|
+| `autostart` | true | start LE.trade with the game; off stops a running one at the next load |
+| `port` | 3100 | `http://localhost:<port>/` |
+| `openBrowser` | true | `/letrade` opens the default browser (only for a player on this computer) |
+| `lan` | false | listen on every address instead of 127.0.0.1 (advanced) |
+| `marketConsole` | true | the server opens the Market console window (live sales of the market simulation); takes effect at the next server start (advanced) |
+| `maxOffers` | 25000 | caps the generated offers of every League Phase (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
+| `tickSeconds` | 5 | market tick in seconds (`LE_TICK_SECONDS`, overrides `selling.json`) (advanced) |
+| `revalueMinutes` | 10 | living market round in minutes, 0 = off (`LE_REVALUE_MINUTES`, overrides `selling.json` `living`) (advanced) |
+| `asyncWindow` | true | Faustus's "Purchase Items" opens the game's Merchant window; off: the plain vendor window (advanced) |
+
+A change to port, LAN or the performance settings restarts the LE.trade server.
+
+## Build and install
+
+```powershell
+dotnet build le-trade\mod\le-trade-bridge -p:BundleServer=true -p:LocalExileRoot=<LocalExile folder>
+```
+
+Builds the web UI and the server bundle, then the mod into `<LocalExile>\Mods\Binaries\le-trade-bridge\`, compiled
+against that installation's own `app\GameServer.*.dll` and `Modules\Core\Game\bin\game.dll`. A running Gateway loads or
+reloads it; Waypoint shows it under Mods. Without `BundleServer` the build copies an existing `le-trade\server\dist` (or
+warns that there is none). Release zips: `le-trade\scripts\package-release.ps1`.
+
+## The LE.trade server
+
+Setting **Market console window** (advanced, default on): the server opens a console window that shows the market simulation's sales live (`--le-cli watch`); it closes with the server.
+
+The Gateway that runs the game (the one `loaded.json` names) starts `server\le-trade-server.mjs` with LocalExile's own
+`Tools\node\node.exe`: no shell, no npm at the player's. Its database, icon mirror and `server.log` are in
+`data\mods\le-trade-bridge\`; it reads liveeconomy's rates from `data\currency-exchange-rates.json`. A job object ends it with
+the Gateway, a crash included. A mod reload keeps the running server when bundle, port, LAN and the performance settings are unchanged
+(`data\le-trade\server.json`). In game: `/letrade` opens it in the browser (not `/trade`: the client keeps that command for itself); each character is told the address once.
+
+## Protocol 1 (`data/le-trade/`)
+
+- `loaded.json`: `{"protocol": 1, "version", "pid", "started", "actions": [...]}` while a Gateway serves the mod (the first one
+  to load it in this folder; a Gateway started only for `commands`/`values` leaves it alone).
+- `requests/<id>.json`: one JSON object `{"action": "...", ...}`, written as `<id>.tmp` and renamed.
+- `replies/<id>.json`: `{"protocol": 1, "id", "ok", "message", "data"?}`, written before the request is removed.
+- `events/<time>-<guid>.json`: `{"protocol": 1, "type", "at", ...}` – what happened in game, read and removed by LE.trade.
+
+| Action | Answer `data` | Since |
+|---|---|---|
+| `ping` | `version`, `gatewayPid`, `inGame` (LocalExile's `Program.InGame`: connections that entered an area) | 0.1.0 |
+| `sold` `{account, league, itemId, note, price: {amount, currency}, buyer?}` | `item`, `timestamp`; refused with `data.code = "gone"` when the item left the tab or its note changed | 0.1.0 |
+
+`sold` works whether or not the seller is online: it takes the item from the account's Merchant
+Tab, credits the Earnings in the note's currency and records the sale. The seller's client is told on its next tick
+(`data/le-trade/notices/<account>@<league>.json`): the item leaves the tab, "<item> has sold for <price>." in chat, the Sales
+History line and the new Earnings.
+
+- `merchant/<account>@<league>.json` (since 0.1.0): the account's Merchant Tab in that league,
+  rewritten when it changes, kept when the character logs out. `{"protocol": 1, "account", "league", "character", "updated",
+  "items": [{"itemId", "tab", "x", "y", "note", "price": {"amount", "currency"} | null, "item": {...}}]}`; `item` names its
+  base and mods by game data id (`base`, `mods[].id/section/values`) with `name`, `rarity`, `ilvl`, `quality`, states,
+  `influences` and socket groups. `price` is the Price Note read as `~price|~b/o <whole number> <currency>` (null: none
+  LE.trade reads; the character is told once). LE.trade lists the priced items (`server/src/domain/game-item.ts`).
+
+## Buying in game (`MarketPurchases.cs`)
+
+- `travel` action `{who, kind: market|player, owner, offerId? | account, league, itemId}`: the character travels to the
+  seller's hideout (`kind: player`) or the shared Market Hideout (owner `LE.trade Market`). It arrives beside Faustus
+  (`ArriveAt`; his cell is remembered per hideout and owner in `data/le-trade/faustus-cells.json`, estimated from
+  LocalExile's hideout scene on a first visit). About a second after the client reports the area generated (`C→S 0x007d`,
+  observed by a hook that lets the Gateway handle it as always), the mod sends `S→C 0x008e` for the wanted item, then the
+  merchant window (`0x00c0` tabs, `0x008c` async mode). `0x008e` must come first: the client keeps the target for the
+  next window.
+- Faustus's "Purchase Items" (category `BuyAsyncTrade`) opens the same window. A bought item leaves it; the seller's side
+  follows (`/api/le/game/complete` for a simulated merchant, `MerchantSales.Credit` for a player).
+
+## The Trade Market panel (`MarketPanel.cs`)
+
+The client's "The Market" sends GGG's trade API through the game connection. Requests: u16 id, u8 0, u32 request number,
+then the payload. Answers: id + 1, u8 0, the request number, cint length + [u32 length][LZ4 block] of [u32 length][JSON],
+u16 status 0.
+
+| Request | Payload | Answered from LE.trade | Answer |
+|---|---|---|---|
+| `0x01da` / `0x01dc` / `0x01e0` | none | `/api/trade/data/items` / `stats` / `filters` | `0x01db` / `0x01dd` / `0x01e1` |
+| `0x01e2` search | packed search JSON | `POST /api/trade/search/LE` | `0x01e3` |
+| `0x01e4` fetch | packed `ids?query=…&realm=pc` + u16 str | `/api/trade/fetch/…` (whisper dropped), `/api/le/game/offers` | `0x01e5`: + u16 0, str "", u8 n, n × (str listing id, u16 len + item payload) |
+| `0x01e8` | str `hideout_token` + u8 | `/api/le/game/travel/:token` → `travel` | `0x01e9` |
+| `0x01e6` / `0x01ea` / `0x01ec` | str (+ u8) / u64 | ignore list: empty for now | id + 1 |
+
+- Every request and answer is logged (`market: …` in the Gateway log). `data/le-trade/market-map.json`
+  (`{"0x01da": "/api/trade/data/items", …}`) overrides the data mapping without a rebuild.
+- The variable-length requests (`0x01e2/e4/e6/e8/ea`) need LocalExile to frame them (`InstanceProtocol.MeasureTradeMarket`,
+  our dev build); a mod cannot add framing.

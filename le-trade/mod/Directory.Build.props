@@ -1,0 +1,29 @@
+<Project>
+  <!-- LE.trade's mods: mod/<id>/<id>.csproj builds into a LocalExile folder's Mods/Binaries/<id>/, where a running Gateway
+       (re)loads it (LocalExile Agents/docs/dev/modding.md). Compiled against that installation's own server assemblies, so
+       the mod matches the release it runs in. LocalExileRoot: the LocalExile folder (default the 3.29.0 release);
+       pass -p:LocalExileRoot=<path> for another. -->
+  <PropertyGroup>
+    <LocalExileRoot Condition="'$(LocalExileRoot)' == ''">C:\Games\LocalExile 3.29.0\LocalExile</LocalExileRoot>
+    <LocalExileDir>$([MSBuild]::EnsureTrailingSlash('$(LocalExileRoot)'))</LocalExileDir>
+    <ModId>$(MSBuildProjectName.ToLowerInvariant())</ModId>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>$(ModId)</AssemblyName>
+    <OutputPath>$(LocalExileDir)Mods\Binaries\$(ModId)\</OutputPath>
+    <OutputPath Condition="'$(ModOutput)' != ''">$(ModOutput)</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="GameServer.Modding" HintPath="$(LocalExileDir)app\GameServer.Modding.dll" Private="false" />
+    <Reference Include="GameServer.Gateway" HintPath="$(LocalExileDir)app\GameServer.Gateway.dll" Private="false" />
+    <Reference Include="GameServer.Core" HintPath="$(LocalExileDir)app\GameServer.Core.dll" Private="false" />
+    <Reference Include="Game" HintPath="$(LocalExileDir)Modules\Core\Game\bin\game.dll" Private="false" />
+    <None Include="mod.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="README.md" />
+  </ItemGroup>
+</Project>

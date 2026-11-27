@@ -1,0 +1,31 @@
+{
+  "_note": "Generation Engine (rares). Affix counts, side caps and mod weights follow the game and are not configurable here (generator.ts). influenceChance: share of rares with one influence; influences: relative weights. corruptedChance: share of corrupted rares; corruptImplicitChance: share of those that got a corruption implicit. fracturedChance: share with one fractured affix. craftedChance: share of rares with an open affix that carry a bench craft. All shares are scaled by the League Phase's craftScale (more crafted, influenced items later in the league). doubleInfluenceChance: share of influenced rares with a second influence. eldritchChance: share of rare body armours/helmets/gloves/boots (not influenced) with Searing Exarch + Eater of Worlds implicits. magicChance/normalChance: share of non-jewel, non-flask equipment listed as Magic/Normal (mostly ilvl 82-86 crafting bases). enchantChance: share of rare helmets/boots/gloves with a Labyrinth enchant. synthesisedChance: share of rares (not influenced/eldritch) with 1-3 synthesis implicits. veiledChance: share of rares with one unrevealed Veiled affix. foulbornChance: share of generated uniques (that have mutated mods) listed as Foulborn. veiledGenericWeight: weight of the generic Veiled/of the Veil against 1 per Syndicate member's veiled mod. unveiledShare: share of bench crafts that are unveiled (Syndicate) mods. clusterThemes: optional weight per cluster theme tag (default 1; client.db has no theme weights). runeEnchantChance: share of rare weapons with a Kingsmarch rune enchant. unidRareChance: share of rares (item level 82+, not fractured/synthesised/veiled/corrupted, no jewels) listed unidentified. unidUniqueChance: share of generated uniques (not Foulborn/corrupted) listed unidentified. gemShare: share of generated offers that are skill/support gems (poe.ninja variants).",
+  "influenceChance": 0.08,
+  "influences": {
+    "shaper": 1,
+    "elder": 1,
+    "crusader": 1,
+    "redeemer": 1,
+    "hunter": 1,
+    "warlord": 1
+  },
+  "corruptedChance": 0.05,
+  "corruptImplicitChance": 0.5,
+  "fracturedChance": 0.03,
+  "craftedChance": 0.35,
+  "doubleInfluenceChance": 0.15,
+  "eldritchChance": 0.12,
+  "magicChance": 0.04,
+  "normalChance": 0.04,
+  "enchantChance": 0.25,
+  "synthesisedChance": 0.02,
+  "veiledChance": 0.03,
+  "foulbornChance": 0.12,
+  "veiledGenericWeight": 10,
+  "unveiledShare": 0.2,
+  "clusterThemes": {},
+  "runeEnchantChance": 0.15,
+  "unidRareChance": 0.04,
+  "unidUniqueChance": 0.12,
+  "gemShare": 0.12
+}

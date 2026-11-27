@@ -1,0 +1,129 @@
+/* LE.trade theme: dark, gold-on-black trade-site look, drawn entirely with CSS (no image assets). */
+@import '@fontsource/alegreya-sans-sc/400.css';
+@import '@fontsource/alegreya-sans-sc/500.css';
+@import '@fontsource/cinzel/600.css';
+@import '@fontsource/cinzel/800.css';
+
+:root {
+  --font-caps: 'Alegreya Sans SC', 'Palatino Linotype', Georgia, serif;
+  --font-title: 'Cinzel', Georgia, serif;
+  --font-body: Verdana, Arial, Helvetica, sans-serif;
+
+  --text: #a38d6d;
+  --text-light: #e9cf9f;
+  --text-bright: #e2e2e2;
+  --text-dim: #7f7f7f;
+  --gold: #c8a65a;
+
+  --input-bg: #1e2124;
+  --input-border: #000;
+  --cell-bg: #23201b;
+  --panel-line: #3b3428;
+
+  --blue-bg: #0f304d;
+  --blue-border: #4c4c7d;
+  --blue-hover: #174a73;
+  --brown-bg: #5a3806;
+  --brown-border: #8a5609;
+  --brown-hover: #75490a;
+
+  --row-a: rgba(20, 20, 20, 0.82);
+  --row-b: rgba(10, 10, 10, 0.82);
+
+  /* item colours */
+  --c-normal: #c8c8c8;
+  --c-magic: #8888ff;
+  --c-rare: #ffff77;
+  --c-unique: #af6025;
+  --c-gem: #1ba29b;
+  --c-currency: #aa9e82;
+  --c-mod: #8888ff;
+  --c-crafted: #b4b4ff;
+  --c-enchant: #b4b4ff;
+  --c-fractured: #a29162;
+  --c-veiled: #9a8a7a;
+  --c-mutated: #d07ae8;
+  --c-corrupted: #d20000;
+  --c-fire: #c43c1e;
+  --c-cold: #3f7fd0;
+  --c-lightning: #ffd700;
+  --c-chaos: #d02090;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  color: var(--text);
+  font: 13px/1.3 var(--font-body);
+  background-color: #000;
+  background-image:
+    radial-gradient(ellipse 70% 320px at 50% 0, rgba(40, 70, 110, 0.35), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 8% 12%, rgba(60, 40, 90, 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 92% 12%, rgba(30, 80, 120, 0.18), transparent 70%),
+    linear-gradient(180deg, #06080c 0, #030304 600px, #000 100%);
+  background-attachment: fixed;
+}
+a { color: var(--text-light); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; cursor: pointer; }
+input, select { font: inherit; }
+[hidden] { display: none !important; }
+
+/* ---------- page frame ---------- */
+.page { width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 5px; }
+.page-footer { padding: 18px 0 24px; text-align: center; color: #444; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 34px; padding: 6px 12px;
+  color: var(--text-bright); background: var(--input-bg); border: 1px solid var(--input-border);
+  font-family: var(--font-caps); font-size: 15px; line-height: 16px; letter-spacing: 0.02em;
+}
+.btn:hover:not(:disabled) { background: #2b3034; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-blue { background: var(--blue-bg); border-color: var(--blue-border); }
+.btn-blue:hover:not(:disabled) { background: var(--blue-hover); }
+.btn-brown { background: var(--brown-bg); border-color: var(--brown-border); }
+.btn-brown:hover:not(:disabled) { background: var(--brown-hover); }
+.btn-small {
+  min-height: 22px; padding: 1px 6px; gap: 4px;
+  color: var(--text-light); background: #222; border-color: #444;
+  font: 12px/18px var(--font-body); letter-spacing: 0;
+}
+.btn-small:hover:not(:disabled) { background: #333; border-color: #666; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; color: var(--text); background: none; border: 0; opacity: 0.8;
+}
+.icon-btn:hover { opacity: 1; color: var(--text-light); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* ---------- form controls ---------- */
+.field {
+  height: 30px; padding: 4px 8px; color: var(--text-bright);
+  background: var(--input-bg); border: 1px solid var(--input-border); outline: none;
+  font-family: var(--font-caps); font-size: 15px;
+}
+.field:focus { border-color: #5c5240; }
+.field::placeholder { color: #8a8a8a; }
+input.field[type=number] { appearance: textfield; -moz-appearance: textfield; }
+input.field[type=number]::-webkit-inner-spin-button, input.field[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+select.field { padding: 2px 6px; }
+
+/* ---------- toasts ---------- */
+.toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast {
+  min-width: 300px; max-width: 520px; padding: 10px 16px; text-align: center; pointer-events: auto;
+  color: #fff; font-family: var(--font-caps); font-size: 16px;
+  border: 1px solid; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+.toast-success { background: rgba(28, 74, 28, 0.96); border-color: #4dc64d; }
+.toast-error { background: rgba(140, 30, 30, 0.96); border-color: #e05555; }
+.toast-info { background: rgba(15, 48, 77, 0.96); border-color: var(--blue-border); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
+.toast-enter-active, .toast-leave-active { transition: all 0.2s; }
+
+/* ---------- modal dialog ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.65); }

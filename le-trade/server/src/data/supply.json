@@ -1,0 +1,41 @@
+{
+  "_note": "Offline league (domain/league.ts). playerCurve: [league day, players relative to launch week] from Steam Charts for Allflame (start 2026-07-24; launch week ~87k avg, Aug ~40k, Sep ~8.2k, Oct ~4.4k); drives listing demand and how much has been farmed. campaignDays: endgame drops start after the campaign. uniqueRefWeight: a unique has turned up with 1 - exp(-endgame player-days * drop weight * luck / uniqueRefWeight) (Mageblood, weight 0.0011: ~5% on day 1, ~70% after week 1). Phases' uniqueCopies = mean listed copies of a unique that has fully turned up (Poisson). roll (per league seed, rerolled by New League): priceSigma = log-normal meta price factor per unique/gem; supplySigma = luck per unique/gem; categorySigma = rare price level per item category; firstSeenSigma = shift of the day poe.ninja first listed an item; retention = range of the exponent bending the player decline (players^retention).",
+  "playerCurve": [
+    [
+      0,
+      1
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      24,
+      0.46
+    ],
+    [
+      55,
+      0.095
+    ],
+    [
+      85,
+      0.05
+    ],
+    [
+      111,
+      0.04
+    ]
+  ],
+  "campaignDays": 0.75,
+  "uniqueRefWeight": 0.005,
+  "roll": {
+    "priceSigma": 0.25,
+    "supplySigma": 0.4,
+    "categorySigma": 0.12,
+    "firstSeenSigma": 0.3,
+    "retention": [
+      0.75,
+      1.3
+    ]
+  }
+}

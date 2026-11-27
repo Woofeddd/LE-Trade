@@ -1,0 +1,10 @@
+{
+  "id": "le-trade-bridge",
+  "name": "LE.trade Bridge",
+  "description": "Connects the LE.trade market to the game: items, Faustus's shop, currency. LE.trade talks to it through files in data/le-trade.",
+  "author": "LE.trade",
+  "version": "0.2.1",
+  "compatibleClientVersions": ["0.6.1-beta", "0.6.1-beta-letrade", "0.6.1-async"],
+  "kind": "feature",
+  "depends": ["Game"]
+}

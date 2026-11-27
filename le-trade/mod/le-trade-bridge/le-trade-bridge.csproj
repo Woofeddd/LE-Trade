@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LE.trade bridge: the request folder LE.trade writes to (README.md). Everything else is in ../Directory.Build.props.
+       The LE.trade server the mod starts (ADR 0007) ships beside it as server/: le-trade-server.mjs, data/, web/dist.
+       It comes from le-trade/server/dist ("npm run build" and "npm run bundle -w server" in le-trade); -p:BundleServer=true
+       runs both before the build. -->
+  <PropertyGroup>
+    <LeTradeDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..'))</LeTradeDir>
+    <ServerBundle>$(LeTradeDir)server\dist\</ServerBundle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BundleLeTradeServer" BeforeTargets="BeforeBuild" Condition="'$(BundleServer)' == 'true'">
+    <Exec Command="npm run build" WorkingDirectory="$(LeTradeDir)" />
+    <Exec Command="npm run bundle -w server" WorkingDirectory="$(LeTradeDir)" />
+  </Target>
+
+  <Target Name="CopyLeTradeServer" AfterTargets="Build">
+    <Warning Condition="!Exists('$(ServerBundle)le-trade-server.mjs')"
+             Text="LE.trade server bundle missing ($(ServerBundle)): the mod is built without it and starts no server. Build with -p:BundleServer=true." />
+    <ItemGroup>
+      <LeTradeServerFile Include="$(ServerBundle)**\*" />
+    </ItemGroup>
+    <!-- Overwritten in place, not removed first: a running LE.trade server may hold files or the folder open. -->
+    <Copy SourceFiles="@(LeTradeServerFile)" DestinationFiles="@(LeTradeServerFile->'$(OutputPath)server\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" Condition="Exists('$(ServerBundle)le-trade-server.mjs')" />
+  </Target>
+</Project>

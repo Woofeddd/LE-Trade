@@ -1,0 +1,57 @@
+// Rate Source: chaos value per currency.
+// 1. liveeconomy mod's rates.json, if configured (LE_RATES_FILE = path, or LE_RATES_URL = e.g. http://localhost:6114/rates.json)
+// 2. otherwise poe.ninja league data at the League Phase's league day
+// 3. otherwise the fallback values in currencies.json
+import { readFile } from 'node:fs/promises'
+import { currencyTable } from './data.ts'
+import { ninja, seriesAt } from './ninja.ts'
+
+type LeagueRates = Record<string, { Chaos?: number; chaos?: number }>
+interface LiveEconomyRates { Current?: string; current?: string; Leagues?: Record<string, LeagueRates>; leagues?: Record<string, LeagueRates> }
+
+export class RateSource {
+  private rates = new Map<string, number>(currencyTable.currencies.map(c => [c.id, c.fallbackChaos]))
+  private live = false
+  source = 'fallback (currencies.json)'
+  league: string | null = null
+
+  chaosPer(currency: string): number { return this.rates.get(currency) ?? 1 }
+  all(): Record<string, number> { return Object.fromEntries(this.rates) }
+
+  /** Applies poe.ninja rates for a league day, unless live rates are in use. */
+  setDay(day: number): void {
+    if (this.live || !ninja) return
+    for (const c of currencyTable.currencies) {
+      const v = seriesAt(ninja.currency[c.id], day)
+      if (v != null && v > 0) this.rates.set(c.id, v)
+    }
+    this.rates.set('chaos', 1)
+    this.source = `poe.ninja ${ninja.league} day ${Math.round(day * 100) / 100}`
+    this.league = ninja.league
+  }
+
+  async refresh(log: (msg: string) => void): Promise<void> {
+    const file = process.env.LE_RATES_FILE, url = process.env.LE_RATES_URL
+    if (!file && !url) return
+    try {
+      const text = file ? await readFile(file, 'utf8') : await (await fetch(url!)).text()
+      const json = JSON.parse(text) as LiveEconomyRates
+      const leagues = json.Leagues ?? json.leagues ?? {}
+      const league = process.env.LE_RATES_LEAGUE ?? json.Current ?? json.current ?? Object.keys(leagues)[0]
+      const table = leagues[league]
+      if (!table) throw new Error(`league "${league}" not in rates file`)
+      for (const c of currencyTable.currencies) {
+        const entry = table[c.metadata]
+        const chaos = entry?.Chaos ?? entry?.chaos
+        if (typeof chaos === 'number' && chaos > 0) this.rates.set(c.id, chaos)
+      }
+      this.rates.set('chaos', 1)
+      this.live = true
+      this.league = league
+      this.source = file ?? url!
+      log(`rates loaded from ${this.source} (league ${league}): ${JSON.stringify(this.all())}`)
+    } catch (e) {
+      log(`rates refresh failed, keeping previous rates: ${(e as Error).message}`)
+    }
+  }
+}

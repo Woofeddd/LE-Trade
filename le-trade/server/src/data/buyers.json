@@ -1,0 +1,23 @@
+{
+  "_note": "Buyer Types (ADR 0008, domain/agents/buyers.ts). Per type: share = arrival share over the League Day ([day, share] points, linear between); fromDay = first day it appears; activity = how often one of its buyers looks (Flippers scan constantly); require (all) / requireAny / exclude = item tags (domain/agents/tags.ts: mod tags from the Item Catalog plus rarity:*, slot:*, ilvl:82+, influenced, fractured, corrupted, foulborn, rare_unique, crafting_base, strong); tagWeights = how much more (>1) or less (<1) of this type's buyers look at an item with that tag (item tags multiply, mod tags average per mod); wtp = Willingness to Pay as Fair Value x log-normal(mu, sigma); upgradeBar = factor on the phase's buyer bar (null: not an upgrade buyer); wealth = factor on the phase's buyer wealth; strategy = extra affinity rule (meta: this league's meta roll from poe.ninja / league.ts; collector: rarer uniques count more; resale: only items the other types would buy back at Fair Value, x their rate x resaleMinutes, at most 1). Check with: npm run simulate -w server",
+  "baseRatePerMinute": 0.4,
+  "resaleMinutes": 240,
+  "types": [
+    { "id": "leveler", "label": "Leveler", "share": [[1, 0.5], [14, 0.25], [60, 0.1]], "exclude": ["rarity:gem"],
+      "tagWeights": { "life": 2, "resistance": 2, "speed": 1.5, "ilvl:82+": 0.5, "rarity:unique": 0.6 },
+      "wtp": { "mu": 0.8, "sigma": 0.3 }, "upgradeBar": 0.5, "wealth": 0.3 },
+    { "id": "meta", "label": "Meta-Follower", "share": [[1, 0.25], [14, 0.3], [60, 0.25]], "requireAny": ["rarity:unique", "rarity:gem"],
+      "strategy": "meta", "wtp": { "mu": 1.0, "sigma": 0.2 }, "upgradeBar": 0.3, "wealth": 1 },
+    { "id": "minmaxer", "label": "Min-Maxer", "share": [[1, 0.05], [14, 0.15], [60, 0.3]], "require": ["strong"], "exclude": ["rarity:gem"],
+      "tagWeights": { "influenced": 1.3, "fractured": 1.2 },
+      "wtp": { "mu": 1.3, "sigma": 0.3 }, "upgradeBar": 2, "wealth": 3 },
+    { "id": "crafter", "label": "Crafter", "share": [[1, 0.05], [14, 0.15], [60, 0.2]], "require": ["ilvl:82+"], "requireAny": ["crafting_base", "influenced", "fractured"],
+      "exclude": ["rarity:unique", "rarity:gem", "corrupted"], "tagWeights": { "crafting_base": 2 },
+      "wtp": { "mu": 1.1, "sigma": 0.2 }, "upgradeBar": null, "wealth": 1.5 },
+    { "id": "flipper", "label": "Flipper", "share": [[1, 0.15]], "activity": 4, "strategy": "resale",
+      "wtp": { "mu": 0.7, "sigma": 0.1 }, "upgradeBar": null, "wealth": 1 },
+    { "id": "collector", "label": "Collector", "fromDay": 8, "share": [[8, 0.05], [30, 0.08]], "requireAny": ["rare_unique", "foulborn"],
+      "strategy": "collector", "tagWeights": { "foulborn": 1.5 },
+      "wtp": { "mu": 1.3, "sigma": 0.4 }, "upgradeBar": null, "wealth": 2 }
+  ]
+}

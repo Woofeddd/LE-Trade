@@ -1,0 +1,115 @@
+{
+  "_note": "League Phases. leagueDay = day of the real league in the poe.ninja data (unique prices, currency rates). priceScale multiplies rare Fair Value. qualityBias: players list their better items, so the market keeps the best of 1+qualityBias real rolls (fraction = chance of one more); mod weights stay the game's. stockSize = Market Stock target. uniqueShare = share of generated offers that are uniques. restockPerMinute = new offers per minute. offerLifetimeHours = when generated offers expire. players online come from supply.json's playerCurve at leagueDay (bent by the league roll); uniqueCopies = mean listed copies of a unique that has fully turned up this phase (supply.json); buyerBarChaos = median Fair Value a buyer needs for an upgrade; buyerWealthChaos = median chaos a buyer spends on one item (see selling.json). craftScale multiplies the influenced / fractured / crafted / corrupted shares of generation.json. categoryPriceScale / categorySupply: per category prefix (longest match wins, default 1) — price level of rares and uniques, and how often rares of that category are generated.",
+  "default": "week1",
+  "phases": [
+    {
+      "id": "day1",
+      "label": "Day 1",
+      "leagueDay": 1,
+      "priceScale": 2.5,
+      "qualityBias": 0.0,
+      "minIlvl": 60,
+      "maxIlvl": 80,
+      "stockSize": 2500,
+      "uniqueShare": 0.45,
+      "restockPerMinute": 20,
+      "offerLifetimeHours": 6,
+      "uniqueCopies": 1,
+      "buyerBarChaos": 1,
+      "buyerWealthChaos": 15,
+      "craftScale": 0.3,
+      "categoryPriceScale": {
+        "weapon": 1.6,
+        "armour.boots": 1.5,
+        "accessory": 1.3,
+        "jewel": 0.8,
+        "flask": 1.4
+      },
+      "categorySupply": {
+        "weapon": 0.6,
+        "armour.boots": 0.7,
+        "jewel": 0.5,
+        "accessory": 0.8
+      }
+    },
+    {
+      "id": "week1",
+      "label": "Week 1",
+      "leagueDay": 6,
+      "priceScale": 1.5,
+      "qualityBias": 0.5,
+      "minIlvl": 68,
+      "maxIlvl": 86,
+      "stockSize": 10000,
+      "uniqueShare": 0.35,
+      "restockPerMinute": 60,
+      "offerLifetimeHours": 24,
+      "uniqueCopies": 2,
+      "buyerBarChaos": 4,
+      "buyerWealthChaos": 150,
+      "craftScale": 0.8,
+      "categoryPriceScale": {
+        "weapon": 1.25,
+        "armour.boots": 1.2,
+        "accessory": 1.15,
+        "jewel": 1.0
+      },
+      "categorySupply": {
+        "weapon": 0.85,
+        "armour.boots": 0.9
+      }
+    },
+    {
+      "id": "week4",
+      "label": "Week 4",
+      "leagueDay": 27,
+      "priceScale": 1.0,
+      "qualityBias": 1.5,
+      "minIlvl": 75,
+      "maxIlvl": 86,
+      "stockSize": 20000,
+      "uniqueShare": 0.3,
+      "restockPerMinute": 100,
+      "offerLifetimeHours": 48,
+      "uniqueCopies": 4,
+      "buyerBarChaos": 15,
+      "buyerWealthChaos": 600,
+      "craftScale": 1.0,
+      "categoryPriceScale": {
+        "jewel": 1.15,
+        "accessory": 1.1
+      },
+      "categorySupply": {}
+    },
+    {
+      "id": "late",
+      "label": "Late League",
+      "leagueDay": 70,
+      "priceScale": 0.7,
+      "qualityBias": 3.0,
+      "minIlvl": 80,
+      "maxIlvl": 86,
+      "stockSize": 25000,
+      "uniqueShare": 0.22,
+      "restockPerMinute": 80,
+      "offerLifetimeHours": 72,
+      "uniqueCopies": 5,
+      "buyerBarChaos": 40,
+      "buyerWealthChaos": 1500,
+      "craftScale": 1.4,
+      "categoryPriceScale": {
+        "weapon": 0.75,
+        "armour": 0.8,
+        "accessory": 1.2,
+        "jewel": 1.3,
+        "flask": 0.6
+      },
+      "categorySupply": {
+        "armour": 1.3,
+        "weapon": 1.4,
+        "accessory": 0.8,
+        "jewel": 0.8
+      }
+    }
+  ]
+}
