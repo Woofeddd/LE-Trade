@@ -15,6 +15,8 @@ import { pack } from './character-window.ts'
 import { ExchangeError, type Exchange } from '../domain/exchange.ts'
 import { openMarketConsole } from '../dev/open-console.ts'
 import type { BridgeClient } from '../domain/localexile.ts'
+import { buildRates } from '../domain/faustus.ts'
+import { league } from '../domain/league.ts'
 
 const lines = (item: Item) => [...implicitLines(item), ...explicitLines(item)]
 const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
@@ -32,6 +34,13 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     bridge.ensureProfile(p)
     return p
   }
+
+  // Faustus's Currency Exchange (faustus.ts): the 3.29 economy at the League Clock's day, rolled per league. The bridge
+  // mod publishes it to LocalExile's exchange (ExchangeRateStore.Publish) in place of live rates.
+  app.get('/api/le/exchange-rates', async (_req, reply) => {
+    const rates = buildRates(Date.now(), t => market.leagueDayAt(t), league().seed)
+    return rates ?? reply.code(404).send({ error: 'no exchange data (data/ninja/<league>-exchange.json)' })
+  })
 
   app.get('/api/le/state', async () => ({
     game: market.giver ? { connected: await market.giver.available(), bridge: mod ? await mod.ping() : null } : null,

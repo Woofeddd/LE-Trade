@@ -2,11 +2,12 @@
 // Magic and rare affixes roll as in the game (LocalExile ItemRolls, Craft of Exile counts): each affix is drawn by
 // spawn weight (x generation weight) from every mod still allowed, prefixes and suffixes competing; mod level <= item
 // level, one mod per family. Magic: 1-2 affixes (50/50), at most one of each side. Rare: 4/5/6 affixes (8:3:1), at most
-// 3 prefixes / 3 suffixes; jewels 3/4 (13:7), 2/2. Players list their better items: the League Phase's qualityBias makes
+// 3 prefixes / 3 suffixes unless the base's implicit changes that (Composite Ring 6/0, Simplex Amulet 1/2); jewels 3/4
+// (13:7), 2/2. Pools, weights and per-base tiers: import:affixes (client.db, checked against Craft of Exile 3.29.3.3). Players list their better items: the League Phase's qualityBias makes
 // the market keep the best of 1+bias real rolls instead of bending mod weights. Uniques come from poe.ninja.
 import { categoryFactor } from './valuation.ts'
 import { randomUUID } from 'node:crypto'
-import { ascendancyNotables, baseByName, catalogBases, catalogMods, catalogUniques, computeProps, computeStats, pools, rareWords, renderMod, veiledMods, type CatalogBase, type CatalogMod, type CatalogUnique } from './catalog.ts'
+import { affixRules, withEffect, ascendancyNotables, baseByName, catalogBases, catalogMods, catalogUniques, computeProps, computeStats, pools, rareWords, renderMod, veiledMods, type AffixRules, type CatalogBase, type CatalogMod, type CatalogUnique } from './catalog.ts'
 import { generation } from './data.ts'
 import { basePriceAt, forbiddenNotables } from './ninja.ts'
 import { league } from './league.ts'
@@ -45,8 +46,9 @@ export function slotOf(category: string): Slot {
   return 'weapon'
 }
 
+// Unique-only bases (Timeless Jewel, Talismans ...) never roll as Normal/Magic/Rare.
 const byCategory = new Map<string, CatalogBase[]>()
-for (const b of catalogBases) { if (!byCategory.has(b.category)) byCategory.set(b.category, []); byCategory.get(b.category)!.push(b) }
+for (const b of catalogBases) { if (b.rare === false) continue; if (!byCategory.has(b.category)) byCategory.set(b.category, []); byCategory.get(b.category)!.push(b) }
 const categories = [...byCategory.keys()]
 
 /** Supply feedback (ADR 0008 stage 2) as the generator sees it: weights per slot and per affix on a slot. */
@@ -67,9 +69,18 @@ function categoryTable(phase: Phase): AliasTable<string> {
   return table
 }
 
-function rollMod(rng: Rng, def: CatalogMod, kind: ItemMod['kind']): ItemMod {
+/** Rolls a mod's values. `tier`: its tier on this base (pool entry); `effect`: the base's increased effect of this side's
+ *  explicit mods in percent (Geodesic Ring +25% prefixes). `values` stay the raw rolls (what the game stores and
+ *  item_give sends); the lines show and search the values with the effect applied, as the game's tooltip does. */
+function rollMod(rng: Rng, def: CatalogMod, kind: ItemMod['kind'], tier?: { tier?: number; tierCount?: number }, effect = 0): ItemMod {
   const values = def.stats.map(s => rng.int(Math.min(s.min, s.max), Math.max(s.min, s.max)))
-  return { id: def.id, name: def.name, kind, tier: def.tier, ...(def.tierCount ? { tierCount: def.tierCount } : {}), level: def.level, values, lines: sectionLines(renderMod(def, values), kind) }
+  const t = tier?.tier ?? def.tier, tc = tier?.tier ? tier.tierCount : def.tierCount
+  return { id: def.id, name: def.name, kind, tier: t, ...(tc ? { tierCount: tc } : {}), level: def.level, values, lines: sectionLines(renderMod(def, withEffect(values, effect)), kind) }
+}
+/** An affix from a pool entry: prefix/suffix by generation, its tier on the base, the base's mod effect for that side. */
+const rollAffix = (rng: Rng, e: PoolEntry, rules: AffixRules): ItemMod => {
+  const prefix = e.def.generation === 1
+  return rollMod(rng, e.def, prefix ? 'prefix' : 'suffix', e, prefix ? rules.prefixEffect : rules.suffixEffect)
 }
 
 /** A mod's trade ids follow where it sits on this item: implicit.stat_… or explicit.stat_… (crafted stays crafted). */
@@ -82,7 +93,7 @@ export function sectionLines(lines: ModLine[], kind: ItemMod['kind']): ModLine[]
   })
 }
 
-type PoolEntry = { def: CatalogMod; weight: number }
+type PoolEntry = { def: CatalogMod; weight: number; tier?: number; tierCount?: number }
 const poolCache = new Map<string, PoolEntry[]>()
 /** Affixes of a mod pool up to an item level (cached: the pools are fixed; callers never change the array). */
 const poolOf = (key: string | undefined, ilvl: number): PoolEntry[] => {
@@ -90,17 +101,19 @@ const poolOf = (key: string | undefined, ilvl: number): PoolEntry[] => {
   const k = key + '|' + ilvl
   let p = poolCache.get(k)
   if (!p) {
-    p = (pools[key] ?? []).map(e => ({ def: catalogMods.get(e.mod)!, weight: e.weight }))
+    p = (pools[key] ?? []).map(e => ({ def: catalogMods.get(e.mod)!, weight: e.weight, tier: e.tier, tierCount: e.tierCount }))
       .filter(e => e.def && e.def.level <= ilvl && (e.def.generation === 1 || e.def.generation === 2))
     poolCache.set(k, p)
   }
   return p
 }
 
+/** Prefix/suffix limits of an item: the base's (3/3, Composite Ring 6/0 ...), at most 2/2 on jewels, 1/1 on magic items. */
+type Caps = { pre: number; suf: number }
 /** One affix drawn by weight from `pool`: open prefix/suffix slot, no mod family the item already has. */
-function pickAffix(rng: Rng, pool: PoolEntry[], mods: ItemMod[], families: Set<number>, cap = 3): PoolEntry | undefined {
+function pickAffix(rng: Rng, pool: PoolEntry[], mods: ItemMod[], families: Set<number>, cap: Caps): PoolEntry | undefined {
   const pre = mods.filter(m => m.kind === 'prefix').length, suf = mods.length - pre
-  const open = pool.filter(e => !e.def.families.some(f => families.has(f)) && (e.def.generation === 1 ? pre < cap : suf < cap))
+  const open = pool.filter(e => !e.def.families.some(f => families.has(f)) && (e.def.generation === 1 ? pre < cap.pre : suf < cap.suf))
   return bias ? rng.weighted(open, e => e.weight * bias!.affixWeight(rollingSlot, e.def)) : rng.weighted(open, e => e.weight)
 }
 
@@ -164,16 +177,20 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   let implicits = base.implicits.map(id => catalogMods.get(id)).filter((d): d is CatalogMod => !!d).map(d => rollMod(rng, d, 'implicit'))
   const mods: ItemMod[] = []
   const families = new Set<number>()
+  const rules = affixRules(base.implicits)
   const add = (e: PoolEntry | undefined) => {
     if (!e) return false
     e.def.families.forEach(f => families.add(f))
-    mods.push(rollMod(rng, e.def, e.def.generation === 1 ? 'prefix' : 'suffix'))
+    mods.push(rollAffix(rng, e, rules))
     return true
   }
 
-  // Jewels hold at most 2 prefixes / 2 suffixes. Cluster jewels: passive count, jewel sockets and a theme as enchants;
-  // the theme's tag opens its notables in the explicit pool.
-  const jewel = category.startsWith('jewel'), cap = jewel ? 2 : 3
+  // Jewels hold at most 2 prefixes / 2 suffixes; other bases 3/3 unless their implicit says otherwise. Cluster jewels:
+  // passive count, jewel sockets and a theme as enchants; the theme's tag opens its notables in the explicit pool.
+  const jewel = category.startsWith('jewel')
+  const side = jewel ? 2 : Infinity
+  const cap: Caps = { pre: Math.min(side, rules.prefixes), suf: Math.min(side, rules.suffixes) }
+  const magicCap: Caps = { pre: Math.min(1, cap.pre), suf: Math.min(1, cap.suf) }
   const enchants: ItemMod[] = []
   let theme: NonNullable<CatalogBase['cluster']>['themes'][number] | undefined
   /** Notables a cluster jewel can hold: Small 1, Medium 2, Large 3 (the rest of its affixes are ordinary jewel mods). */
@@ -209,7 +226,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
     if (others.length && rng.next() < G.doubleInfluenceChance) {
       const inf2 = rng.weighted(others, n => G.influences[n] ?? 1)!
       const extra2 = poolOf(base.influence![inf2], ilvl)
-      if (add(pickAffix(rng, extra, mods, families)) && add(pickAffix(rng, extra2, mods, families))) { influences[inf2] = true; pool = pool.concat(extra2) }
+      if (add(pickAffix(rng, extra, mods, families, cap)) && add(pickAffix(rng, extra2, mods, families, cap))) { influences[inf2] = true; pool = pool.concat(extra2) }
       else { mods.length = 0; families.clear() }
     }
   }
@@ -224,12 +241,12 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
       const push = (e: PoolEntry | undefined) => {
         if (!e) return false
         e.def.families.forEach(f => fams.add(f))
-        ms.push(rollMod(rng, e.def, e.def.generation === 1 ? 'prefix' : 'suffix'))
+        ms.push(rollAffix(rng, e, rules))
         return true
       }
       if (magic) {
         const count = rng.int(1, 2)
-        while (ms.length < count && push(pickAffix(rng, pool, ms, fams, 1))) { /* roll until full */ }
+        while (ms.length < count && push(pickAffix(rng, pool, ms, fams, magicCap))) { /* roll until full */ }
       } else {
         const count = rareAffixCount(rng, jewel)
         const open = () => (ms.filter(m => m.id.startsWith('AfflictionNotable')).length >= notableCap ? pool.filter(e => !e.def.id.startsWith('AfflictionNotable')) : pool)
@@ -263,12 +280,13 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
     fractured = true
   }
   // Bench craft in an open slot.
-  if (!magic && !normal && mods.length < 2 * cap && rng.next() < G.craftedChance * craft) {
+  if (!magic && !normal && mods.length < cap.pre + cap.suf && rng.next() < G.craftedChance * craft) {
     // Unveiled (Syndicate) crafts are a share of bench crafts, not most of the bench pool.
     const all = poolOf(base.crafted, ilvl), unveiled = rng.next() < (G.unveiledShare ?? 0.2)
     const crafted = all.filter(e => e.def.tags.includes('unveiled_mod') === unveiled)
     const e = pickAffix(rng, crafted.length ? crafted : all, mods, families, cap)
-    if (e) { e.def.families.forEach(f => families.add(f)); mods.push({ ...rollMod(rng, e.def, e.def.generation === 1 ? 'prefix' : 'suffix'), crafted: true }) }
+    // The base's mod effect applies to bench crafts too.
+    if (e) { e.def.families.forEach(f => families.add(f)); mods.push({ ...rollAffix(rng, { def: e.def, weight: e.weight }, rules), crafted: true }) }
   }
   mods.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'prefix' ? -1 : 1))
 
@@ -276,7 +294,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   let corrupted = false
   // Eldritch implicits (Searing Exarch = generation 28, Eater of Worlds = 29) replace the base's; never on influenced items.
   let eldritch = false
-  if (!magic && !normal && !influences && base.eldritch && rng.next() < G.eldritchChance * craft) {
+  if (!magic && !normal && !influences && !rules.locked && base.eldritch && rng.next() < G.eldritchChance * craft) {
     const of = (gen: number) => rng.weighted((pools[base.eldritch!] ?? []).map(x => ({ def: catalogMods.get(x.mod)!, weight: x.weight }))
       .filter(x => x.def && x.def.generation === gen && x.def.level <= ilvl),
       x => x.weight * (x.def.tier === 1 ? 1 + phase.qualityBias : 1))
@@ -286,7 +304,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
 
   // Synthesised: 1-3 synthesis implicits in place of the base's; not with influence or eldritch implicits.
   let synthesised = false
-  if (!magic && !normal && !influences && !eldritch && !fractured && base.synth && rng.next() < G.synthesisedChance * craft) {
+  if (!magic && !normal && !influences && !eldritch && !fractured && !rules.locked && base.synth && rng.next() < G.synthesisedChance * craft) {
     const left = (pools[base.synth] ?? []).map(x => ({ def: catalogMods.get(x.mod)!, weight: x.weight })).filter(x => x.def)
     const picked: ItemMod[] = [], fams = new Set<number>()
     for (let n = rng.weighted([1, 2, 3], k => 4 - k)!; n > 0; n--) {
@@ -313,7 +331,8 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
 
   if (!magic && !normal && rng.next() < G.corruptedChance * craft) {
     corrupted = true
-    if (rng.next() < G.corruptImplicitChance) {
+    // "Implicit Modifiers Cannot Be Changed" (experimental bases): a Vaal Orb leaves the implicit.
+    if (!rules.locked && rng.next() < G.corruptImplicitChance) {
       const e = rng.weighted((base.corrupted ? pools[base.corrupted] ?? [] : []).map(x => ({ def: catalogMods.get(x.mod)!, weight: x.weight })).filter(x => x.def), x => x.weight)
       if (e) implicits = [rollMod(rng, e.def, 'implicit')]
     }

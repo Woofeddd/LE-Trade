@@ -189,7 +189,8 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
 .inf-redeemer { background: #2a7a9a; } .inf-hunter { background: #3e7a2a; } .inf-warlord { background: #8a2a1e; }
 
 .ip-body { padding: 6px 12px 7px; }
-.ip-line { padding: 0 4px; }
+/* pre-line: one mod can span two lines ("Grants Immunity to Ignite …\nRemoves all Burning when used"), as in the official API */
+.ip-line { padding: 0 4px; white-space: pre-line; }
 .ip-line.clickable { cursor: pointer; }
 .ip-line.clickable:hover { background: rgba(255, 255, 255, 0.06); }
 /* the line the results are sorted by */

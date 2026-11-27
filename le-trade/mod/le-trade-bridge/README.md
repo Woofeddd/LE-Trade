@@ -4,6 +4,9 @@ A local trade market for LocalExile: search, buy and sell equipment on a simulat
 `http://localhost:3100/`, with simulated buyers and sellers whose prices follow a real league's economy. The mod starts
 the LE.trade server with the game (LocalExile's own Node, nothing to install). In game, `/letrade` opens it in the
 browser. Bought items go straight into the game; items priced in Faustus's Merchant Tab are listed on the market.
+In game, the Trade Market panel searches the same market, and Faustus's Currency Exchange trades every currency item
+at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league
+(see Faustus's Currency Exchange below).
 
 Works with LocalExile **v0.6.1-beta**. Two in-game extras need LocalExile with the patch in
 `le-trade/localexile-patches/` (not yet in the official release): the in-game Trade Market panel searching LE.trade,
@@ -23,6 +26,7 @@ The market, listings and database stay in `data\mods\le-trade-bridge` and `data\
 | `maxOffers` | 25000 | caps the generated offers of every League Phase (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
 | `tickSeconds` | 5 | market tick in seconds (`LE_TICK_SECONDS`, overrides `selling.json`) (advanced) |
 | `revalueMinutes` | 10 | living market round in minutes, 0 = off (`LE_REVALUE_MINUTES`, overrides `selling.json` `living`) (advanced) |
+| `faustusExchange` | true | Faustus's Currency Exchange trades at LE.trade's 3.29 economy (below); turn the liveeconomy mod off with it |
 | `asyncWindow` | true | Faustus's "Purchase Items" opens the game's Merchant window; off: the plain vendor window (advanced) |
 
 A change to port, LAN or the performance settings restarts the LE.trade server.
@@ -44,9 +48,26 @@ Setting **Market console window** (advanced, default on): the server opens a con
 
 The Gateway that runs the game (the one `loaded.json` names) starts `server\le-trade-server.mjs` with LocalExile's own
 `Tools\node\node.exe`: no shell, no npm at the player's. Its database, icon mirror and `server.log` are in
-`data\mods\le-trade-bridge\`; it reads liveeconomy's rates from `data\currency-exchange-rates.json`. A job object ends it with
+`data\mods\le-trade-bridge\`. A job object ends it with
 the Gateway, a crash included. A mod reload keeps the running server when bundle, port, LAN and the performance settings are unchanged
 (`data\le-trade\server.json`). In game: `/letrade` opens it in the browser (not `/trade`: the client keeps that command for itself); each character is told the address once.
+
+## Faustus's Currency Exchange (`FaustusExchange.cs`)
+
+With `faustusExchange` on, the mod asks the LE.trade server every 5 minutes for `/api/le/exchange-rates` and hands the
+answer to LocalExile's exchange (`ExchangeRateStore.Publish`, the file format of the liveeconomy mod), in place of live
+prices. The server builds it from poe.ninja's Allflame (3.29) Currency Exchange history (`server/src/data/ninja/allflame-exchange.json`)
+for the League Clock's day:
+
+- every item the exchange lists (client.db `CurrencyExchange`, 1 053): poe.ninja's price of that day (574 items), the
+  economy dump's (3), or an estimate (476, mostly divination cards poe.ninja never listed: the cheap end of their category;
+  currency shards: their orb / 20);
+- each price rolled within ±10% per league (a fixed offset per item and a slow weekly drift, from the league seed), so no
+  two leagues trade at the same prices; LE.trade's own currency rates use the same prices;
+- an item only from the day it really traded in Allflame, a thin market only in some hours: no Mirror on day 1 or 2, one
+  in most hours of day 3, every hour from day 4.
+
+Both this and liveeconomy write `data\currency-exchange-rates.json`: turn liveeconomy off. Nothing goes to the internet.
 
 ## Protocol 1 (`data/le-trade/`)
 

@@ -2,7 +2,7 @@
 // becomes an LE.trade Item: the same lines, trade ids, properties and stats a generated item has, so search and Fair Value
 // work on it. The inverse of item-spec.ts (toGiveSpec).
 import { asSection, sectionLines, slotOf } from './generator.ts'
-import { catalogBases, catalogMods, computeProps, computeStats, pools, renderMod, uniqueByName, veiledMods, type CatalogMod } from './catalog.ts'
+import { affixRules, baseTier, catalogBases, effectOf, withEffect, catalogMods, computeProps, computeStats, pools, renderMod, uniqueByName, veiledMods, type CatalogMod } from './catalog.ts'
 import type { Item, ItemMod } from './types.ts'
 
 export interface GameMod { id: string; section: 'implicit' | 'explicit' | 'enchant' | 'scourge' | 'hidden'; values: number[] }
@@ -31,6 +31,8 @@ export function fromGameItem(g: GameItem, id: string): Item {
   if (!base) throw new GameItemError(`${g.name ?? g.baseName ?? g.base ?? 'item'}: LE.trade does not trade ${g.baseName ?? g.base ?? 'this'} (equipment, jewels and flasks only)`)
   const unique = g.rarity === 'unique' ? uniqueByName.get((g.name ?? '').replace(/^Foulborn /, '')) : undefined
   const crafted = new Set((base.crafted ? pools[base.crafted] ?? [] : []).map(e => e.mod))
+  // Experimental bases: the game stores raw rolls; the tooltip (and trade) shows them with the base's mod effect.
+  const rules = affixRules(base.implicits)
 
   const modOf = (m: GameMod, kind: ItemMod['kind']): ItemMod => {
     const veiled = veiledById.get(m.id)
@@ -42,8 +44,11 @@ export function fromGameItem(g: GameItem, id: string): Item {
     const def: CatalogMod | undefined = catalogMods.get(m.id)
     // A mod the catalog does not know still shows: by its id, without a trade id.
     if (!def) return { id: m.id, name: '', kind, tier: 0, level: 1, values: m.values, lines: [{ text: m.id }] }
-    return { id: def.id, name: def.name, kind, tier: def.tier, ...(def.tierCount ? { tierCount: def.tierCount } : {}), level: def.level,
-      values: m.values, lines: sectionLines(renderMod(def, m.values), kind) }
+    // Tier on this base (as the game numbers it); mods outside its pools keep the catalog's number.
+    const t = kind === 'implicit' ? undefined : baseTier(base, def.id)
+    const tier = t?.tier ?? def.tier, tierCount = t ? t.tierCount : def.tierCount
+    return { id: def.id, name: def.name, kind, tier, ...(tierCount ? { tierCount } : {}), level: def.level,
+      values: m.values, lines: sectionLines(renderMod(def, withEffect(m.values, effectOf(rules, kind))), kind) }
   }
   const kindOf = (m: GameMod): ItemMod['kind'] => {
     if (g.rarity === 'unique') return 'prefix' // unique mods are neither: 'prefix' only marks them explicit
