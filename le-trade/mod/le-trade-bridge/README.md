@@ -4,6 +4,9 @@ A local trade market for LocalExile: search, buy and sell equipment on a simulat
 `http://localhost:3100/`, with simulated buyers and sellers whose prices follow a real league's economy. The mod starts
 the LE.trade server with the game (LocalExile's own Node, nothing to install). In game, `/letrade` opens it in the
 browser. Bought items go straight into the game; items priced in Faustus's Merchant Tab are listed on the market.
+In game, the Trade Market panel searches the same market, and Faustus's Currency Exchange trades every currency item
+at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league
+(see Faustus's Currency Exchange below).
 
 Works with LocalExile **v0.6.1-beta**. Two in-game extras need LocalExile with the patch in
 `le-trade/localexile-patches/` (not yet in the official release): the in-game Trade Market panel searching LE.trade,
