@@ -60,6 +60,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         var shops = new MerchantShops(mod, notes, _sales);
         GameEvents.AreaTick.Add(id, GameEvents.Always(shops.Tick));
         GameEvents.Packet(InstanceItems.SetItemNoteId).Add(id, shops.OnSetNote);
+        GameEvents.Packet(MerchantShops.ListWithPriceId).Add(id, shops.OnListWithPrice);
         // Phase C: buying in game (Faustus "Purchase Items" in another hideout or the Market Hideout).
         _purchases = new MarketPurchases(mod, notes, _sales, () => _choices.Port, _choices.AsyncWindow);
         GameEvents.AreaTick.Add(id, GameEvents.Always(_purchases.Tick));

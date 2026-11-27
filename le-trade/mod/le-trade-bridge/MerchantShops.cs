@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using GameServer.Core.Protocol.Instance;
+using GameServer.Core.Protocol.Login;
 using GameServer.Modding;
 
 namespace LeTrade.Bridge;
@@ -37,9 +38,83 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
         {
             var req = InstanceItems.ReadSetItemNote(bytes);
             if (req.Flag && !string.IsNullOrWhiteSpace(req.Note)) _cursorNotes[req.ItemId] = (req.Note.Trim(), Environment.TickCount64);
+            // The 0x002a that follows places the priced cursor item: the tab must be Public by then (KeepNotes).
+            if (req.Flag && player.TradeStashOpen && !player.Character.Ssf) KeepNotes(player, TradeStashOf(player));
         }
         catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException) { }
         return Task.FromResult(false);
+    }
+
+    /// <summary>C→S 0x01a2: Ctrl + click on an item in the inventory while the Merchant window is open. The client asks for the
+    /// price first and then sends this one message (client writer 0x141fa2510, sender 0x140b05b50).</summary>
+    public const ushort ListWithPriceId = 0x01a2;
+
+    /// <summary>
+    /// C→S 0x01a2: u8 (1: from the expanded inventory), u32 BE item id, WStr note, u32 BE inventory id of the Merchant Tab,
+    /// u8 + u8 token. LocalExile has no handler for it (v0.6.1-beta frames it only with the le-trade patch), so Ctrl + click
+    /// did nothing and the price typed in its dialog was lost: only a second try (drag, then price on the cursor) worked.
+    /// Here the note goes on the inventory item and LocalExile's own Ctrl + click move takes it into the tab (first free
+    /// cell, client updated); the note travels with the item. When the move is refused, the item keeps its old note.
+    /// </summary>
+    public async Task<bool> OnListWithPrice(Player player, byte[] bytes)
+    {
+        if (ReadListWithPrice(bytes) is not var (itemId, note, inventoryId))
+        {
+            mod.Log($"0x01a2 unreadable ({bytes.Length} B): {Convert.ToHexString(bytes)}");
+            return true;
+        }
+        if (!player.TradeStashOpen || player.Character.Ssf)
+        {
+            mod.Log($"0x01a2 item {itemId} \"{note}\": refused, the Merchant window is not open");
+            return true;
+        }
+        var trade = TradeStashOf(player);
+        KeepNotes(player, trade);
+        if (trade.TabOf(inventoryId) is not int tab)
+        {
+            mod.Log($"0x01a2 item {itemId} \"{note}\": refused, inventory 0x{inventoryId:x} is no Merchant Tab");
+            return true;
+        }
+        var items = ItemsOf(player);
+        if (items.RowOf(itemId) is not byte row || items.Items(row).FirstOrDefault(i => i.Id == itemId) is not { } item)
+        {
+            mod.Log($"0x01a2 item {itemId} \"{note}\": refused, the item is not in the inventory");
+            return true;
+        }
+        string? before = item.Item.Note;
+        items.SetItemNote(row, itemId, note);
+        await CtrlClickToStash(player, tab, itemId, $"0x01a2 Ctrl + click with the price \"{note}\" (le-trade-bridge)");
+        if (items.RowOf(itemId) is byte still)
+        {
+            items.SetItemNote(still, itemId, before);
+            mod.Log($"0x01a2 item {itemId} \"{note}\": not moved into Merchant Tab {tab} (full?), its note is back to \"{before}\"");
+        }
+        else mod.Log($"0x01a2 item {itemId} listed in Merchant Tab {tab} for \"{note}\"");
+        return true;
+    }
+
+    /// <summary>
+    /// Makes every visible Merchant Tab Public. LocalExile (v0.6.1-beta, AccountStash.Place / AddStacked) drops the price note
+    /// of an item put into a tab that is not Public, so a price set in the dialog never reached the tab. New Merchant Tabs are
+    /// created Public; tabs from older saves are not (S→C 0x0136 flags 0x02 instead of 0x0a, live 2026-11-27). A price
+    /// set on an item already lying in the tab worked, which is why only the second try took.
+    /// </summary>
+    void KeepNotes(Player player, AccountStash trade)
+    {
+        foreach (var t in trade.Records(null))
+            if (!t.Hidden && !trade.IsPublic(t.Index) && trade.SetPublic(t.Index, true))
+                mod.Log($"merchant tab {t.Index} \"{t.Name}\" of {player.Character.Account ?? CharacterName(player)}: made Public, so price notes survive placing items");
+    }
+
+    static (uint ItemId, string Note, uint InventoryId)? ReadListWithPrice(byte[] bytes)
+    {
+        if (bytes.Length < 2) return null;
+        var r = new LoginReader(bytes.AsSpan(2));
+        r.U8();
+        uint itemId = r.U32();
+        string note = r.WStr();
+        uint inventoryId = r.U32();
+        return r.Short ? null : (itemId, note, inventoryId);
     }
 
     /// <summary>The tick work: reads the character's Merchant Tab once a second and writes its snapshot when it changed.</summary>
@@ -56,6 +131,7 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
         AccountStash trade;
         try { trade = TradeStashOf(player); }
         catch (InvalidOperationException) { return; } // SSF, refused by the stash itself
+        KeepNotes(player, trade);
         // Sales LE.trade carried out since the last look (phase B): tell this client before reading the tab again.
         await sales.Deliver(player, trade, key);
         var catalog = ItemsFor(player);
