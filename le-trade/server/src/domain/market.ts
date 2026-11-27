@@ -6,8 +6,8 @@ import { generateGem } from './gems.ts'
 import { League, league, poisson, setLeague } from './league.ts'
 
 const randomSeed = () => (Math.random() * 0x7fffffff) | 0
-import { generateItem, generateUnique, rollUnique, setGenerationBias } from './generator.ts'
-import { catalogUniques } from './catalog.ts'
+import { addMovementSpeed, generateItem, generateUnique, rollUnique, setGenerationBias } from './generator.ts'
+import { baseByName, catalogUniques } from './catalog.ts'
 import type { InventoryBridge } from './bridge.ts'
 import type { ItemGiver } from './localexile.ts'
 import type { RateSource } from './rates.ts'
@@ -17,7 +17,12 @@ import { MerchantPool } from './merchants.ts'
 import { phaseAt, resolvePhase } from './phase-at.ts'
 import { buildKey, STOCK_VERSION, StockStore, type MarketState } from './stock-store.ts'
 import { fairValueChaos, hasStrongCoreAffix } from './valuation.ts'
-import { expectedMinutes, pickBuyer, sampleSale } from './agents/buyers.ts'
+import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/buyers.ts'
+import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
+import { PriceHistory } from './history.ts'
+import { farmerLabel, farmItem, farmerTable } from './farmers.ts'
+import { applySpecials, floorDivines } from './specials.ts'
+import { curation, needsMovementSpeed, prepareForSale, reasonFloorDivines, wouldList } from './reasons.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
@@ -106,6 +111,13 @@ export class Market {
   readonly merchantShops = new Map<string, MerchantShop>()
   /** Supply feedback (ADR 0008 stage 2): what simulated buyers bought steers generation and scarcity. */
   readonly feedback: SupplyFeedback
+  /** Market events (events.json): news that moves part of the market for a while. */
+  readonly events: MarketEvents
+  /** Called when a market event starts (the server logs it). */
+  onEvent: ((e: MarketEvent) => void) | null = null
+  private floodCarry = new Map<string, number>()
+  /** What sold for how much, per item kind and hour (the site's price history). */
+  readonly history: PriceHistory
   /** Simulated sales of generated Offers by Buyer Type since start (simulation, diagnostics). */
   readonly soldByBuyer = new Map<string, number>()
   /** Called on each simulated sale of a generated Offer (the offline simulation measures with it). */
@@ -132,6 +144,10 @@ export class Market {
     const fb = db.prepare("SELECT value FROM meta WHERE key = 'feedback'").get() as { value: string } | undefined
     this.feedback = new SupplyFeedback(undefined, fb ? JSON.parse(fb.value) as FeedbackState : SupplyFeedback.empty(Date.now()))
     setGenerationBias(this.feedback)
+    const ev = opts.persist === false ? undefined : db.prepare("SELECT value FROM meta WHERE key = 'events'").get() as { value: string } | undefined
+    this.events = new MarketEvents(ev ? JSON.parse(ev.value) as EventState : undefined)
+    setDemandHook(item => this.events.demandFactor(item, this.now))
+    this.history = new PriceHistory(db)
     db.exec('CREATE TABLE IF NOT EXISTS listings (id TEXT PRIMARY KEY, offer TEXT NOT NULL)')
     db.exec('CREATE TABLE IF NOT EXISTS sales (id TEXT PRIMARY KEY, profile TEXT NOT NULL, sale TEXT NOT NULL, at INTEGER NOT NULL)')
     for (const row of db.prepare('SELECT offer FROM listings').all() as { offer: string }[]) {
@@ -152,7 +168,9 @@ export class Market {
       store?.clear()
       this.fillStock(now)
     }
-    this.save(now)
+    // Saved as of now, not as of the start: filling a big market takes a while, and a restart moves the clocks on by
+    // the time since this save.
+    this.save()
   }
 
   // ---- persistence (stock-store.ts) ----
@@ -220,7 +238,36 @@ export class Market {
   toChaos(p: Price): number { return p.amount * this.rates.chaosPer(p.currency) }
 
   /** Fair Value with the supply feedback's scarcity factor (ADR 0008), as of the market's time (the last tick). */
-  fairValue(item: Item): number { return fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) }
+  fairValue(item: Item): number {
+    const v = fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now)
+    // Floors in divines (specials.json): premium bases, Delve-only mods, alternate art and bugged items.
+    const floor = Math.max(floorDivines(item), reasonFloorDivines(item))
+    return floor > 0 ? Math.max(v, floor * this.rates.chaosPer('divine')) : v
+  }
+
+  /** Starts a market event now (dev, or forced by kind); null when no target fits. */
+  startEvent(kind?: string, now = Date.now()): MarketEvent | null {
+    const e = this.events.maybeStart(this.rng, now, this.phase.leagueDay, kind)
+    if (e) { this.saveEvents(); this.onEvent?.(e) }
+    return e
+  }
+  private saveEvents(): void {
+    if (!this.store) return
+    this.db.prepare("INSERT INTO meta (key, value) VALUES ('events', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(this.events.state))
+  }
+
+  /** A flooding event lists extra copies of its unique, in proportion to the restock and its strength. */
+  private floodSupply(now: number, elapsedMs: number): void {
+    for (const { e, extra } of this.events.floods(now)) {
+      if (e.target.type !== 'unique') continue
+      const u = catalogUniques.find(x => x.name === e.target.name && (!e.target.base || x.base === e.target.base)) ?? catalogUniques.find(x => x.name === e.target.name)
+      if (!u) continue
+      // A unique's usual share of the restock is tiny; a flood lists about one copy per few minutes at its peak.
+      let carry = (this.floodCarry.get(e.id) ?? 0) + extra * 0.25 * elapsedMs / 60_000
+      while (carry >= 1) { carry -= 1; this.addGenerated(now, rollUnique(this.rng, u, this.phase)) }
+      this.floodCarry.set(e.id, carry)
+    }
+  }
   /** The market's time: the last tick's (the offline simulation runs its own clock). */
   private now = Date.now()
 
@@ -255,26 +302,58 @@ export class Market {
 
   /** `initial`: part of a freshly filled market, so already listed for a while (spread over the offer lifetime). */
   private addGenerated(now: number, forced?: Item, initial = false): void {
-    const unique = forced ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
+    // Farmers (farmers.json): a share of what is listed comes from players who run one kind of content, or craft.
+    const farmed = forced || this.rng.next() >= farmerTable.share ? null : farmItem(this.rng, this.phase, initial ? 0.33 : 1)
+    const unique = forced ?? farmed?.item ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
     // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
     const gem = unique ? null : this.rng.next() < (generation.gemShare ?? 0) ? generateGem(this.rng, this.phase) : null
-    const item = unique ?? gem ?? generateItem(this.rng, this.phase)
-    const fair = this.fairValue(item)
+    // A seller lists what has a reason to sell (reasons.ts): most junk asking real money, and boots without movement
+    // speed, never reach the market; another item is drawn in their place.
+    let item = unique ?? gem ?? generateItem(this.rng, this.phase)
+    for (let t = 0; t < 6 && !unique && !gem && !wouldList(this.rng, item, fairValueChaos(item, this.phase)); t++) item = generateItem(this.rng, this.phase)
+    // Boots that still have no movement speed: most sellers would have rolled or crafted it first (curation.json bootsAddMs).
+    if (!unique && !gem && needsMovementSpeed(item) && this.rng.next() < (curation.bootsAddMs ?? 0)) addMovementSpeed(this.rng, item)
+    // Rare finds (specials.json): alternate art, Reflecting Mist halves, bugged items.
+    if (!forced) applySpecials(this.rng, item)
+    let fair = this.fairValue(item)
+    // Dear items come ready for sale (curation.json forSale): linked, qualitied, coloured sockets.
+    if (!forced && this.readyForSale(item, fair)) fair = this.fairValue(item)
     // Seller Types (ADR 0008) price around Fair Value: undercutters, fair, greedy and clueless sellers.
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
     const minutes = expectedMinutes(item, fair, fair, this.phase)
-    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes))))
+    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes)) * (farmed?.markup ?? 1), this.farmedFloor(farmed)))
     const lifetime = this.phase.offerLifetimeHours * HOUR
     // Ages skew young (most items sell or get repriced soon), with a tail up to the lifetime.
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
     const o: Offer = {
       id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, seller: null,
-      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id,
+      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
       ...(st.reprice ? { repriceAt: now + st.reprice.afterHours * HOUR * (initial ? this.rng.next() : 1) } : {}),
     }
     this.scheduleSale(o, now)
     this.offers.set(item.id, o)
+    // Bulk (a farmer's unidentified gambles): the same seller lists more copies at the same price.
+    for (const x of farmed?.extra ?? []) {
+      const b: Offer = { ...o, id: x.id, item: x, fairValueChaos: this.fairValue(x) }
+      delete b.sellAt
+      this.scheduleSale(b, now)
+      this.offers.set(x.id, b)
+    }
+  }
+
+  /** curation.json forSale for one listing; true when it changed the item. */
+  private readyForSale(item: Item, fairChaos: number): boolean {
+    const base = baseByName.get(item.baseType)
+    const max = base?.sockets ? Math.min(base.sockets, base.w * base.h, 6) : 0
+    return prepareForSale(this.rng, item, fairChaos / this.rates.chaosPer('divine'), max, base?.req ?? { str: 0, dex: 0, int: 0 })
+  }
+
+  /** A mirror-tier crafter's least asking price: minDivines, toward upToMirrors Mirrors of Kalandra by `towardTop`. */
+  private farmedFloor(f: { minDivines?: number; upToMirrors?: number; towardTop?: number } | null): number {
+    if (!f?.minDivines) return 0
+    const low = f.minDivines * this.rates.chaosPer('divine'), high = (f.upToMirrors ?? 0) * this.rates.chaosPer('mirror')
+    return high > low ? low * Math.pow(high / low, f.towardTop ?? 0) : low
   }
 
   /** Lists a given item as a generated Offer (offline simulation: supply shocks). */
@@ -397,6 +476,32 @@ export class Market {
     this.save(now)
   }
 
+  // ---- market time (the League Clock for players: /letrade day, speed, time reset) ----
+  /** Market time now: the league day, its phase, and how fast it runs (x real time; 0 = stopped). */
+  timeNow(now = Date.now()): { day: number; phase: string; label: string; speed: number } {
+    return { day: this.leagueDayAt(now), phase: this.phase.id, label: this.phase.label, speed: this.clock ? 1440 / this.clock.minutesPerDay : 0 }
+  }
+  /** Market time runs `speed` times real time from the current day (1 = a league day per real day; 0 stops it). */
+  setSpeed(speed: number, now = Date.now()): void {
+    if (!(speed >= 0) || speed > 100000) throw new MarketError('speed must be 0 (stopped) or more')
+    this.setClock(speed > 0 ? 1440 / speed : null, this.leagueDayAt(now), now)
+  }
+  /** Moves market time to a league day at the same speed. `fresh` builds a new market for that day (slow on a big one);
+   *  otherwise the listed items age out on their own and new listings follow the day. */
+  setDay(day: number, fresh = false, now = Date.now()): void {
+    if (!(day >= 1) || day > 365) throw new MarketError('the day must be 1 to 365')
+    const minutesPerDay = this.clock?.minutesPerDay ?? null
+    if (fresh) { this.setPhase(`day:${day}`); this.setClock(minutesPerDay, day, Date.now()) } else this.setClock(minutesPerDay, day, now)
+  }
+  /** A small key/value the server keeps beside the market (meta table). */
+  metaGet(key: string): string | undefined {
+    if (!this.db) return undefined
+    return (this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value
+  }
+  metaSet(key: string, value: string): void {
+    this.db?.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value)
+  }
+
   /** Moves the league to another day without regenerating the stock (League Clock): new offers, prices and buyers
    *  follow the new day, the listed ones age out on their own. */
   advanceTo(day: number): void {
@@ -453,10 +558,11 @@ export class Market {
     this.salesLog.push({
       at: now, kind, item: [it.name, it.baseType].filter((x, i, a) => x && a.indexOf(x) === i).join(' '), rarity: it.rarity ?? 'rare', slot: it.slot,
       price: o.price, priceChaos: o.priceChaos, fairValueChaos: o.fairValueChaos, buyer,
-      seller: o.seller ?? (o.merchant ? `${o.merchant.character} (${o.sellerType ?? 'generated'})` : o.sellerType ?? 'generated'),
+      seller: o.seller ?? (o.merchant ? `${o.merchant.character} (${farmerLabel(o.farmer) ?? o.sellerType ?? 'generated'})` : o.sellerType ?? 'generated'),
       listedMinutes: Math.round((now - o.indexedAt) / 60_000), leagueDay: this.phase.leagueDay,
     })
     this.store?.sale(this.salesLog[this.salesLog.length - 1])
+    this.history.record(it, o.priceChaos, now)
     const cap = salesCap()
     if (this.salesLog.length > cap) this.salesLog.splice(0, this.salesLog.length - cap)
   }
@@ -479,6 +585,8 @@ export class Market {
       } else if (!o.seller && o.repriceAt !== undefined && o.repriceAt <= now) this.reprice(o, now)
     }
     if (this.feedback.due(now)) this.feedbackCycle(now)
+    if (this.store) { const e = this.events.maybeStart(this.rng, now, this.phase.leagueDay); if (e) { this.saveEvents(); this.onEvent?.(e) } }
+    this.floodSupply(now, elapsedMs)
     if (this.clock) {
       const day = this.clock.day0 + (now - this.clock.t0) / (this.clock.minutesPerDay * 60_000)
       if (day - this.phase.leagueDay >= 0.05) this.advanceTo(day)

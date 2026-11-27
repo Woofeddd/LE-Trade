@@ -1,5 +1,6 @@
 {
-  "_note": "Valuation Matrix (ADR 0001). price = baseValue[slot] * score^scoreExponent * synergy * baseFactors * phase.priceScale; score = sum(gradeWeight[grade] * tierFactor[tier-1]). Unlisted stats count as grade B. Calibrated 2026-11-24 on the 3.29 catalog (week4): p50 ~3c, p90 ~20c, p99 ~1.3 div, p99.9 ~4 div, max ~20 div. 2026-11-27: tiers are now per base (import:affixes) instead of the crafter's global numbers, so T1-2 affixes are ~2x as common; tierFactor re-fitted (0.7 * 0.7^(tier-1)) to keep week4 at p50 3c, p90 ~50c, p99 ~230c, p99.9 ~620c (interim until the rare pricing rework). Re-check with: npm run calib -w server. gradeTexts: per slot, the official stat texts graded A or C (all others B); resolved to stat hashes at start, so explicit, crafted and fractured lines of a stat share a grade. craftedFactor scales a bench craft's contribution to the score; influenceFactor / fracturedFactor (fractured A-grade T1-2 affix) / corruptedFactor multiply the price. synergies: requireTexts are official stat texts (every hash with that text counts). hybridFactor: a two-stat mod over a single one. eldritchTierFactor: per eldritch implicit by its tier. synthesisedAFactor/synthesisedFactor: per synthesis implicit with/without an A-grade stat. enchantFactor/veiledFactor: Labyrinth enchant, unrevealed Veiled affix. craftBase: Normal top bases (dropLevel >= 60) by item level. cluster: cluster jewel = baseChaos[size] * notableFactor^notables (* lowPassivesFactor for 8-passive Large / 4-passive Medium). Double influence counts influenceFactor twice. craftBase.rankFactors: Normal bases by rank of drop level in their category (1st, 2nd, 3rd highest). cluster.metaNotables/metaNotableFactor: notables builds look for (AfflictionNotable<Id>) and their factor instead of notableFactor. Gems: poe.ninja price of their variant. Normal bases: poe.ninja crafting base price (item level 82-86, by influence) when listed, else craftBase. unidUniqueFactor: an unidentified unique = drop-weighted mean price of the uniques on its base (x factor when more than one is possible). unidRareFactor: an unidentified rare = its poe.ninja base price (else craftBase) x factor. Forbidden Flame/Flesh: poe.ninja price of the allocated notable.",
+  "rareModel": "builds",
+  "_note": "Valuation Matrix (ADR 0001). price = baseValue[slot] * score^scoreExponent * synergy * baseFactors * phase.priceScale; score = sum(gradeWeight[grade] * tierFactor[tier-1]). Unlisted stats count as grade B. Calibrated 2026-11-24 on the 3.29 catalog (week4): p50 ~3c, p90 ~20c, p99 ~1.3 div, p99.9 ~4 div, max ~20 div. Re-check with: npm run calib -w server. gradeTexts: per slot, the official stat texts graded A or C (all others B); resolved to stat hashes at start, so explicit, crafted and fractured lines of a stat share a grade. craftedFactor scales a bench craft's contribution to the score; influenceFactor / fracturedFactor (fractured A-grade T1-2 affix) / corruptedFactor multiply the price. synergies: requireTexts are official stat texts (every hash with that text counts). hybridFactor: a two-stat mod over a single one. eldritchTierFactor: per eldritch implicit by its tier. synthesisedAFactor/synthesisedFactor: per synthesis implicit with/without an A-grade stat. enchantFactor/veiledFactor: Labyrinth enchant, unrevealed Veiled affix. craftBase: Normal top bases (dropLevel >= 60) by item level. cluster: cluster jewel = baseChaos[size] * notableFactor^notables (* lowPassivesFactor for 8-passive Large / 4-passive Medium). Double influence counts influenceFactor twice. craftBase.rankFactors: Normal bases by rank of drop level in their category (1st, 2nd, 3rd highest). cluster.metaNotables/metaNotableFactor: notables builds look for (AfflictionNotable<Id>) and their factor instead of notableFactor. Gems: poe.ninja price of their variant. Normal bases: poe.ninja crafting base price (item level 82-86, by influence) when listed, else craftBase. unidUniqueFactor: an unidentified unique = drop-weighted mean price of the uniques on its base (x factor when more than one is possible). unidRareFactor: an unidentified rare = its poe.ninja base price (else craftBase) x factor. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. rareModel: 'builds' prices rares by Build Demand (builds.json: totals, key mods, weapon DPS, per build); 'matrix' by the grades and tiers above (jewels and flasks always use the matrix). Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), uniqueLinks (chaos a 5 or 6 link adds, x the phase's price scale), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice).",
   "gradeWeights": {
     "A": 10,
     "C": 2.5,
@@ -815,5 +816,102 @@
     }
   },
   "unidUniqueFactor": 0.9,
-  "unidRareFactor": 1.0
+  "unidRareFactor": 1.0,
+  "uniqueRolls": {
+    "minChaos": 10,
+    "fullChaos": 150,
+    "points": [
+      [
+        0,
+        0.8
+      ],
+      [
+        0.5,
+        1.0
+      ],
+      [
+        0.85,
+        1.25
+      ],
+      [
+        0.95,
+        1.5
+      ],
+      [
+        1,
+        1.9
+      ]
+    ]
+  },
+  "uniqueLinks": {
+    "5": 8,
+    "6": 150
+  },
+  "corruptionImplicits": {
+    "none": 0.9,
+    "other": 1.0,
+    "double": 1.15,
+    "rules": [
+      {
+        "match": "to Level of all Skill Gems",
+        "factor": 2.5
+      },
+      {
+        "match": "to Level of Socketed Gems$",
+        "factor": 1.35
+      },
+      {
+        "match": "to Level of Socketed .* Gems",
+        "factor": 1.05
+      },
+      {
+        "match": "maximum (Power|Frenzy|Endurance) Charge",
+        "factor": 1.6
+      },
+      {
+        "match": "increased maximum Life",
+        "factor": 1.45
+      },
+      {
+        "match": "increased maximum Energy Shield",
+        "factor": 1.3
+      },
+      {
+        "match": "Suppress Spell Damage",
+        "factor": 1.3
+      },
+      {
+        "match": "additional Physical Damage Reduction",
+        "factor": 1.25
+      },
+      {
+        "match": "Critical Strike Multiplier",
+        "factor": 1.25
+      },
+      {
+        "match": "Curse Enemies with",
+        "factor": 1.35
+      },
+      {
+        "match": "Aura|Auras",
+        "factor": 1.2
+      },
+      {
+        "match": "Movement Speed",
+        "factor": 1.2
+      },
+      {
+        "match": "all Elemental Resistances|maximum .* Resistance",
+        "factor": 1.1
+      },
+      {
+        "match": "Attack Speed|Cast Speed",
+        "factor": 1.15
+      },
+      {
+        "match": "increased Damage|Spell Damage|Physical Damage",
+        "factor": 1.05
+      }
+    ]
+  }
 }

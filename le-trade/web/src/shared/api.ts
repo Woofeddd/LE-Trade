@@ -59,6 +59,12 @@ export interface TradeResult {
     fairValueChaos: number; priceChaos: number; seller?: string; slot?: string; rarity: string
     /** Held for a buyer since their Travel to Hideout (ADR 0006): only they can buy it until then. */
     reserved?: { by: string; until: string }
+    /** The Farmer that listed it (farmers.json label), e.g. "Heist farmer". */
+    farmer?: string
+    /** A special listing (specials.json): alternate art, Reflecting Mist, bugged. */
+    special?: string
+    /** Price history key (GET /api/le/history?key=). */
+    historyKey?: string
   }
 }
 
@@ -160,3 +166,13 @@ export function tradeData<T>(kind: 'leagues' | 'filters' | 'stats' | 'items' | '
 }
 
 export const profileUrl = (profile: string, rest = '') => `/api/le/profiles/${encodeURIComponent(profile)}${rest}`
+
+// ---- price history and market events ----
+export interface HistoryPoint { t: number; n: number; avg: number; min: number; max: number }
+export interface History { key: string; label: string; points: HistoryPoint[] }
+export const priceHistory = (key: string, hours = 168) => api<History>('GET', `/api/le/history?key=${encodeURIComponent(key)}&hours=${hours}`)
+export interface MarketEvent {
+  id: string; kind: string; label: string; headline: string; target: { type: string; name: string; base?: string }
+  start: number; end: number; price: number; demand: number; supply: number; active: boolean
+}
+export const marketEvents = () => api<{ now: number; events: MarketEvent[] }>('GET', '/api/le/events')

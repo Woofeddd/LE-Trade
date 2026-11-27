@@ -39,7 +39,16 @@ export interface CurrencyTable {
 }
 
 export const valuation = load<ValuationTable>('valuation.json')
-export const phaseTable = load<{ default: string; phases: Phase[] }>('phases.json')
+export const phaseTable = scaled(load<{ default: string; phases: Phase[] }>('phases.json'))
+
+/** The mod's "Market size" (LE_STOCK_SCALE, 1-10): every phase lists that many times its offers, restocks that much
+ *  faster and lists that many more copies of each unique; the mix and the turnover stay the phase's. Unset: 1. */
+function scaled(t: { default: string; phases: Phase[] }): { default: string; phases: Phase[] } {
+  const raw = Number(process.env.LE_STOCK_SCALE ?? '')
+  const k = Number.isFinite(raw) && raw > 0 ? Math.min(10, Math.max(1, raw)) : 1
+  if (k !== 1) for (const p of t.phases) { p.stockSize = Math.round(p.stockSize * k); p.restockPerMinute *= k; p.uniqueCopies *= k }
+  return t
+}
 export const selling = tuned(load<SellingTable>('selling.json'))
 
 /** A whole number from the environment within [min, max], or undefined when unset or not a number. */
@@ -66,7 +75,14 @@ export interface GenerationTable {
   corruptedChance: number; corruptImplicitChance: number; fracturedChance: number; craftedChance: number
   doubleInfluenceChance: number; eldritchChance: number; enchantChance: number; synthesisedChance: number; veiledChance: number; foulbornChance: number; magicChance: number; normalChance: number
   unidRareChance?: number; unidUniqueChance?: number; gemShare?: number
+  /** Uniques: share corrupted (x the phase's craftScale), what the Vaal Orb did, and the share of those corrupted twice. */
+  uniqueCorruptedChance?: number; uniqueCorruptOutcomes?: { implicit: number; nothing: number; sockets: number }; doubleCorruptChance?: number
   veiledGenericWeight?: number; runeEnchantChance?: number; unveiledShare?: number; clusterThemes?: Record<string, number>
+  rareDoubleCorruptChance?: number
+  recombinedChance?: number
+  foilChance?: number
+  foilKinds?: Record<string, number>
+  influencedUniqueChance?: number
 }
 export const generation = load<GenerationTable>('generation.json')
 
@@ -104,4 +120,20 @@ export interface FeedbackTable {
 export const buyerTable = load<BuyerTable>('buyers.json')
 export const sellerTable = load<SellerTable>('sellers.json')
 export const feedbackTable = load<FeedbackTable>('feedback.json')
+type Range = [number, number]
+export interface SpecialsTable {
+  premiumBases: Record<string, { listWeight?: number; minDivines?: number }>
+  modFloors: Record<string, number>
+  altArt: { chance: number; rarities: string[]; factor: Range; minDivines: Range; label: string }
+  reflected: { chance: number; magnitude: Range; negativeChance: number; keepUniformChance: number; label: string }
+  bugged: { chance: number; factor: Range; minDivines: Range; overRoll: Range; kinds: Record<string, number>; labels: Record<string, string> }
+}
+/** Special listings (specials.json, domain/specials.ts). The mod's settings (LE_*_ONE_IN, 0 = none) override the chances. */
+export const specialsTable = load<SpecialsTable>('specials.json')
+for (const [env, t] of [['LE_ALTART_ONE_IN', specialsTable.altArt], ['LE_REFLECTED_ONE_IN', specialsTable.reflected], ['LE_BUGGED_ONE_IN', specialsTable.bugged]] as const) {
+  const n = envInt(env, 0, 1e8)
+  if (n !== undefined) t.chance = n > 0 ? 1 / n : 0
+}
+/** How often a base is listed against others (specials.json premiumBases; 1 = as usual). */
+export const listWeight = (base: string) => specialsTable.premiumBases[base]?.listWeight ?? 1
 export const loadData = load

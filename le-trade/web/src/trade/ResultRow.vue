@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // One listing: the item's picture (left), its tooltip (middle), price, seller and Buy (right).
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { SortOf, TradeResult } from '../shared/api'
 import Icon from '../shared/Icon.vue'
 import ItemIcon from '../shared/ItemIcon.vue'
 import ItemPopup from '../shared/ItemPopup.vue'
+import PriceChart from '../shared/PriceChart.vue'
 import { ago, session, toast } from '../shared/session'
 import { itemText } from './itemText'
 import { buy, refreshListing, searchSimilar, sortBy, travel } from './run'
@@ -27,6 +28,7 @@ const reserved = computed(() => {
   const me = session.profile?.toLowerCase()
   return me && (r.by.toLowerCase() === me || results.reserved[props.r.id]) ? 'mine' : 'other'
 })
+const chart = ref(false)
 const priceLabel = computed(() => (price.value.type === '~b/o' ? 'Asking Price:' : 'Exact Price:'))
 const priceSort = computed(() => search.sort.price ?? null)
 
@@ -67,6 +69,7 @@ function ignore() {
         <button type="button" class="icon-btn" title="Refresh this listing" @click="refreshListing(r.id)"><Icon name="refresh" /></button>
         <button type="button" class="icon-btn" title="Copy item text" @click="copy"><Icon name="copy" /></button>
         <button type="button" class="icon-btn" title="Search for similar items" @click="searchSimilar(r)"><Icon name="target" /></button>
+        <button v-if="r.le?.historyKey" type="button" class="icon-btn" title="Price history" @click="chart = true"><Icon name="chart" /></button>
       </div>
       <ItemIcon :item="r.item" />
     </div>
@@ -87,6 +90,8 @@ function ignore() {
       <div class="rr-info">
         <span class="rr-account" :title="'Character: ' + r.listing.account.lastCharacterName">{{ r.listing.account.name }}</span>
         <small>listed {{ ago(r.listing.indexed) }}</small>
+        <div v-if="r.le?.farmer" class="rr-farmer" title="What this seller does in the league">{{ r.le.farmer }}</div>
+        <div v-if="r.le?.special" class="rr-special" title="A rare find">{{ r.le.special }}</div>
       </div>
       <div class="rr-btns">
         <span class="rr-status" :class="'rr-status-' + status">{{ status === 'afk' ? 'AFK' : status === 'online' ? 'Online' : 'Offline' }}</span>
@@ -99,6 +104,7 @@ function ignore() {
         <button v-if="!own" type="button" class="btn btn-small rr-ignore" @click="ignore">Ignore Player</button>
       </div>
     </div>
+    <PriceChart v-if="chart && r.le?.historyKey" :history-key="r.le.historyKey" :fair="r.le.fairValueChaos" @close="chart = false" />
   </div>
 </template>
 
@@ -131,6 +137,8 @@ function ignore() {
 .rr-status-online { background: #309630; border-color: #4dc64d; }
 .rr-status-afk { background: #a07a0a; border-color: #d8aa26; }
 .rr-status-offline { background: #8a2020; border-color: #c44; }
+.rr-farmer { color: #c8a85c; font-size: 11px; font-style: italic; }
+.rr-special { color: #e06ad8; font-size: 11px; font-weight: bold; }
 .rr-own { color: var(--text-light); font-style: italic; }
 .rr-reserved { color: var(--text-light); font-style: italic; }
 .rr-ignore { margin-left: auto; }

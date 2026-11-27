@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Small line icons drawn for LE.trade (24x24, stroke = currentColor).
-defineProps<{ name: 'search' | 'history' | 'settings' | 'about' | 'plus' | 'down' | 'up' | 'close' | 'refresh' | 'copy' | 'target' | 'bag' | 'check' }>()
+defineProps<{ name: 'search' | 'history' | 'settings' | 'about' | 'plus' | 'down' | 'up' | 'close' | 'refresh' | 'copy' | 'target' | 'bag' | 'check' | 'chart' }>()
 </script>
 
 <template>
@@ -18,5 +18,6 @@ defineProps<{ name: 'search' | 'history' | 'settings' | 'about' | 'plus' | 'down
     <template v-else-if="name === 'target'"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></template>
     <template v-else-if="name === 'bag'"><path d="M5 8h14l-1 12H6Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></template>
     <template v-else-if="name === 'check'"><path d="m5 12 5 5 9-10" /></template>
+    <template v-else-if="name === 'chart'"><path d="M4 4v16h16" /><path d="m7 15 4-4 3 3 5-6" /></template>
   </svg>
 </template>

@@ -58,6 +58,8 @@ export interface Item {
     aps?: number; crit?: number; range?: number; pdps?: number; edps?: number; dps?: number
   }
   corrupted?: boolean
+  /** Corrupted twice (Vaal Temple / double corruption): two corruption implicits. */
+  doubleCorrupted?: boolean
   /** Influences (official names: shaper, elder, crusader, redeemer, hunter, warlord). */
   influences?: Record<string, true>
   fractured?: boolean
@@ -74,6 +76,23 @@ export interface Item {
   synthesised?: boolean; veiled?: boolean
   /** Foulborn unique: one mod replaced by a mutated mod (name carries the Foulborn prefix). */
   foulborn?: boolean
+  /** Foil unique (Relic Vault / Reliquary Key): its foil finish ("Celestial Ruby", "Rainbow" ...), and the collector numbers
+   *  reasons.ts rolls for it. */
+  foil?: string; foilFactor?: number; foilMinDivines?: number
+  /** An influenced unique: its collector numbers (reasons.ts). */
+  influencedFactor?: number; influencedMinDivines?: number
+  /** A double-synthesised / double-corrupted showpiece rare: its floor in divines (reasons.ts). */
+  comboMinDivines?: number
+  /** Elevated influence mods: the floor in divines for their count (reasons.ts). */
+  elevatedMinDivines?: number
+  /** An unidentified unique sold as a gamble on its rolls (a gamble seller's): valued as that unique, not as its base. */
+  gamble?: boolean
+  /** Mirrored (Mirror of Kalandra copy or a Reflecting Mist half): cannot be modified. */
+  mirrored?: boolean
+  /** Alternate art (race / event reward copy). */
+  altArt?: boolean
+  /** A special listing (specials.ts): what the site says about it, its Fair Value factor and floor in divines. */
+  special?: { kind: 'altArt' | 'reflected' | 'bugged'; label: string; bug?: string; factor?: number; minDivines?: number }
   /** Enchants: Labyrinth enchant, or a cluster jewel's passive count / sockets / theme. */
   enchants?: ItemMod[]
 }
@@ -97,6 +116,8 @@ export interface Offer {
   repriceAt?: number
   /** Generated offers: the simulated merchant (account, character, online status). */
   merchant?: Merchant
+  /** Generated offers listed by a Farmer (farmers.json): its id. */
+  farmer?: string
   /** A Listing from a character's Merchant Tab in LE (ADR 0005): where the item lies. Never expires. */
   game?: GameListing
 }

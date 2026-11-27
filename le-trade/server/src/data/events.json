@@ -1,0 +1,34 @@
+{
+  "_note": "Market events (domain/events.ts): news that moves part of the market for a while, as in a real league. Every so often (meanHoursBetween, exponential) one of the kinds starts, at most maxActive at a time. A kind: weight (how often), target (unique: a priced unique between minChaos and maxChaos at today's league day; gem: a priced skill gem; tag: rares with a mod of one of the tags), hours [min, max] it lasts, and at its peak priceFactor and demandFactor [min, max] (the Fair Value and how many buyers want it) and supplyFactor (extra copies listed: 4 = four times the usual listings of it). The effect rises to its peak over riseShare of the event and fades back after. headlines: one is picked; {name} is the target. Off: enabled false.",
+  "enabled": true,
+  "meanHoursBetween": 3,
+  "maxActive": 4,
+  "riseShare": 0.25,
+  "kinds": {
+    "streamer": {
+      "label": "Build spike", "weight": 3, "target": "unique", "minChaos": 5, "maxChaos": 2000,
+      "hours": [4, 24], "priceFactor": [1.8, 4], "demandFactor": [2.5, 5], "supplyFactor": 1,
+      "headlines": ["A popular streamer's build uses {name}: everyone wants one", "{name} builds are all over the forums", "A league starter guide recommends {name}: demand is surging"]
+    },
+    "gemSpike": {
+      "label": "Skill spike", "weight": 2, "target": "gem", "minChaos": 3, "maxChaos": 1500,
+      "hours": [6, 30], "priceFactor": [1.5, 3], "demandFactor": [2, 4], "supplyFactor": 1,
+      "headlines": ["{name} is the build of the week", "A new {name} setup clears everything: the gem is in demand"]
+    },
+    "nerf": {
+      "label": "Nerf", "weight": 1.5, "target": "unique", "minChaos": 20, "maxChaos": 50000,
+      "hours": [12, 48], "priceFactor": [0.35, 0.65], "demandFactor": [0.3, 0.6], "supplyFactor": 2,
+      "headlines": ["Patch notes: {name} is getting nerfed, holders are dumping it", "GGG announces changes to {name}: prices are falling"]
+    },
+    "flood": {
+      "label": "Supply flood", "weight": 1.5, "target": "unique", "minChaos": 3, "maxChaos": 800,
+      "hours": [6, 24], "priceFactor": [0.45, 0.75], "demandFactor": [0.9, 1.1], "supplyFactor": 5,
+      "headlines": ["A farming strategy drops {name} by the dozen: the market is flooded", "Everyone is running the content that drops {name}"]
+    },
+    "meta": {
+      "label": "Meta shift", "weight": 2, "target": "tag", "tags": ["minion", "caster", "attack", "critical", "chaos", "fire", "cold", "lightning", "physical", "energy_shield", "life", "speed"],
+      "hours": [12, 48], "priceFactor": [1.3, 2], "demandFactor": [1.5, 2.5], "supplyFactor": 1,
+      "headlines": ["{name} builds are the meta this week: gear for them sells fast", "Top racers switched to {name} builds"]
+    }
+  }
+}

@@ -8,6 +8,7 @@ import { startPolling } from '../shared/session'
 import ResultList from './ResultList.vue'
 import SearchPanel from './SearchPanel.vue'
 import SidePanels from './SidePanels.vue'
+import MarketNews from './MarketNews.vue'
 import { runSearch } from './run'
 import { applyQuery, clearSearch, data, decodeSearch, loadData, results, search } from './store'
 
@@ -64,6 +65,7 @@ onMounted(async () => {
   <div class="page">
     <Masthead page="trade" @market-changed="marketChanged" />
     <NavTabs :active="tab" :search-href="searchHref" @tab="setTab" />
+    <MarketNews />
     <main class="trade-main">
       <div v-if="loadError" class="load-error">{{ loadError }}</div>
       <template v-if="data.ready">

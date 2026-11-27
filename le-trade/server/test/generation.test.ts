@@ -97,7 +97,8 @@ test('every explicit mod comes from a pool of its base (normal, influence, clust
     const b = baseByName.get(it.baseType)!
     const keys = [b.pool, ...Object.values(b.influence ?? {}), ...(b.cluster?.themes.map(t => t.pool) ?? []), ...(b.crafted ? [b.crafted] : [])]
     const allowed = new Set(keys.flatMap(k => (pools[k] ?? []).map(e => e.mod)))
-    for (const m of it.mods) if (!m.veiled) assert.ok(allowed.has(m.id), `${it.baseType}: ${m.id} not in its pools`)
+    // Recombinator-only mods (a recombined rare) come from no pool.
+    for (const m of it.mods) if (!m.veiled && !m.id.startsWith('RecombinatorSpecial')) assert.ok(allowed.has(m.id), `${it.baseType}: ${m.id} not in its pools`)
     assert.ok(!it.mods.some(m => /Royale/.test(m.id)), `${it.baseType}: PoE Royale mod`)
   }
 })

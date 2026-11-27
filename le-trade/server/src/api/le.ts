@@ -9,6 +9,7 @@ import { SpecError, toGiveSpec } from '../domain/item-spec.ts'
 import type { RateSource } from '../domain/rates.ts'
 import type { Item, Offer, Price } from '../domain/types.ts'
 import { fairValueChaos } from '../domain/valuation.ts'
+import { historyLabel } from '../domain/history.ts'
 import { EquipError, compareEquip, equip, slotsFor } from '../domain/equipment.ts'
 import { LEAGUE, offerOfToken, toTradeResult } from './trade.ts'
 import { pack } from './character-window.ts'
@@ -62,7 +63,35 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     const rows = market.salesLog.filter(s => (!req.query.kind || s.kind === req.query.kind) && s.at > since)
     return { leagueDay: market.phase.leagueDay, total: market.salesLog.length, sales: rows.slice(-limit) }
   })
+  // ---- price history and market events (the site's charts and news) ----
+  app.get<{ Querystring: { key?: string; hours?: string } }>('/api/le/history', { logLevel: 'warn' }, async (req, reply) => {
+    const key = req.query.key ?? ''
+    if (!/^(unique|gem|rare|class|base):.{1,80}$/.test(key)) return reply.code(400).send({ error: 'invalid key' })
+    const hours = Math.min(24 * 30, Math.max(1, Number(req.query.hours ?? 168) || 168))
+    return { key, label: historyLabel(key), points: market.history.series(key, hours) }
+  })
+  app.get('/api/le/events', { logLevel: 'warn' }, async () => {
+    const now = Date.now()
+    return { now, events: market.events.recent(now).map(e => ({ ...e, active: e.start <= now && e.end > now })) }
+  })
+  // Dev: start a market event now (kind: streamer, gemSpike, nerf, flood, meta; empty: any).
+  app.post<{ Body: { kind?: string } }>('/api/le/dev/events', async (req, reply) => {
+    const e = market.startEvent(req.body?.kind || undefined)
+    return e ?? reply.code(409).send({ error: 'no event could start (unknown kind, or no target fits)' })
+  })
   app.post('/api/le/dev/console', async () => ({ message: openMarketConsole(Number(process.env.PORT ?? 3000)) }))
+  // Market time (the mod's /letrade day, speed, pause, time reset): the league day moves on at `speed` x real time.
+  app.get('/api/le/time', { logLevel: 'warn' }, async () => market.timeNow())
+  app.put<{ Body: { day?: number; fresh?: boolean; speed?: number; reset?: boolean } }>('/api/le/time', async (req, reply) => {
+    try {
+      const b = req.body ?? {}
+      if (b.speed !== undefined) market.setSpeed(Number(b.speed))
+      if (b.reset) market.setDay(1, !!b.fresh)
+      else if (b.day !== undefined) market.setDay(Number(b.day), !!b.fresh)
+      exchange.reset()
+      return market.timeNow()
+    } catch (e) { return fail(reply, e) }
+  })
   app.get('/api/le/dev/clock', { logLevel: 'warn' }, async () => ({ phase: market.phase.id, leagueDay: market.phase.leagueDay, clock: market.clock }))
   app.put<{ Body: { minutesPerDay?: number | null; day?: number } }>('/api/le/dev/clock', async (req, reply) => {
     try { market.setClock(req.body.minutesPerDay ?? null, req.body.day); exchange.reset(); return { phase: market.phase.id, leagueDay: market.phase.leagueDay, clock: market.clock } }
