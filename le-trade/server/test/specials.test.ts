@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { phaseTable } from '../src/domain/data.ts'
 import { Rng } from '../src/domain/rng.ts'
-import { generateForced, sideCaps } from '../src/domain/generator.ts'
+import { affixRules } from '../src/domain/catalog.ts'
+import { generateForced } from '../src/domain/generator.ts'
 import { bug, floorDivines, reflect, specials } from '../src/domain/specials.ts'
 import { toGiveSpec } from '../src/domain/item-spec.ts'
 
@@ -13,7 +14,8 @@ test('Simplex Amulets keep to one prefix and two suffixes, with doubled lines an
   const rng = new Rng(3)
   for (let i = 0; i < 30; i++) {
     const it = rare(rng, 'accessory.amulet', 'Simplex Amulet')
-    assert.deepEqual(sideCaps(it.implicits), [1, 2])
+    const r = affixRules(['MaxPrefixMaxSuffixImplicitE2'].filter(() => false).concat(it.implicits?.map(m => m.id) ?? []))
+    assert.deepEqual([r.prefixes, r.suffixes], [1, 2])
     assert.ok(it.mods!.filter(m => m.kind === 'prefix').length <= 1 && it.mods!.filter(m => m.kind === 'suffix').length <= 2)
     if (!it.corrupted) assert.equal(floorDivines(it), specials.premiumBases['Simplex Amulet'].minDivines)
   }

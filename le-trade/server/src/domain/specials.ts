@@ -2,7 +2,8 @@
 // and "bugged" items (something the game should never have made). They are rare on purpose; each one carries a label
 // the site shows, a Fair Value factor (valuation.ts) and a floor in divines (Market.fairValue).
 import { baseByName, catalogBases, catalogMods, pools } from './catalog.ts'
-import { addInfluence, poolOf, refresh, rerender, rollMod, sideCaps, synthesise, withMod } from './generator.ts'
+import { effectOf } from './catalog.ts'
+import { addInfluence, poolOf, refresh, rerender, rollMod, rulesOf, synthesise, withMod } from './generator.ts'
 import { specialsTable, type SpecialsTable } from './data.ts'
 import type { Rng } from './rng.ts'
 import type { Item, ItemMod } from './types.ts'
@@ -49,10 +50,11 @@ export function reflect(rng: Rng, item: Item): Item {
   let signs = mods.map(() => (rng.next() < R.negativeChance ? -1 : 1))
   // Heavily skewed against an all-positive / all-negative result.
   for (let t = 0; t < 5 && mods.length > 1 && signs.every(x => x === signs[0]) && rng.next() >= R.keepUniformChance; t++) signs = mods.map(() => (rng.next() < R.negativeChance ? -1 : 1))
+  const rules = rulesOf(item)
   mods.forEach((m, i) => {
     const f = lerp(rng, R.magnitude) * signs[i]
     m.values = m.values.map(v => Math.trunc(v * f))
-    const lines = rerender(m, m.values)
+    const lines = rerender(m, m.values, rules)
     if (lines) m.lines = lines
   })
   item.mirrored = true
@@ -83,7 +85,7 @@ export function bug(rng: Rng, item: Item, kind?: string): Item | null {
     const def = catalogMods.get(m.id)
     const f = 1 + lerp(rng, B.overRoll)
     m.values = m.values.map((v, i) => { const top = Math.max(def?.stats[i]?.min ?? v, def?.stats[i]?.max ?? v); return v > 0 ? Math.max(v + 1, Math.round(top * f)) : v })
-    const lines = rerender(m, m.values)
+    const lines = rerender(m, m.values, rulesOf(item))
     if (lines) { m.lines = lines; ok = true }
   } else if (k === 'extraAffix') ok = extraAffix(rng, item)
   else if (k === 'influencedSynthesised') {
@@ -125,7 +127,7 @@ function foreignMod(rng: Rng, item: Item): boolean {
 /** One prefix or suffix more than the base allows (a 4-mod Simplex, a 4-prefix ring). */
 function extraAffix(rng: Rng, item: Item): boolean {
   const base = baseByName.get(item.baseType)!
-  const [pre, suf] = sideCaps(item.implicits)
+  const rules = rulesOf(item), pre = rules.prefixes, suf = rules.suffixes
   const fams = new Set((item.mods ?? []).flatMap(m => catalogMods.get(m.id)?.families ?? []))
   const gen = rng.next() < 0.5 ? 1 : 2
   const e = rng.weighted(poolOf(base.pool, item.ilvl).filter(x => x.def.generation === gen && !x.def.families.some(f => fams.has(f))), x => x.weight)
@@ -135,7 +137,7 @@ function extraAffix(rng: Rng, item: Item): boolean {
   // Fill that side past its cap.
   let fill = Math.max(1, cap - mods.filter(m => m.kind === kind).length + 1)
   for (let x: typeof e | undefined = e; x && fill > 0; fill--) {
-    x.def.families.forEach(f => fams.add(f)); mods.push(rollMod(rng, x.def, kind))
+    x.def.families.forEach(f => fams.add(f)); mods.push(rollMod(rng, x.def, kind, undefined, effectOf(rules, kind)))
     x = rng.weighted(poolOf(base.pool, item.ilvl).filter(y => y.def.generation === gen && !y.def.families.some(f => fams.has(f))), y => y.weight)
   }
   mods.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'prefix' ? -1 : 1))

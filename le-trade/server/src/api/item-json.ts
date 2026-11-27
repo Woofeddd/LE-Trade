@@ -1,5 +1,5 @@
 // An Item in the official API's item format (trade fetch and character-window), shared by both.
-import { baseByName, craftedLines, enchantLines, explicitLines, fracturedLines, implicitLines, mutatedLines, veiledLines } from '../domain/catalog.ts'
+import { baseByName, craftedLines, craftedOf, displayLines, enchantLines, explicitLines, explicitOf, fracturedLines, fracturedOf, implicitLines, mutatedLines, veiledLines } from '../domain/catalog.ts'
 import { gemByName } from '../domain/gems.ts'
 import type { Item, ItemMod } from '../domain/types.ts'
 
@@ -50,9 +50,7 @@ function sockets(it: Item) {
   return it.sockets.flatMap((g, group) => [...g].map(c => ({ group, attr: ATTR[c], sColour: c })))
 }
 
-const plain = (it: Item) => (it.mods ?? []).filter(m => !m.fractured && !m.crafted && !m.veiled && !m.mutated)
-const fracturedOf = (it: Item) => (it.mods ?? []).filter(m => m.fractured)
-const craftedOf = (it: Item) => (it.mods ?? []).filter(m => m.crafted)
+const plain = explicitOf
 
 function extendedMods(mods: ItemMod[]) {
   return mods.map(m => ({
@@ -60,7 +58,15 @@ function extendedMods(mods: ItemMod[]) {
     magnitudes: m.lines.filter(l => l.trade).map(l => ({ hash: l.trade!, min: l.value ?? 0, max: l.value ?? 0 })),
   }))
 }
-function hashes(mods: ItemMod[]) {
+/** One entry per tooltip line, in the line order of explicitMods/craftedMods/… (displayLines): its stat id and the
+ *  indexes of the mods behind it in extended.mods. Clients put a line's tier label (P6, S2) by this. */
+function hashes(mods: ItemMod[], baseType: string) {
+  const out: [string, number[]][] = []
+  for (const l of displayLines(mods, baseType)) if (l.trade) out.push([l.trade, l.mods])
+  return out
+}
+/** Enchants and implicits keep their order (no tier labels): one entry per line with a stat id. */
+function plainHashes(mods: ItemMod[]) {
   const out: [string, number[]][] = []
   mods.forEach((m, i) => m.lines.forEach(l => { if (l.trade) out.push([l.trade, [i]]) }))
   return out
@@ -133,9 +139,9 @@ export function itemJson(it: Item, league: string): ApiItem {
         ...(it.fractured ? { fractured: extendedMods(fracturedOf(it)) } : {}), ...(craftedOf(it).length ? { crafted: extendedMods(craftedOf(it)) } : {}),
       },
       hashes: {
-        ...(it.enchants?.length ? { enchant: hashes(it.enchants) } : {}),
-        explicit: hashes(plain(it)), ...(it.implicits?.length ? { implicit: hashes(it.implicits) } : {}),
-        ...(it.fractured ? { fractured: hashes(fracturedOf(it)) } : {}), ...(craftedOf(it).length ? { crafted: hashes(craftedOf(it)) } : {}),
+        ...(it.enchants?.length ? { enchant: plainHashes(it.enchants) } : {}),
+        explicit: hashes(plain(it), it.baseType), ...(it.implicits?.length ? { implicit: plainHashes(it.implicits) } : {}),
+        ...(it.fractured ? { fractured: hashes(fracturedOf(it), it.baseType) } : {}), ...(craftedOf(it).length ? { crafted: hashes(craftedOf(it), it.baseType) } : {}),
       },
     },
   }

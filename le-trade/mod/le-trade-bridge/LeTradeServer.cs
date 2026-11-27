@@ -10,7 +10,7 @@ namespace LeTrade.Bridge;
 
 /// <summary>The settings the player tunes in Waypoint (settings.json, ADR 0007).</summary>
 sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan, bool AsyncWindow, bool MarketConsole,
-    int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, int MarketSize = 4,
+    int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
     int AltArtOneIn = 100000, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100)
 {
     /// <summary>The performance settings as one value: a running server with other ones is restarted (LeTradeServer.Ensure).</summary>

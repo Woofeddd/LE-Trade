@@ -139,6 +139,12 @@
       },
       "advanced": true
     },
+    "faustusExchange": {
+      "type": "bool", "default": true,
+      "label": "Faustus trades at LE.trade's economy",
+      "description": "Faustus's Currency Exchange trades every currency item at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league (within 10%), rare ones only from the day they really appeared. Turn the liveeconomy mod off with it. Off: the exchange keeps its own rates (liveeconomy's or LocalExile's).",
+      "when": { "autostart": true }
+    },
     "asyncWindow": {
       "type": "bool",
       "default": true,

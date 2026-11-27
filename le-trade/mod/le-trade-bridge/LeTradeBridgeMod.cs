@@ -33,6 +33,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     MarketPurchases _purchases = null!;
     ServerChoices _choices = null!;
     Timer? _scan;
+    FaustusExchange? _exchange;
     bool _disposed;
     bool _serverEnsured;
 
@@ -67,6 +68,8 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         // Phase D (spike): the client's Trade Market panel, answered from LE.trade's trade API.
         var panel = new MarketPanel(mod, () => _choices.Port, _purchases);
         foreach (ushort request in MarketPanel.Requests) GameEvents.Packet(request).Add(id, panel.OnRequest);
+        // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).
+        if (_choices.FaustusExchange && _choices.Autostart) _exchange = new FaustusExchange(mod, () => _choices.Port);
         _scan = new Timer(_ => Scan(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(250));
         mod.Log($"serving {Root} (protocol {Protocol})");
     }
@@ -114,6 +117,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     public void Dispose()
     {
         lock (_scanning) _disposed = true;
+        _exchange?.Dispose();
         using (var stopped = new ManualResetEvent(false))
             if (_scan?.Dispose(stopped) == true) stopped.WaitOne(TimeSpan.FromSeconds(2));
         // Unanswered requests stay for the next load. loaded.json goes only when it is this Gateway's.
