@@ -85,7 +85,7 @@ export interface Item {
   comboMinDivines?: number
   /** Elevated influence mods: the floor in divines for their count (reasons.ts). */
   elevatedMinDivines?: number
-  /** An unidentified unique sold as a gamble on its rolls (a gamble seller's): valued as that unique, not as its base. */
+  /** An unidentified unique from a gamble seller (often in bulk). Valued like every unidentified unique: as that unique. */
   gamble?: boolean
   /** Mirrored (Mirror of Kalandra copy or a Reflecting Mist half): cannot be modified. */
   mirrored?: boolean

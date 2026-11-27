@@ -1,8 +1,8 @@
 diff --git a/src/GameServer.Core/Protocol/Instance/InstanceProtocol.cs b/src/GameServer.Core/Protocol/Instance/InstanceProtocol.cs
-index b2acd9f7b..ef6a3524d 100644
+index b2acd9f7b..d1e5d141d 100644
 --- a/src/GameServer.Core/Protocol/Instance/InstanceProtocol.cs
 +++ b/src/GameServer.Core/Protocol/Instance/InstanceProtocol.cs
-@@ -883,6 +883,11 @@ public static class InstanceProtocol
+@@ -883,6 +883,24 @@ public static class InstanceProtocol
              // Custom mod envelope (non-retail): u16 BE 0xF7E0, u32 BE payloadLen (<= ModEnvelopeMaxPayload), payload bytes.
              case ModEnvelopeId:
                  return MeasureModEnvelope(data, out length);
@@ -11,10 +11,23 @@ index b2acd9f7b..ef6a3524d 100644
 +            // (0x1408c1070); 0x1e8/0x1ea u16 BE + bytes + u8 (0x1408c1230).
 +            case 0x01e2 or 0x01e4 or 0x01e6 or 0x01e8 or 0x01ea:
 +                return MeasureTradeMarket(id, data, out length);
++            // Ctrl + click of an inventory item into a merchant tab, priced in the dialog that opens (writer 0x141fa2510,
++            // sender 0x140b05b50): u16 id, u8 (1: expanded inventory), u32 BE item id, WStr note, u32 BE tab inventory id,
++            // u8 + u8 token. Live 2026-11-26: 01A2 00 4000000D 000D "~b/o 1 divine" 00000A00 90 86.
++            case 0x01a2:
++            {
++                length = 0;
++                if (data.Length < 9) return WireMeasure.Incomplete;
++                var status = LoginReader.TryMeasureWStr(data[7..], out int textLength);
++                if (status != WireMeasure.Ok) return status;
++                if (data.Length < 7 + textLength + 6) return WireMeasure.Incomplete;
++                length = 7 + textLength + 6;
++                return WireMeasure.Ok;
++            }
              default:
                  if (KnownClientLength(id) is int fixedLen) { length = fixedLen; return WireMeasure.Ok; }
                  length = 0;
-@@ -890,6 +895,37 @@ public static class InstanceProtocol
+@@ -890,6 +908,37 @@ public static class InstanceProtocol
          }
      }
  
@@ -52,7 +65,7 @@ index b2acd9f7b..ef6a3524d 100644
      static WireMeasure FromNullableLength(int? len, out int length)
      {
          if (len is int v) { length = v; return WireMeasure.Ok; }
-@@ -1103,6 +1139,12 @@ public sealed record AreaInstance(uint InstanceId, ushort AreaHash, uint Seed, b
+@@ -1103,6 +1152,12 @@ public sealed record AreaInstance(uint InstanceId, ushort AreaHash, uint Seed, b
      IReadOnlyDictionary<uint, int>? DisplayStats = null, IReadOnlyList<byte>? Rulesets = null,
      IReadOnlyList<byte>? PreloadGroups = null)
  {
