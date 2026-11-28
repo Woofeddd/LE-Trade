@@ -20,6 +20,8 @@ export interface ApiItem {
   league?: string
   sockets?: Socket[]
   properties?: Property[]
+  /** Gem experience below the maximum level (official API: progress 0..1). */
+  additionalProperties?: (Property & { progress?: number })[]
   requirements?: Property[]
   enchantMods?: string[]
   implicitMods?: string[]
@@ -29,6 +31,9 @@ export interface ApiItem {
   veiledMods?: string[]
   mutatedMods?: string[]
   corrupted?: boolean
+  /** Mirrored (official API name). */
+  duplicated?: boolean
+  split?: boolean
   fractured?: boolean
   synthesised?: boolean
   mutated?: boolean
@@ -61,6 +66,8 @@ export interface TradeResult {
     player?: boolean
     /** Held for a buyer since their Travel to Hideout (ADR 0006): only they can buy it until then. */
     reserved?: { by: string; until: string }
+    /** Gems (no game item) and Heist trinkets (untested in the game): not buyable in game yet. */
+    notInGame?: boolean
     /** The Farmer that listed it (farmers.json label), e.g. "Heist farmer". */
     farmer?: string
     /** A special listing (specials.json): alternate art, Reflecting Mist, bugged. */

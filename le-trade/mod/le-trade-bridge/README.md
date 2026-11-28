@@ -8,9 +8,10 @@ In game, the Trade Market panel searches the same market, and Faustus's Currency
 at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league
 (see Faustus's Currency Exchange below).
 
-Works with LocalExile **v0.6.1-beta**. Two in-game extras need LocalExile with the patch in
-`le-trade/localexile-patches/` (not yet in the official release): the in-game Trade Market panel searching LE.trade,
-and the "Leave Hideout" button in someone else's hideout. Everything else works on the official release.
+Works with LocalExile's development build (`main` from commit `b46345409`); v0.6.1-beta is not supported. LocalExile is
+not part of LE.trade: get it yourself. The in-game Trade Market framing, "Leave Hideout" and Ctrl + click with a price
+into a merchant tab are LocalExile's own there. The mod turns off the game client's Trade Market rate limit (5 bytes of
+`Client\Game.patched.exe`, setting `clientRateLimitOff`): see [CLIENT-PATCH.md](../../../CLIENT-PATCH.md).
 
 The market, listings and database stay in `data\mods\le-trade-bridge` and `data\le-trade`; an update keeps them.
 
@@ -22,14 +23,28 @@ The market, listings and database stay in `data\mods\le-trade-bridge` and `data\
 | `port` | 3100 | `http://localhost:<port>/` |
 | `openBrowser` | true | `/letrade` opens the default browser (only for a player on this computer) |
 | `lan` | false | listen on every address instead of 127.0.0.1 (advanced) |
-| `marketConsole` | true | the server opens the Market console window (live sales of the market simulation); takes effect at the next server start (advanced) |
-| `maxOffers` | 25000 | caps the generated offers of every League Phase (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
-| `tickSeconds` | 5 | market tick in seconds (`LE_TICK_SECONDS`, overrides `selling.json`) (advanced) |
-| `revalueMinutes` | 10 | living market round in minutes, 0 = off (`LE_REVALUE_MINUTES`, overrides `selling.json` `living`) (advanced) |
+| `performance` | normal | Low end / Normal / High end / Custom: sets max offers, market size, tick, living market round, server memory limit and price history days (table below) |
+| `maxOffers` | 100000 | Custom only (advanced): caps the generated offers of every League Phase (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
+| `marketSize` | 4 | Custom only (advanced): how many players list (`LE_STOCK_SCALE`) |
+| `tickSeconds` | 5 | Custom only (advanced): market tick in seconds (`LE_TICK_SECONDS`, overrides `selling.json`) |
+| `revalueMinutes` | 10 | Custom only (advanced): living market round in minutes, 0 = off (`LE_REVALUE_MINUTES`, overrides `selling.json` `living`) |
+| `memoryLimitMb` | 0 | Custom only (advanced): Node heap cap of the server (`--max-old-space-size`), 0 = Node's own |
+| `historyDays` | 7 | Custom only (advanced): days of hourly price history kept (`LE_HISTORY_DAYS`) |
 | `faustusExchange` | true | Faustus's Currency Exchange trades at LE.trade's 3.29 economy (below); turn the liveeconomy mod off with it |
 | `asyncWindow` | true | Faustus's "Purchase Items" opens the game's Merchant window; off: the plain vendor window (advanced) |
+| `clientRateLimitOff` | true | changes 5 bytes of `Client\Game.patched.exe` at the next start so the client's own Trade Market rate limit never locks; off puts the original bytes back ([CLIENT-PATCH.md](../../../CLIENT-PATCH.md)) |
 
 A change to port, LAN or the performance settings restarts the LE.trade server.
+
+| Performance | Max offers | Market size | Tick | Living market | Memory limit | Price history |
+|---|---|---|---|---|---|---|
+| Low end | 15,000 | 1 | 10 s | 30 min | 768 MB | 3 days |
+| Normal | 40,000 | 2 | 5 s | 15 min | Node's own | 7 days |
+| High end | 100,000 | 4 | 5 s | 10 min | Node's own | 7 days |
+| Custom | the advanced values | | | | | |
+
+Measured on a fresh late-league market (`late` phase): Low end 18,761 offers, 180 MB heap, 475 MB process memory; High end
+124,778 offers, 654 MB heap, 1.4 GB process memory. The copies of each unique (listUniques) come on top of Max offers.
 
 ## Build and install
 
@@ -43,8 +58,6 @@ reloads it; Waypoint shows it under Mods. Without `BundleServer` the build copie
 warns that there is none). Release zips: `le-trade\scripts\package-release.ps1`.
 
 ## The LE.trade server
-
-Setting **Market console window** (advanced, default on): the server opens a console window that shows the market simulation's sales live (`--le-cli watch`); it closes with the server.
 
 The Gateway that runs the game (the one `loaded.json` names) starts `server\le-trade-server.mjs` with LocalExile's own
 `Tools\node\node.exe`: no shell, no npm at the player's. Its database, icon mirror and `server.log` are in

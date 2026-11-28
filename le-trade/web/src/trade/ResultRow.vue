@@ -98,6 +98,7 @@ function ignore() {
         <span class="rr-status" :class="'rr-status-' + status">{{ status === 'afk' ? 'AFK' : status === 'online' ? 'Online' : 'Offline' }}</span>
         <span v-if="own" class="rr-own">Your listing</span>
         <span v-else-if="reserved" class="rr-reserved" :title="reserved === 'mine' ? 'Held for you until you buy it or leave the hideout' : 'Another player travelled to this item: only they can buy it for now'">{{ reserved === 'mine' ? 'Reserved for you' : 'Reserved' }}</span>
+        <span v-else-if="session.state?.game && r.le?.notInGame" class="rr-reserved" :title="r.item.frameType === 4 ? 'Gems cannot be delivered to the game yet. Buying them in game comes in a later LE.trade version' : 'Heist trinkets are not tested in the game yet. Buying them in game comes in a later LE.trade version'">Not buyable in game yet</span>
         <button v-else-if="session.state?.game" type="button" class="btn btn-small" :disabled="reserved === 'other'" title="Go to the seller's hideout in game and buy it from Faustus (Purchase Items)" @click="travel(r)">Travel to Hideout</button>
         <button v-else type="button" class="btn btn-small" :disabled="bought" title="Buy instantly" @click="buy(r)">
           {{ bought ? (session.state?.game ? 'Delivered' : 'Bought') : 'Buy' }}

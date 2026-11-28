@@ -51,6 +51,8 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         Directory.CreateDirectory(Events);
         try { if (Serving()) EnsureServer(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"writing {Loaded} failed: {e.Message}"); }
+        // The client's own Trade Market rate limit (Client\Game.patched.exe, before the client starts).
+        mod.Log(ClientRateLimit.Apply(_choices.ClientRateLimitOff));
         string id = mod.Manifest.Id;
         // Not "/trade": the client keeps that one for itself (it never reaches the server).
         GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset", OpenTrade);
@@ -63,7 +65,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         var shops = new MerchantShops(mod, notes, _sales);
         GameEvents.AreaTick.Add(id, GameEvents.Always(shops.Tick));
         GameEvents.Packet(InstanceItems.SetItemNoteId).Add(id, shops.OnSetNote);
-        GameEvents.Packet(MerchantShops.ListWithPriceId).Add(id, shops.OnListWithPrice);
+        // C->S 0x01a2 (Ctrl + click with a price into a merchant tab) is LocalExile's own since LocalExile#1643.
         // The Wealth page: the personal stash, inventory, gold and earnings of each account, as a snapshot.
         GameEvents.AreaTick.Add(id, GameEvents.Always(new StashSnapshots(mod).Tick));
         // Phase C: buying in game (Faustus "Purchase Items" in another hideout or the Market Hideout).
