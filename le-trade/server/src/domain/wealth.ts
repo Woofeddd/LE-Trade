@@ -2,7 +2,7 @@
 // worth moves over time.
 //
 //  - Source "game" (LE_BRIDGE=localexile): the le-trade-bridge mod's stash snapshot (StashSnapshots.cs,
-//    data/le-trade/stash/<account>@<league>.json): every personal stash tab, the main inventory, the account's gold and the
+//    data/mods/le-trade-bridge/stash/<account>@<league>.json): every personal stash tab, the main inventory, the account's gold and the
 //    Merchant Tab earnings not yet collected; plus the account's Merchant Tabs as LE.trade already holds them.
 //    Source "simulated": the Profile's own items (not equipped), its Listings and its wallet.
 //  - Price: currency and other stackables at Faustus's exchange for the league day (faustus.ts, the same rolled prices the
@@ -31,7 +31,7 @@ export interface StashSnapshotTab {
   tab: number; name: string; type: string; position: number; hidden: boolean
   colour: { r: number; g: number; b: number } | null; items: StashEntry[]
 }
-/** One account's personal stash in one league (data/le-trade/stash/). */
+/** One account's personal stash in one league (data/mods/le-trade-bridge/stash/). */
 export interface StashSnapshot {
   protocol: number; account: string; league: string; character: string; gold: number
   tabs: StashSnapshotTab[]; inventory: StashEntry[]; earnings: { base: string; amount: number }[]; updated: string

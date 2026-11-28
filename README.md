@@ -38,7 +38,7 @@ By hand: download `le-trade-bridge-<version>.zip` from the [releases](../../rele
 `Mods/Binaries/le-trade-bridge/` of your LocalExile folder.
 
 Uninstall: delete `Mods/Binaries/le-trade-bridge/`. To undo the client patch first, turn the setting off and start
-the game once. Market data stays in `data/le-trade/`.
+the game once. Market data stays in `data/mods/le-trade-bridge/`.
 
 ## Settings (Waypoint)
 

@@ -72,12 +72,12 @@ export class WaypointToolsGiver implements ItemGiver {
 
 /**
  * P5 step 3: LE.trade's own mod, le-trade-bridge (le-trade/mod/le-trade-bridge): the same file protocol under
- * data/le-trade/ (requests/, replies/), plus events/ for what happens in game (Faustus's shop, ASYNC-TRADE.md).
+ * data/mods/le-trade-bridge/ (requests/, replies/), plus events/ for what happens in game (Faustus's shop, ASYNC-TRADE.md).
  */
 export class BridgeClient {
   private readonly dir: string
   constructor(localExileDir: string, private timeoutMs = 5_000, private pollMs = 50) {
-    this.dir = join(localExileDir, 'data', 'le-trade')
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge')
   }
 
   /** The mod's loaded.json when a running Gateway serves it, else null. */
@@ -115,7 +115,7 @@ export class BridgeClient {
 }
 
 /**
- * ASYNC-TRADE.md phase A: follows the Merchant Tab snapshots the mod writes (data/le-trade/merchant/<account>@<league>.json)
+ * ASYNC-TRADE.md phase A: follows the Merchant Tab snapshots the mod writes (data/mods/le-trade-bridge/merchant/<account>@<league>.json)
  * and keeps the market's Merchant Tab Listings equal to them. At start, Listings whose snapshot is gone are dropped.
  */
 export class MerchantFeed {
@@ -125,7 +125,7 @@ export class MerchantFeed {
 
   constructor(localExileDir: string, private sync: (s: MerchantSnapshot) => { listed: number; skipped: string[] },
     private dropExcept: (keys: Set<string>) => number, private log: (m: string) => void = () => {}) {
-    this.dir = join(localExileDir, 'data', 'le-trade', 'merchant')
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'merchant')
   }
 
   /** Reads every snapshot once (dropping Listings without one), then follows changes every `intervalMs`. */
@@ -168,7 +168,7 @@ export class MerchantFeed {
 }
 
 /**
- * The Wealth page: follows the stash snapshots the mod writes (data/le-trade/stash/<account>@<league>.json, StashSnapshots.cs)
+ * The Wealth page: follows the stash snapshots the mod writes (data/mods/le-trade-bridge/stash/<account>@<league>.json, StashSnapshots.cs)
  * and hands each new one to `take`. The mod writes only for characters online and only on a change.
  */
 export class StashFeed {
@@ -177,7 +177,7 @@ export class StashFeed {
   private timer: NodeJS.Timeout | null = null
 
   constructor(localExileDir: string, private take: (s: StashSnapshot) => void, private log: (m: string) => void = () => {}) {
-    this.dir = join(localExileDir, 'data', 'le-trade', 'stash')
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'stash')
   }
 
   async start(intervalMs = 1000): Promise<void> {
@@ -222,7 +222,7 @@ export function normalAddress(a: string): string {
 }
 
 /**
- * Auto login: who plays on which machine. The mod writes data/le-trade/players.json (character, account, league, client
+ * Auto login: who plays on which machine. The mod writes data/mods/le-trade-bridge/players.json (character, account, league, client
  * address); a browser from the same address is that player. Only while the mod's Gateway runs (a stale file says nothing).
  */
 export class GamePlayers {
@@ -230,7 +230,7 @@ export class GamePlayers {
   private cache: { mtime: number; players: GamePlayer[] } | null = null
 
   constructor(localExileDir: string, private bridge: BridgeClient) {
-    this.file = join(localExileDir, 'data', 'le-trade', 'players.json')
+    this.file = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'players.json')
   }
 
   async all(): Promise<GamePlayer[]> {

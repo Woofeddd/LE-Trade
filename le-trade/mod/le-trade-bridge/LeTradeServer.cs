@@ -43,12 +43,12 @@ sealed record Tuned(int MaxOffers, int MarketSize, int TickSeconds, int RevalueM
 /// <summary>
 /// Starts the LE.trade server that ships in the mod's <c>server/</c> folder with LocalExile's own Node (ADR 0007), so the player
 /// needs no shell. It runs while the Gateway runs: a job object ends it with the Gateway, a crash included. A mod reload keeps
-/// a running server of the same bundle and settings (<c>data/le-trade/server.json</c>), so the market does not restart on
+/// a running server of the same bundle and settings (<c>data/mods/le-trade-bridge/server.json</c>), so the market does not restart on
 /// every build.
 /// </summary>
 sealed class LeTradeServer
 {
-    static readonly string Root = Path.Combine("data", "le-trade");
+    static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
     static readonly string StateFile = Path.Combine(Root, "server.json");
     /// <summary>What the server keeps (database, icon mirror, log): LocalExile's place for a mod's data, which an update keeps.</summary>
     static readonly string DataDir = Path.Combine("data", "mods", "le-trade-bridge");

@@ -9,7 +9,7 @@ namespace LeTrade.Bridge;
 
 /// <summary>
 /// LE.trade's Wealth page: what an account owns in one league goes to LE.trade as a snapshot,
-/// <c>data/le-trade/stash/&lt;account&gt;@&lt;league&gt;.json</c>: every tab of the personal stash with its items, the character's
+/// <c>data/mods/le-trade-bridge/stash/&lt;account&gt;@&lt;league&gt;.json</c>: every tab of the personal stash with its items, the character's
 /// main inventory, the account's gold and the Merchant Tab earnings not yet collected. LE.trade prices it (Faustus's
 /// exchange for currency and other stackables, Fair Value for equipment) and keeps the net worth over time.
 /// Read on the character's own connection tick, every two seconds; a cheap fingerprint (item ids, stack sizes, cells)
@@ -17,7 +17,7 @@ namespace LeTrade.Bridge;
 /// </summary>
 sealed class StashSnapshots(IModContext mod)
 {
-    public static readonly string Folder = Path.Combine("data", "le-trade", "stash");
+    public static readonly string Folder = Path.Combine("data", "mods", "le-trade-bridge", "stash");
     const long ReadEveryMs = 2000;
 
     readonly ConcurrentDictionary<string, long> _lastRead = new(StringComparer.OrdinalIgnoreCase);

@@ -15,13 +15,13 @@ namespace LeTrade.Bridge;
 /// only translates: data requests → <c>/api/trade/data/*</c>, search (0x1e2) → <c>/api/trade/search</c>, fetch (0x1e4) →
 /// <c>/api/trade/fetch</c> plus each listed item as a game item (0x01e5). Everything it sees and sends is logged, so the open
 /// points (which answer id, status values) can be read off one session. A mapping file
-/// <c>data/le-trade/market-map.json</c> (<c>{"0x01da": "/api/trade/data/items", …}</c>) overrides the guessed data mapping
+/// <c>data/mods/le-trade-bridge/market-map.json</c> (<c>{"0x01da": "/api/trade/data/items", …}</c>) overrides the guessed data mapping
 /// without a rebuild.
 /// </summary>
 sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purchases)
 {
     public static readonly ushort[] Requests = [0x01da, 0x01dc, 0x01e0, 0x01e2, 0x01e4, 0x01e6, 0x01e8, 0x01ea, 0x01ec];
-    static readonly string MapFile = Path.Combine("data", "le-trade", "market-map.json");
+    static readonly string MapFile = Path.Combine("data", "mods", "le-trade-bridge", "market-map.json");
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
     uint _nextItemId = 0x78000000;
 

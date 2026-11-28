@@ -13,7 +13,7 @@ not part of LE.trade: get it yourself. The in-game Trade Market framing, "Leave 
 into a merchant tab are LocalExile's own there. The mod turns off the game client's Trade Market rate limit (5 bytes of
 `Client\Game.patched.exe`, setting `clientRateLimitOff`): see [CLIENT-PATCH.md](../../../CLIENT-PATCH.md).
 
-The market, listings and database stay in `data\mods\le-trade-bridge` and `data\le-trade`; an update keeps them.
+The market, listings and database stay in `data\mods\le-trade-bridge` and `data\mods\le-trade-bridge`; an update keeps them.
 
 ## Settings (Waypoint → Mods → LE.trade Bridge)
 
@@ -63,7 +63,7 @@ The Gateway that runs the game (the one `loaded.json` names) starts `server\le-t
 `Tools\node\node.exe`: no shell, no npm at the player's. Its database, icon mirror and `server.log` are in
 `data\mods\le-trade-bridge\`. A job object ends it with
 the Gateway, a crash included. A mod reload keeps the running server when bundle, port, LAN and the performance settings are unchanged
-(`data\le-trade\server.json`). In game: `/letrade` opens it in the browser (not `/trade`: the client keeps that command for itself); each character is told the address once.
+(`data\mods\le-trade-bridge\server.json`). In game: `/letrade` opens it in the browser (not `/trade`: the client keeps that command for itself); each character is told the address once.
 
 ## Faustus's Currency Exchange (`FaustusExchange.cs`)
 
@@ -82,7 +82,7 @@ for the League Clock's day:
 
 Both this and liveeconomy write `data\currency-exchange-rates.json`: turn liveeconomy off. Nothing goes to the internet.
 
-## Protocol 1 (`data/le-trade/`)
+## Protocol 1 (`data/mods/le-trade-bridge/`)
 
 - `loaded.json`: `{"protocol": 1, "version", "pid", "started", "actions": [...]}` while a Gateway serves the mod (the first one
   to load it in this folder; a Gateway started only for `commands`/`values` leaves it alone).
@@ -97,7 +97,7 @@ Both this and liveeconomy write `data\currency-exchange-rates.json`: turn liveec
 
 `sold` works whether or not the seller is online: it takes the item from the account's Merchant
 Tab, credits the Earnings in the note's currency and records the sale. The seller's client is told on its next tick
-(`data/le-trade/notices/<account>@<league>.json`): the item leaves the tab, "<item> has sold for <price>." in chat, the Sales
+(`data/mods/le-trade-bridge/notices/<account>@<league>.json`): the item leaves the tab, "<item> has sold for <price>." in chat, the Sales
 History line and the new Earnings.
 
 - `merchant/<account>@<league>.json` (since 0.1.0): the account's Merchant Tab in that league,
@@ -111,7 +111,7 @@ History line and the new Earnings.
 
 - `travel` action `{who, kind: market|player, owner, offerId? | account, league, itemId}`: the character travels to the
   seller's hideout (`kind: player`) or the shared Market Hideout (owner `LE.trade Market`). It arrives beside Faustus
-  (`ArriveAt`; his cell is remembered per hideout and owner in `data/le-trade/faustus-cells.json`, estimated from
+  (`ArriveAt`; his cell is remembered per hideout and owner in `data/mods/le-trade-bridge/faustus-cells.json`, estimated from
   LocalExile's hideout scene on a first visit). About a second after the client reports the area generated (`C→S 0x007d`,
   observed by a hook that lets the Gateway handle it as always), the mod sends `S→C 0x008e` for the wanted item, then the
   merchant window (`0x00c0` tabs, `0x008c` async mode). `0x008e` must come first: the client keeps the target for the
@@ -133,7 +133,7 @@ u16 status 0.
 | `0x01e8` | str `hideout_token` + u8 | `/api/le/game/travel/:token` → `travel` | `0x01e9` |
 | `0x01e6` / `0x01ea` / `0x01ec` | str (+ u8) / u64 | ignore list: empty for now | id + 1 |
 
-- Every request and answer is logged (`market: …` in the Gateway log). `data/le-trade/market-map.json`
+- Every request and answer is logged (`market: …` in the Gateway log). `data/mods/le-trade-bridge/market-map.json`
   (`{"0x01da": "/api/trade/data/items", …}`) overrides the data mapping without a rebuild.
 - The variable-length requests (`0x01e2/e4/e6/e8/ea`) need LocalExile to frame them (`InstanceProtocol.MeasureTradeMarket`,
   our dev build); a mod cannot add framing.

@@ -11,13 +11,13 @@ namespace LeTrade.Bridge;
 
 /// <summary>
 /// ASYNC-TRADE.md phase A: what lies in each character's Merchant Tab (LocalExile's async-trade stash, ADR 0005) goes to
-/// LE.trade as a snapshot per account and league, <c>data/le-trade/merchant/&lt;account&gt;@&lt;league&gt;.json</c>, written whenever it
+/// LE.trade as a snapshot per account and league, <c>data/mods/le-trade-bridge/merchant/&lt;account&gt;@&lt;league&gt;.json</c>, written whenever it
 /// changes. LE.trade turns the priced items into Listings and drops the ones that left. A snapshot stays when its character
 /// logs out, so the Listings stay buyable (offline sales). Read on the character's own connection tick, once a second.
 /// </summary>
 sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSales sales)
 {
-    public static readonly string Folder = Path.Combine("data", "le-trade", "merchant");
+    public static readonly string Folder = Path.Combine("data", "mods", "le-trade-bridge", "merchant");
     static readonly JsonSerializerOptions Compact = new() { WriteIndented = false };
 
     readonly ConcurrentDictionary<string, long> _lastRead = new(StringComparer.OrdinalIgnoreCase);
