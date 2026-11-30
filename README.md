@@ -5,8 +5,8 @@
 A local, simulated league trade market for [LocalExile](https://github.com/LocalExile/LocalExile). LocalExile is not an
 official Grinding Gear Games product, and neither is LE.trade.
 
-> **LocalExile is not part of LE.trade:** get LocalExile yourself. LE.trade 0.2.2 needs LocalExile's development build
-> (`main` from commit `b46345409`, reports itself as `0.6.2-dev`); v0.6.1-beta is not supported. LocalExile's own files
+> **LocalExile is not part of LE.trade:** get LocalExile yourself. LE.trade needs LocalExile's development build
+> (`main` at commit `fa30b718b`, after v0.7.1-beta, built as `0.7.2-dev`); older builds are not supported. LocalExile's own files
 > stay as they are. **One client patch:** the mod turns off the game client's Trade Market rate limit by changing 5 bytes
 > of LocalExile's client copy `Client\Game.patched.exe` (setting "Turn off the client's Trade Market rate limit", on by
 > default): [CLIENT-PATCH.md](CLIENT-PATCH.md).

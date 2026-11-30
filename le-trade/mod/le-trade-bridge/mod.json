@@ -5,7 +5,7 @@
   "author": "Woofeddd & LootSloot",
   "version": "0.2.2",
   "compatibleClientVersions": [
-    "0.6.2-dev"
+    "0.7.2-dev"
   ],
   "kind": "feature",
   "depends": [
