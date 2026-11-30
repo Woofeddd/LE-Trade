@@ -8,6 +8,7 @@ import { baseByName, catalogBases, catalogMods, catalogUniques, searchStats, uni
 import type { Grade, Item, Phase, Slot } from './types.ts'
 import { buildTable, buildValueChaos } from './builds.ts'
 import { curation, valueWithReasons } from './reasons.ts'
+import { hybridBaseFairValue } from './valuation-hybrid.ts'
 
 const hashOf = (id: string) => id.slice(id.indexOf('.') + 1)
 /** Grades by stat hash per slot: gradeTexts resolved through the official stat list, then explicit grades. */
@@ -173,6 +174,7 @@ function baseFairValue(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(Math.min(X.unpricedUniqueCapChaos ?? 300, 1.5 / Math.pow(w, 1.1)) * phase.priceScale))
   }
   if (item.slot === 'unique') return V.minPriceChaos
+  if (X.rareModel === 'hybrid') return hybridBaseFairValue(item, phase)
   // Normal crafting bases: by item level on the best bases (ilvl 86 > 85 > 84), else vendor value.
   if (item.rarity === 'normal') {
     // poe.ninja's crafting base price (item level 82-86, by influence) when it lists the base.

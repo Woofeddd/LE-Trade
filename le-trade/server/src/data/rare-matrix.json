@@ -1,0 +1,1264 @@
+{
+  "$schemaVersion": "1.0.0",
+  "patch": "3.29.3",
+  "league": "Curse of the Allflame",
+  "scope": "PoE 1 3.29.3 offline catalog (bases.json, mods.json, pools.json, extra-mods.json). Covers Normal crafting bases, Magic items (flasks, donors, clusters, jewels), and Rare items across all 13 Slot types in types.ts.",
+  "designAlignment": {
+    "targetModel": "hybrid",
+    "referenceDoc": "docs/neon-rare-valuation-design.md",
+    "benchmark": "le-trade/server/scripts/bench-rare-valuation.ts",
+    "lookupOrder": "Resolve CatalogMod via item.mods[].id in mods.json -> classify each stat line via statClasses.rules (first match wins, checking sign!) -> fallback/supplement via slot.goodFamilies / slot.trashFamilies -> build Float32Array(K) archetype vector at startup."
+  },
+  "patch329Context": {
+    "noBeastSplitting": true,
+    "noHarvestSynthesise": true,
+    "socketColorRework": true,
+    "benchReroll3Chaos": 3,
+    "benchReroll1RespectsMetamodsChaos": 8,
+    "metaCraftLockDivines": 2.0,
+    "metaCraftReforgeTotalDivines": 2.5,
+    "note": "In 3.29.3, top ilvl 86 / influenced / over-quality bases stay scarce (no splitting). 8c single-mod bench reroll compresses mid-tier rares slightly while keeping 3P/3S craft-halves anchored to 2.5 Div metamod cost."
+  },
+  "statClasses": {
+    "rules": [
+      {
+        "id": "junk_negative_effect",
+        "tier": "junk",
+        "note": "Negative flask effect (e.g. FlaskIncreasedRecoveryReducedEffect -25% effect) or negative attribute reqs must NEVER score positive.",
+        "match": {
+          "statIdPatterns": ["^local_flask_effect_\\+%$", "^local_attribute_requirements_\\+%$"],
+          "requireMaxAtMost": 0
+        }
+      },
+      {
+        "id": "junk_hard",
+        "tier": "junk",
+        "note": "Globally dead mods unless part of a real defence hybrid (e.g. local_energy_shield_+% + base_stun_recovery_+%).",
+        "match": {
+          "families": [35, 36, 73, 112, 113, 546, 548, 1701],
+          "statIdPatterns": [
+            "light_radius",
+            "return_to_melee_attacker",
+            "^base_stun_duration_\\+%$",
+            "^base_stun_threshold_reduction_\\+%$",
+            "^base_stun_recovery_\\+%$",
+            "gained_on_enemy_death",
+            "^local_flask_stun_recovery_\\+%_while_healing$",
+            "^dummy_stat_display_nothing$"
+          ]
+        }
+      },
+      {
+        "id": "gem_all",
+        "tier": "chase",
+        "match": {
+          "families": [5091],
+          "statIds": ["all_skill_gem_level_+"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "gem_spell_global",
+        "tier": "chase",
+        "match": {
+          "families": [115],
+          "statIds": ["spell_skill_gem_level_+"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "gem_typed",
+        "tier": "chase",
+        "note": "Typed global gem levels on amulets (fam=3692), weapons/helmets (fam=116), and socketed gem levels (fam=115/116/1143).",
+        "match": {
+          "families": [3692, 1143],
+          "statIdPatterns": [
+            "^(fire|cold|lightning|physical|chaos)_(spell_)?skill_gem_level_\\+$",
+            "^minion_skill_gem_level_\\+$",
+            "^local_socketed_(gem|bow_gem|melee_gem|active_skill_gem|support_gem|minion_gem)_level_\\+$",
+            "^raise_spectre_gem_level_\\+$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "max_charge",
+        "tier": "chase",
+        "match": {
+          "families": [138, 524, 575, 90000, 90001, 90002],
+          "statIds": ["max_frenzy_charges", "max_power_charges", "max_endurance_charges"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "min_charge",
+        "tier": "chase",
+        "match": {
+          "families": [3413, 3414, 3415],
+          "statIds": [
+            "base_minimum_endurance_charges",
+            "base_minimum_power_charges",
+            "base_minimum_frenzy_charges"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "extra_proj",
+        "tier": "chase",
+        "match": {
+          "families": [10, 1977],
+          "statIds": ["number_of_additional_arrows", "number_of_additional_projectiles"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "boots_ms",
+        "tier": "chase",
+        "match": {
+          "families": [46],
+          "statIds": ["base_movement_velocity_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "suppress",
+        "tier": "chase",
+        "match": {
+          "families": [895],
+          "statIds": ["base_spell_suppression_chance_%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "influence_chase",
+        "tier": "chase",
+        "note": "High-impact influence-only mods: Tailwind, Elusive, Additional Curse, Explode, Base Attack/Spell Crit, Cooldown Recovery, Aura Effect, Double Damage, Culling Strike, Curse on Hit.",
+        "match": {
+          "families": [132, 160, 478, 681, 1029, 1030, 2677, 2881, 2882, 3040, 3680, 3683],
+          "statIdPatterns": [
+            "^tailwind_if_have_crit_recently$",
+            "^gain_elusive_on_crit_%_chance$",
+            "^number_of_additional_curses_allowed$",
+            "^explode_enemies_for_10%_life_as_physical_on_kill_chance_%$",
+            "^(attack|spell)_additional_critical_strike_chance_permyriad$",
+            "^base_cooldown_speed_\\+%$",
+            "^non_curse_aura_effect_\\+%$",
+            "chance_to_deal_double_damage_%",
+            "^curse_on_hit_level_"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "mana_res_eff",
+        "tier": "chase",
+        "match": {
+          "families": [508, 425],
+          "statIdPatterns": ["mana_reservation_efficiency_\\+%$", "^local_display_socketed_gems_have_mana_reservation_\\+%$"]
+        }
+      },
+      {
+        "id": "max_res",
+        "tier": "chase",
+        "match": {
+          "families": [211, 274, 509, 1278, 1279],
+          "statIdPatterns": [
+            "^base_maximum_(fire|cold|lightning|chaos)_damage_resistance_%$",
+            "^additional_maximum_all_(elemental_)?resistances_%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "crit_multi_global",
+        "tier": "chase",
+        "match": {
+          "families": [77],
+          "statIds": ["base_critical_strike_multiplier_+", "bow_critical_strike_multiplier_+"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "crit_multi_cond",
+        "tier": "chase",
+        "note": "All conditional jewel/item crit multi stats (Cold/Fire/Lightning/Elemental/Melee/1H/2H/DualWield/Spell). Excludes base_self_critical_strike_multiplier_-% (fam=3136)!",
+        "match": {
+          "families": [1406, 1408, 1451, 1452, 1453, 1454, 2766, 2828],
+          "statIdPatterns": [
+            "^(fire|cold|lightning|elemental|spell|melee_weapon|one_handed_melee|two_handed_melee|global)_critical_strike_multiplier_.*\\+$",
+            "^critical_strike_multiplier_\\+_if_enemy_killed_recently$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "dot_multi",
+        "tier": "chase",
+        "match": {
+          "families": [3424, 3718, 2068, 2610],
+          "statIdPatterns": [
+            "dot_multiplier_\\+",
+            "damage_over_time_multiplier_\\+"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "local_phys_dps",
+        "tier": "chase",
+        "match": {
+          "families": [6, 9, 69],
+          "statIds": [
+            "local_physical_damage_+%",
+            "local_minimum_added_physical_damage",
+            "local_maximum_added_physical_damage"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "local_ele_dps",
+        "tier": "chase",
+        "match": {
+          "families": [3, 4, 5, 658],
+          "statIdPatterns": ["^local_(minimum|maximum)_added_(fire|cold|lightning|chaos)_damage$"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "local_weapon_speed_crit",
+        "tier": "chase",
+        "match": {
+          "families": [29, 74],
+          "statIds": ["local_attack_speed_+%", "local_critical_strike_chance_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "cluster_effect_35",
+        "tier": "chase",
+        "match": {
+          "families": [4167],
+          "statIds": ["local_affliction_jewel_small_nodes_have_effect_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "cluster_notable",
+        "tier": "core",
+        "match": {
+          "statIdPatterns": ["^local_affliction_notable_"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "cluster_small_stat",
+        "tier": "core",
+        "match": {
+          "families": [4150, 4152, 4155, 4156, 4157, 4158, 4164, 4165, 4166],
+          "statIdPatterns": ["^local_affliction_jewel_small_nodes_grant_"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "flask_effect_pos",
+        "tier": "chase",
+        "note": "Strictly positive local_flask_effect_+% (Abecedarian/Alchemist/Brewer +25% effect).",
+        "match": {
+          "statIds": ["local_flask_effect_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "flask_prefix_sustain",
+        "tier": "core",
+        "match": {
+          "statIds": [
+            "local_flask_gain_X_charges_when_hit",
+            "local_recharge_on_crit_%",
+            "local_charges_used_+%",
+            "local_flask_duration_+%",
+            "local_charges_added_+%",
+            "local_flask_recovers_instantly",
+            "local_flask_recovery_amount_%_to_recover_instantly",
+            "local_flask_recover_instantly_when_on_low_life",
+            "local_flask_effect_not_removed_at_full_mana"
+          ]
+        }
+      },
+      {
+        "id": "flask_suffix_top",
+        "tier": "chase",
+        "match": {
+          "statIds": [
+            "local_flask_movement_speed_+%_while_healing",
+            "local_flask_armour_+%_while_healing",
+            "local_flask_evasion_+%_while_healing",
+            "local_flask_critical_strike_chance_+%_during_flask_effect",
+            "local_flask_resistances_+%_while_healing",
+            "local_self_curse_effect_+%_during_flask_effect",
+            "local_avoid_shock_%_during_flask_effect",
+            "local_flask_avoid_stun_chance_%_during_flask_effect",
+            "local_flask_bleeding_immunity_if_bleeding_and_remove_corrupted_blood_s",
+            "local_flask_immune_to_bleeding_and_corrupted_blood_during_flask_effect"
+          ]
+        }
+      },
+      {
+        "id": "flask_suffix_utility",
+        "tier": "support",
+        "match": {
+          "statIds": [
+            "local_avoid_chill_%_during_flask_effect",
+            "local_avoid_freeze_%_during_flask_effect",
+            "local_avoid_ignite_%_during_flask_effect",
+            "local_self_chill_effect_+%_during_flask_effect",
+            "local_self_shock_effect_+%_during_flask_effect",
+            "local_flask_chill_or_freeze_immunity_if_chilled_or_frozen_s",
+            "local_flask_ignite_immunity_if_ignited_and_remove_burning_s",
+            "local_flask_shock_immunity_if_shocked_s",
+            "local_flask_poison_immunity_if_poisoned_s",
+            "local_flask_remove_curses_on_use",
+            "local_flask_ward_+%_during_effect"
+          ]
+        }
+      },
+      {
+        "id": "trinket_divine_chase",
+        "tier": "chase",
+        "match": {
+          "families": [104559, 104562, 104537, 104572],
+          "statIds": [
+            "heist_currency_regal_drops_as_divine_%",
+            "heist_currency_chaos_drops_as_divine_%",
+            "heist_drops_double_currency_%",
+            "heist_chests_double_currency_%"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "trinket_good",
+        "tier": "core",
+        "match": {
+          "families": [104539, 104550, 104563, 104565, 104566, 104580, 104581, 104587],
+          "statIds": [
+            "heist_item_quantity_+%",
+            "heist_currency_alteration_drops_as_chaos_%",
+            "heist_currency_regal_drops_as_ancient_%",
+            "heist_currency_scouring_drops_as_annulment_%",
+            "heist_currency_regret_drops_as_annulment_%",
+            "heist_additional_divination_rewards_from_reward_chests_%",
+            "heist_additional_uniques_rewards_from_reward_chests_%",
+            "heist_additional_delirium_rewards_from_reward_chests_%"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "life_flat",
+        "tier": "core",
+        "match": {
+          "families": [0, 2710],
+          "statIds": ["base_maximum_life"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "life_pct",
+        "tier": "core",
+        "match": {
+          "families": [63],
+          "statIds": ["maximum_life_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "es_local",
+        "tier": "core",
+        "note": "Local flat / % / hybrid ES on armour and shields.",
+        "match": {
+          "statIds": ["local_energy_shield", "local_energy_shield_+%", "local_armour_and_energy_shield_+%", "local_evasion_and_energy_shield_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "es_global",
+        "tier": "core",
+        "match": {
+          "families": [2, 67],
+          "statIds": ["base_maximum_energy_shield", "maximum_energy_shield_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "res_chaos",
+        "tier": "core",
+        "match": {
+          "families": [75],
+          "statIds": ["base_chaos_damage_resistance_%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "res_ele",
+        "tier": "core",
+        "match": {
+          "families": [37, 38, 39, 43, 747, 748, 749],
+          "statIds": [
+            "base_fire_damage_resistance_%",
+            "base_cold_damage_resistance_%",
+            "base_lightning_damage_resistance_%",
+            "base_resist_all_elements_%",
+            "fire_and_cold_damage_resistance_%",
+            "fire_and_lightning_damage_resistance_%",
+            "cold_and_lightning_damage_resistance_%"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "pdr_block_recover",
+        "tier": "core",
+        "match": {
+          "families": [16, 417, 1000, 1753, 2893, 2895, 3136],
+          "statIds": [
+            "base_additional_physical_damage_reduction_%",
+            "local_block_chance_+%",
+            "additional_block_%",
+            "base_spell_block_%",
+            "additional_spell_block_%",
+            "recover_%_of_maximum_life_on_block",
+            "energy_shield_%_gained_on_block",
+            "base_self_critical_strike_multiplier_-%"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "speed_global",
+        "tier": "core",
+        "match": {
+          "families": [28, 29, 1358, 1359, 1360, 1361, 1362, 1367, 2776, 2777],
+          "statIdPatterns": [
+            "^base_cast_speed_\\+%$",
+            "^attack_speed_\\+%$",
+            "^attack_and_cast_speed_\\+%$",
+            "_(attack|cast)_speed_\\+%$",
+            "^(attack|cast)_speed_\\+%_if_have_crit_recently$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "attr",
+        "tier": "core",
+        "match": {
+          "families": [118, 119, 120, 121, 1274, 1275, 1276, 1369, 1370, 1371, 1637],
+          "statIdPatterns": [
+            "^additional_(strength|dexterity|intelligence|all_attributes)",
+            "^(strength|dexterity|intelligence|all_attributes)_\\+%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "attack_dmg_global",
+        "tier": "core",
+        "match": {
+          "families": [65, 85, 3, 4, 5, 6, 137, 2728, 2729, 2730, 2731, 2732, 2753, 2754, 2755, 2756, 2757, 3702],
+          "statIdPatterns": [
+            "^elemental_damage_with_attack_skills_\\+%$",
+            "^damage_\\+%_with_bow_skills$",
+            "^attack_(minimum|maximum)_added_(physical|fire|cold|lightning|chaos)_damage",
+            "^impale_debuff_effect_\\+%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "spell_ele_dmg",
+        "tier": "core",
+        "match": {
+          "families": [19, 78, 122, 1528, 2609, 2733, 2734, 2735, 2736, 2737, 2748, 2749, 2750, 2751, 2752],
+          "statIdPatterns": [
+            "^spell_damage_\\+%$",
+            "^spell_critical_strike_chance_\\+%$",
+            "^spell_(minimum|maximum)_added_(fire|cold|lightning|physical|chaos)_damage",
+            "^(fire|cold|lightning|chaos|physical|area|melee|damage_over_time)_damage_\\+%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "minion_core",
+        "tier": "core",
+        "match": {
+          "families": [153, 154, 155, 380, 384, 1411, 2204, 2205, 2722, 2723, 2724, 2725, 2726, 2758, 2771, 4696, 5016, 5557],
+          "statIdPatterns": [
+            "^minion_",
+            "^minions_chance_to_poison_on_hit_%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "ailment_avoid",
+        "tier": "core",
+        "note": "Stormshroud Avoid Shock (41-50% on Abyss Jewel) and Avoid Elemental Ailments on Boots/Shield.",
+        "match": {
+          "families": [189, 1344],
+          "statIds": ["base_avoid_shock_%", "avoid_all_elemental_status_%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "armour_evasion",
+        "tier": "support",
+        "match": {
+          "families": [17, 18, 66, 68, 1173, 1174, 2604, 2605],
+          "statIdPatterns": [
+            "^local_(base_)?(physical_damage_reduction_rating|evasion_rating|armour_and_evasion)",
+            "^(base_)?(physical_damage_reduction_rating|evasion_rating)(_\\+%)?$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "belt_flask_mod",
+        "tier": "support",
+        "match": {
+          "families": [170, 171, 1495],
+          "statIds": ["flask_effect_+%", "charges_gained_+%", "flask_duration_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "accuracy",
+        "tier": "support",
+        "match": {
+          "families": [30, 81, 82],
+          "statIds": ["accuracy_rating", "local_accuracy_rating", "accuracy_rating_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "crit_chance_global",
+        "tier": "support",
+        "match": {
+          "families": [74, 1405, 1407, 1446, 1447, 1448, 1449],
+          "statIdPatterns": ["critical_strike_chance_\\+%$"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "proj_speed",
+        "tier": "support",
+        "match": {
+          "families": [80],
+          "statIds": ["base_projectile_speed_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "mana_flat",
+        "tier": "support",
+        "note": "Valuable ONLY for Archmage/ES-Int/Mana-stacker archetypes; dead slot on lifeSuppress/physAttack!",
+        "match": {
+          "families": [1, 141, 2711],
+          "statIds": ["base_maximum_mana", "maximum_mana_+%"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "life_regen_recoup",
+        "tier": "support",
+        "match": {
+          "families": [31, 897, 1814, 2832, 3539],
+          "statIds": [
+            "base_life_regeneration_rate_per_minute",
+            "life_regeneration_rate_+%",
+            "energy_shield_recovery_rate_+%",
+            "damage_taken_goes_to_life_over_4_seconds_%"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "leech",
+        "tier": "support",
+        "match": {
+          "families": [7, 8, 84],
+          "statIdPatterns": ["leech_from_physical", "life_gain_per_target"],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "rarity",
+        "tier": "support",
+        "note": "Dead on normal builds (weight 0 on lifeSuppress/esInt/etc.); only tiny niche weight so T1 Rarity on rings counts as bricked junk.",
+        "match": {
+          "families": [48, 473],
+          "statIds": ["base_item_found_rarity_+%"],
+          "requirePositive": true
+        }
+      }
+    ],
+    "poisonClassIds": ["junk_negative_effect"],
+    "poisonFamilies": [548, 1701],
+    "poisonNote": "If ANY stat line on a mod resolves to a poisonClassId (e.g. local_flask_effect_+%[-25..-25] on FlaskIncreasedRecoveryReducedEffect) OR the mod belongs to a poisonFamily (e.g. fam=548 LightRadiusAndAccuracy), the entire mod resolves to utility 0 (junk).",
+    "hybridSecondLineFactor": 0.15,
+    "usefulThreshold": 0.35,
+    "deadThresholdPerArchetype": 0.25,
+    "strongThresholdPerArchetype": 0.55
+  },
+  "archetypes": {
+    "breadthWeights": [1.0, 0.2, 0.08],
+    "list": [
+      {
+        "id": "lifeSuppress",
+        "label": "Life + Spell Suppression + Res (General Endgame)",
+        "popularity": 1.0,
+        "slots": ["boots", "gloves", "helmet", "body", "shield", "ring", "amulet", "belt"],
+        "weights": {
+          "boots_ms": 1.0,
+          "suppress": 1.0,
+          "life_flat": 0.95,
+          "life_pct": 0.95,
+          "res_chaos": 0.9,
+          "res_ele": 0.72,
+          "max_res": 0.9,
+          "max_charge": 1.0,
+          "min_charge": 0.8,
+          "mana_res_eff": 0.95,
+          "influence_chase": 1.0,
+          "ailment_avoid": 0.75,
+          "attr": 0.6,
+          "belt_flask_mod": 0.7,
+          "armour_evasion": 0.5,
+          "pdr_block_recover": 0.65,
+          "attack_dmg_global": 0.55,
+          "speed_global": 0.65,
+          "crit_multi_global": 0.75,
+          "life_regen_recoup": 0.35
+        }
+      },
+      {
+        "id": "esInt",
+        "label": "CI / Energy Shield + Int / Archmage",
+        "popularity": 0.85,
+        "slots": ["boots", "gloves", "helmet", "body", "shield", "ring", "amulet", "belt"],
+        "weights": {
+          "boots_ms": 1.0,
+          "es_local": 1.0,
+          "es_global": 0.95,
+          "suppress": 0.85,
+          "attr": 0.88,
+          "res_ele": 0.7,
+          "res_chaos": 0.65,
+          "max_res": 0.85,
+          "max_charge": 1.0,
+          "mana_res_eff": 0.95,
+          "influence_chase": 1.0,
+          "mana_flat": 0.6,
+          "speed_global": 0.7,
+          "pdr_block_recover": 0.8,
+          "spell_ele_dmg": 0.65
+        }
+      },
+      {
+        "id": "physAttack",
+        "label": "Physical Attack / Crit / Melee & Bow",
+        "popularity": 0.8,
+        "slots": ["weapon", "quiver", "gloves", "ring", "amulet", "belt", "helmet", "boots"],
+        "weaponCategories": [
+          "weapon.bow", "weapon.claw", "weapon.dagger", "weapon.onesword", "weapon.oneaxe",
+          "weapon.onemace", "weapon.twosword", "weapon.twoaxe", "weapon.twomace", "weapon.warstaff", "weapon.wand"
+        ],
+        "weights": {
+          "local_phys_dps": 1.0,
+          "local_weapon_speed_crit": 0.98,
+          "extra_proj": 1.0,
+          "crit_multi_global": 0.9,
+          "attack_dmg_global": 0.85,
+          "speed_global": 0.85,
+          "life_flat": 0.85,
+          "suppress": 0.85,
+          "boots_ms": 0.95,
+          "res_chaos": 0.75,
+          "res_ele": 0.6,
+          "accuracy": 0.55,
+          "crit_chance_global": 0.65,
+          "proj_speed": 0.6,
+          "attr": 0.55,
+          "max_charge": 1.0,
+          "influence_chase": 0.95,
+          "leech": 0.35
+        }
+      },
+      {
+        "id": "eleAttack",
+        "label": "Tri-Ele Bow / Claw / Attack Wand (LA / KB 3.29 Meta)",
+        "popularity": 0.95,
+        "slots": ["weapon", "quiver", "gloves", "ring", "amulet", "belt", "boots"],
+        "weaponCategories": [
+          "weapon.bow", "weapon.claw", "weapon.wand", "weapon.onesword", "weapon.dagger", "weapon.warstaff"
+        ],
+        "weights": {
+          "local_ele_dps": 1.0,
+          "local_weapon_speed_crit": 0.98,
+          "extra_proj": 1.0,
+          "attack_dmg_global": 0.92,
+          "crit_multi_global": 0.9,
+          "speed_global": 0.85,
+          "proj_speed": 0.72,
+          "life_flat": 0.85,
+          "suppress": 0.85,
+          "boots_ms": 0.95,
+          "res_chaos": 0.75,
+          "res_ele": 0.6,
+          "accuracy": 0.55,
+          "crit_chance_global": 0.65,
+          "max_charge": 1.0,
+          "influence_chase": 0.95
+        }
+      },
+      {
+        "id": "spellCrit",
+        "label": "Self-Cast / Brand / Archmage Spell Crit (3.29 Top Meta)",
+        "popularity": 0.95,
+        "slots": ["weapon", "shield", "amulet", "ring", "helmet", "body", "gloves", "boots", "belt"],
+        "weaponCategories": ["weapon.wand", "weapon.sceptre", "weapon.runedagger", "weapon.staff"],
+        "weights": {
+          "gem_all": 1.0,
+          "gem_spell_global": 1.0,
+          "gem_typed": 0.95,
+          "spell_ele_dmg": 0.9,
+          "speed_global": 0.9,
+          "crit_multi_global": 0.95,
+          "crit_chance_global": 0.7,
+          "life_flat": 0.85,
+          "es_local": 0.85,
+          "es_global": 0.8,
+          "mana_flat": 0.55,
+          "res_chaos": 0.78,
+          "res_ele": 0.65,
+          "suppress": 0.85,
+          "boots_ms": 0.95,
+          "max_charge": 1.0,
+          "mana_res_eff": 0.95,
+          "influence_chase": 1.0
+        }
+      },
+      {
+        "id": "dotGem",
+        "label": "DoT / Ignite / Chaos / Cold DoT + Gem Levels",
+        "popularity": 0.75,
+        "slots": ["weapon", "quiver", "shield", "amulet", "ring", "gloves", "helmet", "body", "boots", "belt"],
+        "weaponCategories": ["weapon.wand", "weapon.sceptre", "weapon.runedagger", "weapon.bow", "weapon.staff"],
+        "weights": {
+          "gem_all": 1.0,
+          "gem_spell_global": 0.95,
+          "gem_typed": 0.95,
+          "dot_multi": 1.0,
+          "spell_ele_dmg": 0.8,
+          "attack_dmg_global": 0.75,
+          "life_flat": 0.88,
+          "es_local": 0.8,
+          "res_chaos": 0.82,
+          "res_ele": 0.7,
+          "max_res": 0.9,
+          "suppress": 0.85,
+          "boots_ms": 0.95,
+          "speed_global": 0.65,
+          "life_regen_recoup": 0.55,
+          "mana_res_eff": 0.9,
+          "influence_chase": 0.95
+        }
+      },
+      {
+        "id": "minion",
+        "label": "Minion / Spectre / Animate Weapon (3.29 Meta)",
+        "popularity": 0.75,
+        "slots": ["weapon", "helmet", "ring", "shield", "boots", "body", "gloves", "amulet", "belt"],
+        "weaponCategories": ["weapon.wand", "weapon.sceptre", "weapon.staff"],
+        "weights": {
+          "gem_all": 1.0,
+          "gem_spell_global": 0.95,
+          "gem_typed": 1.0,
+          "minion_core": 1.0,
+          "life_flat": 0.85,
+          "es_local": 0.8,
+          "res_chaos": 0.8,
+          "res_ele": 0.68,
+          "pdr_block_recover": 0.8,
+          "boots_ms": 0.9,
+          "mana_res_eff": 0.9,
+          "influence_chase": 0.9
+        }
+      },
+      {
+        "id": "tankBlock",
+        "label": "Armour / PDR / Max-Res / Block Tank",
+        "popularity": 0.7,
+        "slots": ["body", "shield", "helmet", "boots", "gloves", "belt", "ring", "amulet"],
+        "weights": {
+          "max_res": 1.0,
+          "pdr_block_recover": 1.0,
+          "life_flat": 0.95,
+          "life_pct": 0.95,
+          "armour_evasion": 0.85,
+          "res_chaos": 0.9,
+          "res_ele": 0.72,
+          "boots_ms": 0.9,
+          "attr": 0.7,
+          "life_regen_recoup": 0.65,
+          "mana_res_eff": 0.9,
+          "influence_chase": 0.95
+        }
+      },
+      {
+        "id": "jewelCritLife",
+        "label": "Base / Abyss / Cluster Jewels (Universal)",
+        "popularity": 1.0,
+        "slots": ["jewel"],
+        "weights": {
+          "life_pct": 1.0,
+          "life_flat": 0.95,
+          "es_global": 0.95,
+          "crit_multi_global": 1.0,
+          "crit_multi_cond": 1.0,
+          "dot_multi": 1.0,
+          "mana_res_eff": 1.0,
+          "max_res": 0.95,
+          "speed_global": 0.85,
+          "minion_core": 0.95,
+          "ailment_avoid": 0.95,
+          "attack_dmg_global": 0.8,
+          "spell_ele_dmg": 0.78,
+          "res_chaos": 0.75,
+          "res_ele": 0.7,
+          "attr": 0.65,
+          "cluster_effect_35": 1.0,
+          "cluster_notable": 0.9,
+          "cluster_small_stat": 0.85,
+          "influence_chase": 0.9
+        }
+      },
+      {
+        "id": "flaskEndgame",
+        "label": "Endgame Utility / Life / Mana Flasks & Heist Trinkets",
+        "popularity": 1.0,
+        "slots": ["flask", "trinket"],
+        "weights": {
+          "flask_effect_pos": 1.0,
+          "flask_prefix_sustain": 0.85,
+          "flask_suffix_top": 1.0,
+          "flask_suffix_utility": 0.55,
+          "trinket_divine_chase": 1.0,
+          "trinket_good": 0.75
+        }
+      }
+    ]
+  },
+  "slots": {
+    "boots": {
+      "categories": ["armour.boots"],
+      "eldritchFixable": true,
+      "requiredStatClasses": ["boots_ms"],
+      "missingRequiredCapChaos": 6,
+      "goodFamilies": {
+        "chase": [46, 895, 509, 138, 2677, 3680, 3683, 384],
+        "good": [0, 75, 37, 38, 39, 1173, 1174, 2604, 2605, 1344, 2790, 1274],
+        "support": [118, 119, 120, 33, 897]
+      },
+      "trashFamilies": [1, 31, 36, 48, 473, 546, 4947],
+      "combos": [
+        { "id": "boots_ms_suppress_life", "requireClasses": ["boots_ms", "suppress", "life_flat"], "maxTier": 2, "factor": 2.2 },
+        { "id": "boots_ms_suppress_es", "requireClasses": ["boots_ms", "suppress", "es_local"], "maxTier": 2, "factor": 2.1 },
+        { "id": "boots_ms_suppress", "requireClasses": ["boots_ms", "suppress"], "maxTier": 2, "factor": 1.85 },
+        { "id": "boots_ms_life_chaosres", "requireClasses": ["boots_ms", "life_flat", "res_chaos"], "maxTier": 2, "factor": 1.7 },
+        { "id": "boots_ms_tailwind_or_elusive", "requireClasses": ["boots_ms", "influence_chase"], "maxTier": 2, "factor": 2.3 }
+      ],
+      "openAffix": { "shadowPrefix": 0.95, "shadowSuffix": 0.55, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.95, "gamma": 2.9, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "body": {
+      "categories": ["armour.chest"],
+      "eldritchFixable": true,
+      "goodFamilies": {
+        "chase": [895, 1753, 160, 681, 2881, 2882, 478, 1143, 63],
+        "good": [0, 75, 37, 38, 39, 1173, 1174, 2604, 2605, 1274, 1275, 1276, 1814, 2832],
+        "support": [118, 119, 120, 49, 31]
+      },
+      "trashFamilies": [1, 36, 546, 1701],
+      "combos": [
+        { "id": "body_triple_es", "requireFamilies": [2604, 1173, 1174], "requireClasses": ["es_local"], "maxTier": 2, "factor": 2.5 },
+        { "id": "body_triple_armour_ev", "requireFamilies": [2604, 1173, 1174], "maxTier": 2, "factor": 2.2 },
+        { "id": "body_life_suppress_chaos", "requireClasses": ["life_flat", "suppress", "res_chaos"], "maxTier": 2, "factor": 2.1 },
+        { "id": "body_pdr_life_chaos", "requireClasses": ["pdr_block_recover", "life_flat", "res_chaos"], "maxTier": 2, "factor": 1.9 }
+      ],
+      "openAffix": { "shadowPrefix": 0.75, "shadowSuffix": 0.6, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.85, "gamma": 2.9, "kneeDiv": 30, "maxDiv": 150 }
+    },
+    "helmet": {
+      "categories": ["armour.helmet"],
+      "eldritchFixable": true,
+      "goodFamilies": {
+        "chase": [116, 895, 508, 575, 2829],
+        "good": [0, 75, 37, 38, 39, 1173, 1174, 2604, 2605, 153, 154, 1276, 77],
+        "support": [30, 118, 119, 120, 33, 897, 1]
+      },
+      "trashFamilies": [31, 36, 48, 473, 546, 548, 1701, 4947],
+      "combos": [
+        { "id": "helmet_minion_plus2", "requireClasses": ["gem_typed", "life_flat"], "maxTier": 2, "factor": 2.2 },
+        { "id": "helmet_life_suppress_chaos", "requireClasses": ["life_flat", "suppress", "res_chaos"], "maxTier": 2, "factor": 1.9 },
+        { "id": "helmet_triple_es", "requireFamilies": [2604, 1173, 1174], "requireClasses": ["es_local"], "maxTier": 2, "factor": 2.2 }
+      ],
+      "openAffix": { "shadowPrefix": 0.75, "shadowSuffix": 0.55, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.85, "gamma": 2.9, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "gloves": {
+      "categories": ["armour.gloves"],
+      "eldritchFixable": true,
+      "goodFamilies": {
+        "chase": [895, 524, 3424, 132],
+        "good": [0, 29, 75, 37, 38, 39, 1173, 1174, 2604, 2605, 3, 4, 5, 6, 1275],
+        "support": [30, 118, 119, 120, 7, 8, 33, 897]
+      },
+      "trashFamilies": [1, 31, 48, 84, 112, 113, 473, 546, 4947],
+      "combos": [
+        { "id": "gloves_life_as_suppress", "requireClasses": ["life_flat", "speed_global", "suppress"], "maxTier": 2, "factor": 2.3 },
+        { "id": "gloves_life_suppress_chaos", "requireClasses": ["life_flat", "suppress", "res_chaos"], "maxTier": 2, "factor": 1.9 },
+        { "id": "gloves_es_suppress", "requireClasses": ["es_local", "suppress"], "maxTier": 2, "factor": 1.9 }
+      ],
+      "openAffix": { "shadowPrefix": 0.75, "shadowSuffix": 0.55, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.85, "gamma": 2.9, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "shield": {
+      "categories": ["armour.shield"],
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [116, 895, 274, 509, 211, 1278, 1279, 1753, 2893, 2895, 425, 478, 3413, 3414, 3415],
+        "good": [0, 2609, 78, 75, 37, 38, 39, 43, 1173, 1174, 2604, 2605, 16, 1000, 1344, 3136, 63],
+        "support": [29, 30, 118, 119, 120, 49, 153, 1411, 2204, 2205, 4696]
+      },
+      "trashFamilies": [1, 31, 32, 36, 546, 1047, 1701],
+      "combos": [
+        { "id": "shield_caster_gem_spelldmg", "requireClasses": ["gem_typed", "spell_ele_dmg"], "maxTier": 2, "factor": 2.3 },
+        { "id": "shield_triple_es", "requireFamilies": [2604, 1173, 1174], "requireClasses": ["es_local"], "maxTier": 2, "factor": 2.3 },
+        { "id": "shield_suppress_life_chaos", "requireClasses": ["suppress", "life_flat", "res_chaos"], "maxTier": 2, "factor": 2.1 },
+        { "id": "shield_maxres_recover_block", "requireClasses": ["max_res", "pdr_block_recover"], "maxTier": 2, "factor": 2.2 }
+      ],
+      "openAffix": { "shadowPrefix": 0.7, "shadowSuffix": 0.6, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.85, "gamma": 2.9, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "amulet": {
+      "categories": ["accessory.amulet"],
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [5091, 3692, 77, 3718, 3424, 508, 1274, 1275, 1276, 1637],
+        "good": [0, 2, 67, 85, 3, 4, 5, 6, 19, 28, 74, 75, 37, 38, 39, 43, 118, 119, 120, 121],
+        "support": [1, 30, 50, 52, 54, 66, 68, 7, 8]
+      },
+      "trashFamilies": [31, 32, 48, 84, 112, 113, 473],
+      "combos": [
+        { "id": "amulet_plus2_gems", "requireFamilies": [5091, 3692], "maxTier": 1, "factor": 5.5 },
+        { "id": "amulet_plus1_all_crit_or_dot", "requireClasses": ["gem_all", "crit_multi_global"], "maxTier": 2, "factor": 1.65 },
+        { "id": "amulet_plus1_all_dot", "requireClasses": ["gem_all", "dot_multi"], "maxTier": 2, "factor": 1.65 },
+        { "id": "amulet_attr_stack", "requireFamilies": [121, 1637], "maxTier": 2, "factor": 2.2 }
+      ],
+      "openAffix": { "shadowPrefix": 0.85, "shadowSuffix": 0.55, "metamodHalf": true },
+      "calibration": { "baseChaos": 1.35, "gamma": 2.9, "kneeDiv": 35, "maxDiv": 150 }
+    },
+    "ring": {
+      "categories": ["accessory.ring"],
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [508, 138, 524, 575, 1029, 77, 90000, 90001, 90002],
+        "good": [0, 2, 85, 3, 4, 5, 6, 28, 29, 75, 37, 38, 39, 43, 118, 119, 120, 121, 154, 2758, 1411, 153],
+        "support": [1, 30, 50, 52, 54, 74, 115, 7, 8, 3539]
+      },
+      "trashFamilies": [17, 31, 32, 48, 84, 112, 113, 473, 548, 2760],
+      "combos": [
+        { "id": "ring_life_chaos_duores", "requireClasses": ["life_flat", "res_chaos", "res_ele"], "maxTier": 2, "factor": 1.8 },
+        { "id": "ring_attr_stack", "requireFamilies": [121], "requireClasses": ["attr", "life_flat"], "maxTier": 2, "factor": 1.8 },
+        { "id": "ring_minion_bone", "requireFamilies": [154, 2758, 1411], "maxTier": 2, "factor": 2.2 }
+      ],
+      "openAffix": {
+        "shadowPrefix": 0.9,
+        "shadowSuffix": 0.55,
+        "metamodHalf": true,
+        "fullPrefixBrickFactor": 0.62,
+        "note": "Open Prefix on rings (-7 Non-Channelling Mana Cost or Life) is among the highest-value open slots in PoE."
+      },
+      "calibration": { "baseChaos": 0.75, "gamma": 2.95, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "belt": {
+      "categories": ["accessory.belt"],
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [63, 2677, 1637, 1814, 2832, 1495],
+        "good": [0, 2, 85, 75, 37, 38, 39, 118, 170, 171],
+        "support": [18, 1, 31]
+      },
+      "trashFamilies": [35, 36, 73, 172, 1701],
+      "combos": [
+        { "id": "belt_life_wed_chaos", "requireClasses": ["life_flat", "attack_dmg_global", "res_chaos"], "maxTier": 2, "factor": 1.9 },
+        { "id": "belt_cdr_life_res", "requireFamilies": [2677], "requireClasses": ["life_flat", "res_ele"], "maxTier": 2, "factor": 2.1 },
+        { "id": "belt_flask_duo", "requireFamilies": [170, 171], "requireClasses": ["life_flat"], "maxTier": 2, "factor": 1.8 }
+      ],
+      "openAffix": { "shadowPrefix": 0.7, "shadowSuffix": 0.55, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.8, "gamma": 2.9, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "weapon": {
+      "categories": [
+        "weapon.wand", "weapon.dagger", "weapon.runedagger", "weapon.claw",
+        "weapon.oneaxe", "weapon.onesword", "weapon.onemace", "weapon.sceptre",
+        "weapon.bow", "weapon.staff", "weapon.warstaff",
+        "weapon.twoaxe", "weapon.twosword", "weapon.twomace", "weapon.rod"
+      ],
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [69, 9, 6, 3, 4, 5, 10, 115, 116, 29, 74, 77, 3718, 3424, 3040, 138, 524, 575, 681, 2068, 2610],
+        "good": [2609, 122, 1528, 28, 78, 85, 658, 2758, 4696, 5016, 80, 132],
+        "support": [1, 30, 118, 119, 120, 417, 1000, 7, 8]
+      },
+      "trashFamilies": [32, 35, 73, 84, 112, 113, 409, 427, 546, 548, 698, 1047],
+      "specialFishingFamilies": [699, 700, 701, 702, 703, 704, 705],
+      "combos": [
+        { "id": "weapon_triple_phys", "requireFamilies": [69, 6, 9], "maxTier": 2, "factor": 2.5 },
+        { "id": "weapon_triple_phys_mid", "requireFamilies": [69, 6, 9], "maxTier": 3, "factor": 1.65 },
+        { "id": "weapon_phys_as_crit", "requireFamilies": [69, 29, 74], "maxTier": 2, "factor": 2.2 },
+        { "id": "weapon_triple_ele", "requireFamilies": [3, 4, 5], "maxTier": 2, "factor": 2.5 },
+        { "id": "weapon_triple_ele_mid", "requireFamilies": [3, 4, 5], "maxTier": 3, "factor": 1.7 },
+        { "id": "weapon_ele_as_crit", "requireClasses": ["local_ele_dps", "local_weapon_speed_crit"], "maxTier": 2, "factor": 2.0 },
+        { "id": "weapon_plus2_caster", "requireFamilies": [115, 116], "maxTier": 1, "factor": 2.5 },
+        { "id": "weapon_double_dot_multi", "requireFamilies": [3718, 3424], "maxTier": 2, "factor": 2.2 },
+        { "id": "bow_plus2_arrows_dps", "requireFamilies": [10], "requireClasses": ["local_weapon_speed_crit"], "maxTier": 2, "factor": 2.4 }
+      ],
+      "openAffix": { "shadowPrefix": 0.85, "shadowSuffix": 0.85, "metamodHalf": true },
+      "calibration": { "baseChaos": 1.45, "gamma": 2.95, "kneeDiv": 45, "maxDiv": 150 }
+    },
+    "quiver": {
+      "categories": ["armour.quiver"],
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [10, 65, 77, 3718],
+        "good": [0, 3, 4, 5, 6, 137, 29, 74, 80, 75],
+        "support": [30, 37, 38, 39, 119, 7, 8]
+      },
+      "trashFamilies": [35, 112, 113],
+      "combos": [
+        { "id": "quiver_arrow_bowdmg_life", "requireFamilies": [10, 65, 0], "maxTier": 2, "factor": 2.4 },
+        { "id": "quiver_dot_bowdmg_life", "requireFamilies": [3718, 65, 0], "maxTier": 2, "factor": 2.1 }
+      ],
+      "openAffix": { "shadowPrefix": 0.75, "shadowSuffix": 0.65, "metamodHalf": true },
+      "calibration": { "baseChaos": 0.85, "gamma": 2.9, "kneeDiv": 25, "maxDiv": 150 }
+    },
+    "jewel": {
+      "categories": ["jewel", "jewel.abyss", "jewel.cluster"],
+      "eldritchFixable": false,
+      "subCategories": {
+        "base": {
+          "category": "jewel",
+          "goodFamilies": {
+            "chase": [63, 67, 77, 1406, 1408, 1451, 1452, 1453, 1454, 3424, 3718, 508, 211, 509, 1278],
+            "good": [28, 29, 1358, 1359, 1360, 1361, 1362, 1367, 43, 75, 4999, 556],
+            "support": [50, 52, 54, 71, 137, 141, 153, 37, 38, 39, 747, 748, 749, 118, 119, 120, 121, 1369, 1370, 1371, 482, 926, 1356, 3539]
+          },
+          "trashFamilies": [11, 32, 35, 36, 411, 532, 1420]
+        },
+        "abyss": {
+          "category": "jewel.abyss",
+          "goodFamilies": {
+            "chase": [2710, 2, 189, 5557, 2677, 2725, 2726, 2758, 2771, 77],
+            "good": [2722, 2723, 2724, 2728, 2729, 2730, 2731, 2732, 2733, 2734, 2735, 2736, 2737, 2748, 2749, 2750, 2751, 2752, 2753, 2754, 2755, 2756, 2757, 28, 29, 43, 75, 2738, 2739, 2766, 2776, 2777, 3702],
+            "support": [30, 37, 38, 39, 74, 118, 119, 120, 121, 153, 155, 1411, 2711, 2765, 2791, 2793, 4313]
+          },
+          "trashFamilies": [17, 18, 31, 32, 33, 957, 2712, 2713, 2767, 2772, 2773, 2774, 2778]
+        },
+        "cluster": {
+          "category": "jewel.cluster",
+          "effect35Family": 4167,
+          "smallStatGoodFamilies": [4150, 4152, 4155, 4156, 4157, 4158, 4164, 4165, 4166],
+          "smallStatTrashFamilies": [4151, 4153, 4154, 4159, 4160],
+          "metaNotableFamilies": [
+            3855, 3856, 3857, 3858, 3867, 3868, 3869, 3871, 3872, 3873, 3874, 3875, 3879,
+            3889, 3890, 3897, 3898, 3913, 3916, 3942, 3944, 3953, 3954, 3957, 3959, 3962,
+            3963, 3966, 3969, 3970, 3974, 3975, 3985, 3997, 3999, 4000, 4001, 4003, 4005,
+            4006, 4028, 4039, 4044, 4046, 4049, 4051, 4052, 4062, 4065, 4068, 4096, 4097,
+            4103, 4108, 4109, 4131, 4132, 4149
+          ]
+        }
+      },
+      "combos": [
+        { "id": "jewel_life_double_crit_multi", "requireClasses": ["life_pct", "crit_multi_cond", "crit_multi_global"], "maxTier": 1, "factor": 2.4 },
+        { "id": "jewel_life_double_cond_crit_multi", "requireClasses": ["life_pct", "crit_multi_cond"], "minMatchingMods": 3, "maxTier": 1, "factor": 2.3 },
+        { "id": "jewel_life_double_dot", "requireClasses": ["life_pct", "dot_multi"], "minMatchingMods": 3, "maxTier": 1, "factor": 2.2 },
+        { "id": "abyss_minion_poison_combo", "requireFamilies": [2710, 5557], "requireClasses": ["minion_core"], "maxTier": 2, "factor": 2.2 },
+        { "id": "abyss_stormshroud_life", "requireFamilies": [189, 2710], "maxTier": 2, "factor": 1.9 },
+        { "id": "cluster_35_effect_stacker", "requireFamilies": [4167], "requireClasses": ["cluster_small_stat"], "maxTier": 1, "factor": 2.5 }
+      ],
+      "openAffix": { "shadowPrefix": 0.4, "shadowSuffix": 0.4, "metamodHalf": false },
+      "calibration": { "baseChaos": 1.6, "gamma": 2.7, "kneeDiv": 20, "maxDiv": 100 }
+    },
+    "flask": {
+      "categories": ["flask"],
+      "magicOnly": true,
+      "eldritchFixable": false,
+      "note": "Flask families 87/93/94 are polymorphic across life/mana/utility flasks — classify via statClasses (sign-checked!) rather than family alone.",
+      "goodStatClasses": {
+        "chase": ["flask_effect_pos", "flask_suffix_top"],
+        "good": ["flask_prefix_sustain"],
+        "support": ["flask_suffix_utility"]
+      },
+      "trashStatIds": [
+        "local_flask_stun_recovery_+%_while_healing",
+        "local_flask_life_to_recover_+%_removes_from_mana",
+        "local_flask_minion_heal_%"
+      ],
+      "combos": [
+        { "id": "flask_mageblood_bis", "requireClasses": ["flask_effect_pos", "flask_suffix_top"], "maxTier": 1, "factor": 2.5 },
+        { "id": "flask_sustain_bis", "requireClasses": ["flask_prefix_sustain", "flask_suffix_top"], "maxTier": 1, "factor": 1.9 }
+      ],
+      "openAffix": { "shadowPrefix": 0.0, "shadowSuffix": 0.0, "metamodHalf": false },
+      "calibration": { "baseChaos": 20.0, "gamma": 2.3, "kneeDiv": 6, "maxDiv": 25 }
+    },
+    "trinket": {
+      "categories": ["accessory.trinket"],
+      "alwaysCorrupted": true,
+      "eldritchFixable": false,
+      "goodFamilies": {
+        "chase": [104562, 104559, 104537, 104572],
+        "good": [104539, 104550, 104563, 104565, 104566, 104580, 104581, 104587],
+        "support": [104535, 104536, 104551, 104554, 104569, 104579, 104589]
+      },
+      "trashFamilies": [104538, 104540, 104541, 104542, 104546, 104549, 104552, 104564, 104570, 104571, 104574, 104575, 104576],
+      "combos": [
+        { "id": "trinket_regal_divine_double", "requireFamilies": [104562, 104572], "maxTier": 3, "factor": 2.5 },
+        { "id": "trinket_chaos_divine_double", "requireFamilies": [104559, 104572], "maxTier": 3, "factor": 2.5 }
+      ],
+      "openAffix": { "shadowPrefix": 0.0, "shadowSuffix": 0.0, "metamodHalf": false },
+      "calibration": { "baseChaos": 8.0, "gamma": 2.2, "kneeDiv": 15, "maxDiv": 80 }
+    }
+  },
+  "craftingBases": {
+    "rule": "final_value = max(base_value, rolled_value). For non-corrupted Normal/Magic/Rare items, base_value comes first from poe.ninja basePriceAt(baseType, influences, ilvl, day), falling back to the heuristic rules below.",
+    "ilvlBreakpoints": [
+      { "minIlvl": 86, "factor": 3.0, "unlocks": ["T1 Armour/EV/ES Prefixes", "35% Boots MS", "+2 Bow Arrows", "+1 Quiver Arrow", "T1 Flat Ele 2H/Bow"] },
+      { "minIlvl": 85, "factor": 1.6, "unlocks": ["T1 Spell Suppression", "T1 Max Res", "T1 Influenced Mods"] },
+      { "minIlvl": 84, "factor": 1.0, "unlocks": ["35% Cluster Effect", "T1 Ele Res (46-48%)", "T1 Chaos Res", "T1 Flask Suffixes"] },
+      { "minIlvl": 83, "factor": 0.6, "unlocks": ["Merciless T1 %Phys on Weapons"] },
+      { "minIlvl": 82, "factor": 0.4, "unlocks": ["+1 All Skill Gems (Amulet/Caster Weapons)", "T1 Attributes"] }
+    ],
+    "lowIlvlSweetSpots": [
+      { "category": "jewel.cluster", "ilvlRange": [50, 74], "note": "Optimal notable rolling without ilvl 75+/84+ small-node tier dilution." },
+      { "category": "weapon.wand", "ilvlRange": [2, 2], "note": "Deterministic +1 Elemental Spell Gem alt-spam base." }
+    ],
+    "overQuality": {
+      "appliesToSlots": ["body", "helmet", "gloves", "boots", "shield", "weapon"],
+      "minQuality": 21,
+      "factorPerPointOver20": 0.08,
+      "extraTopBaseMultiplierAt28Plus": 1.8,
+      "highBasePercentileThreshold": 95,
+      "highBasePercentileBonus": 1.25
+    },
+    "nonSplitMultiplierOnPremium": 1.5,
+    "topBasesByCategory": {
+      "armour.chest": ["Royal Plate", "Syndicate's Garb", "Twilight Regalia", "Conquest Lamellar", "Sacred Chainmail", "Necrotic Armour"],
+      "armour.helmet": ["Giantslayer Helmet", "Majestic Pelt", "Lich's Circlet", "Haunted Bascinet", "Divine Crown", "Torturer's Mask", "Bone Helmet", "Blizzard Crown", "Archdemon Crown"],
+      "armour.boots": ["Leviathan Greaves", "Velour Boots", "Warlock Boots", "Wyvernscale Boots", "Paladin Boots", "Phantom Boots", "Fugitive Boots"],
+      "armour.gloves": ["Leviathan Gauntlets", "Velour Gloves", "Warlock Gloves", "Wyvernscale Gauntlets", "Paladin Gloves", "Phantom Mitts"],
+      "armour.shield": ["Titanium Spirit Shield", "Colossal Tower Shield", "Pinnacle Tower Shield", "Supreme Spiked Shield", "Imperial Buckler", "Heat-attuned Tower Shield", "Cold-attuned Buckler", "Transfer-attuned Spirit Shield"],
+      "armour.quiver": ["Artillery Quiver", "Primal Arrow Quiver", "Heavy Arrow Quiver", "Vile Arrow Quiver"],
+      "accessory.amulet": ["Simplex Amulet", "Focused Amulet", "Astrolabe Amulet", "Pearlescent Amulet", "Marble Amulet", "Blue Pearl Amulet", "Seaglass Amulet"],
+      "accessory.ring": ["Helical Ring", "Cogwork Ring", "Manifold Ring", "Vermillion Ring", "Amethyst Ring", "Bone Ring", "Opal Ring", "Steel Ring", "Cerulean Ring", "Iolite Ring"],
+      "accessory.belt": ["Stygian Vise", "Crystal Belt", "Micro-Distillery Belt", "Vanguard Belt"],
+      "weapon.bow": ["Spine Bow", "Imperial Bow", "Thicket Bow", "Maraketh Bow", "Solarine Bow", "Harbinger Bow"],
+      "weapon.claw": ["Imperial Claw", "Gemini Claw", "Terror Claw", "Void Fangs"],
+      "weapon.wand": ["Convoking Wand", "Profane Wand", "Imbued Wand", "Kinetic Wand", "Accumulator Wand", "Prophecy Wand", "Opal Wand"],
+      "weapon.sceptre": ["Void Sceptre", "Opal Sceptre", "Sambar Sceptre", "Alternating Sceptre"],
+      "weapon.runedagger": ["Imperial Skean", "Platinum Kris", "Demon Dagger", "Infernal Blade"],
+      "weapon.dagger": ["Pneumatic Dagger", "Sai", "Ambusher"],
+      "weapon.onesword": ["Jewelled Foil", "Harpy Rapier", "Anarchic Spiritblade", "Dragoon Sword"],
+      "weapon.oneaxe": ["Siege Axe", "Runic Hatchet", "Psychotic Axe", "Royal Axe"],
+      "weapon.onemace": ["Behemoth Mace", "Boom Mace", "Nightmare Mace"],
+      "weapon.twoaxe": ["Despot Axe", "Vaal Axe", "Fleshripper", "Apex Cleaver"],
+      "weapon.twosword": ["Banishing Blade", "Exquisite Blade", "Vaal Greatsword"],
+      "weapon.twomace": ["Impact Force Propagator", "Coronal Maul", "Piledriver"],
+      "weapon.staff": ["Eclipse Staff", "Battery Staff", "Imperial Staff"],
+      "weapon.warstaff": ["Eventuality Rod", "Judgement Staff", "Maelström Staff"],
+      "flask": ["Quicksilver Flask", "Silver Flask", "Granite Flask", "Jade Flask", "Diamond Flask", "Amethyst Flask", "Quartz Flask", "Basalt Flask", "Ruby Flask", "Sapphire Flask", "Topaz Flask", "Gold Flask", "Divine Life Flask", "Eternal Life Flask", "Eternal Mana Flask"]
+    },
+    "fracturedRules": {
+      "maxTierForHighValue": 1,
+      "tier2Factor": 0.45,
+      "chaseClasses": [
+        "gem_all", "gem_spell_global", "gem_typed", "extra_proj", "boots_ms", "suppress",
+        "local_phys_dps", "local_ele_dps", "local_weapon_speed_crit", "crit_multi_global",
+        "dot_multi", "max_res", "mana_res_eff", "ailment_avoid", "life_flat", "es_local", "res_chaos"
+      ],
+      "note": "A T1 fractured chase mod on a top high-iLvl base overrides rolled trash mods because buyers Scour/Essence/Harvest-spam around the fracture."
+    },
+    "magicDonorRules": {
+      "formula": "V_donor = V_baseFloor + k_alt * (altCostChaos(day) / p(mod | pool)) * cleanFactor",
+      "kAlt": 0.65,
+      "clean1ModFactor": 1.0,
+      "synergistic2ModFactor": 1.8,
+      "junkSecondModFactor": 0.55,
+      "minExpectedAltCountToTrigger": 150,
+      "donorStatClasses": [
+        "gem_all", "gem_spell_global", "gem_typed", "local_phys_dps", "local_ele_dps",
+        "extra_proj", "boots_ms", "suppress", "cluster_effect_35", "crit_multi_global", "dot_multi"
+      ],
+      "adornedMagicJewel": {
+        "requireCorrupted": true,
+        "requireUsefulMods": 2,
+        "minModUtility": 0.85,
+        "baseMultiplier": 2.5
+      }
+    },
+    "clusterRules": {
+      "large": { "notablePassives": [8], "stackerPassives": [12], "stackerMinIlvl": 84, "wrongPassivePenalty": 0.25 },
+      "medium": { "notablePassives": [4, 5], "stackerPassives": [4, 5, 6], "stackerMinIlvl": 84, "wrongPassivePenalty": 0.4 },
+      "small": { "notablePassives": [2, 3], "stackerPassives": [3], "stackerMinIlvl": 84 }
+    }
+  },
+  "openAffixRules": {
+    "minStrongModsForShadowBench": 2,
+    "brickFactors": {
+      "oneDeadOnFullSide": 0.72,
+      "oneDeadOnFullRingPrefix": 0.62,
+      "twoPlusDeadOnFullSide": 0.5,
+      "bothSidesFullThreePlusDead": 0.3,
+      "eldritchFixableMitigation": 0.88,
+      "note": "Non-influenced, non-corrupted Helmet/Body/Gloves/Boots can be safely fixed with Eldritch Annul/Chaos, so full-side brick penalties are softened toward 0.88x instead of 0.50-0.72x."
+    },
+    "craftHalfRule": {
+      "minStrongModsOnHalf": 3,
+      "metaCostDivines": 2.5,
+      "formula": "V_rare = max(V_full, V_3prefix_half - metaCost, V_3suffix_half - metaCost, V_baseFloor)"
+    },
+    "cleanMultimodBase": {
+      "maxTrashMods": 0,
+      "minOpenSlots": 3,
+      "minChaseOrT1Count": 2,
+      "bonusFactor": 1.65
+    }
+  },
+  "phaseScaling": {
+    "note": "Segmented league-day progression (docs/neon-rare-valuation-design.md Section 5). Replaces flat priceScale so endgame rares & crafting magics hold Divine value while starter rares decay.",
+    "starterThresholdChaos": 30,
+    "endgameThresholdDivines": 2.0,
+    "starterScaleByPhase": {
+      "day1": 2.5,
+      "week1": 1.2,
+      "week4": 1.0,
+      "late": 0.55
+    },
+    "endgameScaling": "divineChaos(day) / divineChaos(27)",
+    "faustusNote": "Faustus day 0..3 markup (3x -> 1x poe.ninja) raises early Divine-in-Chaos rates; always anchor endgame rare scaling to poe.ninja divineChaos(day) or be aware that Faustus-inflated Divine rates lower apparent Divine prices on days 0-2."
+  }
+}

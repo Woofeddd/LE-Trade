@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { catalogMods } from './catalog.ts'
-import { specialsTable } from './data.ts'
+import { specialsTable, valuation as V } from './data.ts'
+import { isModUseful } from './valuation-hybrid.ts'
 import type { Rng } from './rng.ts'
 import type { Item, ItemMod } from './types.ts'
 
@@ -35,6 +36,7 @@ export type Reason = 'tier1' | 'goodMods' | 'keyMod' | 'fractured' | 'synthesise
   | 'recombined' | 'influenced' | 'doubleInfluenced' | 'veiled' | 'craftBase' | 'premiumBase' | 'special' | 'combo' | 'elevated'
 
 const explicit = (it: Item) => (it.mods ?? []).filter(m => !m.crafted && !m.veiled)
+const usefulExplicit = (it: Item) => ((V as any).rareModel === 'hybrid' ? explicit(it).filter(m => isModUseful(m.id)) : explicit(it))
 const tierAtMost = (m: ItemMod, t: number) => m.tier > 0 && m.tier <= t
 const isMs = (m: ItemMod) => m.id.startsWith('MovementVelocity') || (catalogMods.get(m.id)?.stats.some(s => s.id === 'base_movement_velocity_+%') ?? false)
 
@@ -43,9 +45,10 @@ export function reasonsOf(it: Item): Reason[] {
   if (it.rarity === 'unique' || it.rarity === 'gem') return []
   const C = curation, out: Reason[] = []
   const ex = explicit(it)
-  const t1 = ex.filter(m => m.tier === 1).length
+  const uex = usefulExplicit(it)
+  const t1 = uex.filter(m => m.tier === 1).length
   if (t1 >= C.tier1Count) out.push('tier1')
-  if (ex.filter(m => tierAtMost(m, C.goodTier)).length >= C.goodModsCount || ex.filter(m => tierAtMost(m, 2)).length >= C.goodModsTight) out.push('goodMods')
+  if (uex.filter(m => tierAtMost(m, C.goodTier)).length >= C.goodModsCount || uex.filter(m => tierAtMost(m, 2)).length >= C.goodModsTight) out.push('goodMods')
   if (ex.some(m => C.keyMods.some(k => m.id.includes(k)) && tierAtMost(m, 3))) out.push('keyMod')
   if (ex.some(m => m.fractured && tierAtMost(m, C.fracturedTier))) out.push('fractured')
   if (it.synthesised) out.push('synthesised')
@@ -97,7 +100,7 @@ export function valueWithReasons(it: Item, value: number): number {
   if (isBoots(it) && !explicit(it).some(isMs) && !bootsExcused(r)) value = Math.min(value, curation.bootsNoMsCapChaos)
   if (!r.length) return keepsValue(it) ? value : Math.min(value, curation.noReasonCapChaos)
   let f = 1
-  const t1 = explicit(it).filter(m => m.tier === 1).length
+  const t1 = usefulExplicit(it).filter(m => m.tier === 1).length
   if (r.includes('tier1')) f *= V.tier1 + V.tier1PerExtra * Math.max(0, t1 - curation.tier1Count)
   if (r.includes('fractured')) f *= V.fractured
   if (r.includes('synthesised')) f *= V.synthesised
