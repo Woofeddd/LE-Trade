@@ -5,7 +5,9 @@
 //  - Endgame player-days = players summed from the end of the campaign (campaignDays) to the league day: how much has
 //    been farmed so far.
 //  - A unique has turned up with 1 - exp(-endgame days * drop weight * luck / uniqueRefWeight), never before poe.ninja
-//    first listed it (shifted per league). Uniques poe.ninja never listed in the league are not on the market.
+//    first listed it (shifted per league), but every unique is on sale from day 0 at least with launch.uniqueFloor:
+//    before poe.ninja listed it, at launchPremium times its first price. Gems likewise: every variant from day 0.
+//    Uniques poe.ninja never listed in the league are not on the market.
 //  - The roll: per unique / gem a price factor (meta) and a supply factor (luck), per category a price factor, and a
 //    first-seen shift. Everything is derived from the league seed, so a league replays the same until it is rerolled.
 import { supply } from './data.ts'
@@ -31,6 +33,12 @@ export function curvePlayers(day: number): number {
     return p0 + (p1 - p0) * (day - d0) / (d1 - d0)
   }
   return pts[pts.length - 1][1]
+}
+
+/** Launch premium (supply.json launch): `premium` at day 0, falling to 1 by `end` (at most launch.days). */
+export function launchPremium(day: number, end = supply.launch.days): number {
+  const e = Math.min(end, supply.launch.days)
+  return day >= e || e <= 0 ? 1 : 1 + (supply.launch.premium - 1) * (1 - Math.max(0, day) / e) ** 2
 }
 
 /** First league day poe.ninja lists each unique (any variant). */
@@ -77,22 +85,30 @@ export class League {
   /** League day an item (poe.ninja first listing) shows up this league. */
   firstDay(name: string, ninjaDay: number): number { return ninjaDay * Math.exp(supply.roll.firstSeenSigma * normalOf(this.seed, 'first|' + name)) }
 
-  /** Chance a unique has turned up by this league day (0 if poe.ninja never listed it). */
+  /** Chance a unique has turned up by this league day: the drop model, at least launch.uniqueFloor from day 0 (a lively
+   *  market from the first hour; launchPremium makes the early ones dear). 0 if poe.ninja never listed it. */
   uniqueAvailability(name: string, weight: number | null | undefined, day: number): number {
     const key = `${name}|${day}`
     let a = this.available.get(key)
     if (a === undefined) {
       const seen = firstSeen.get(name)
-      a = seen === undefined || day < this.firstDay(name, seen) ? 0
+      const dropped = seen === undefined || day < this.firstDay(name, seen) ? 0
         : 1 - Math.exp(-this.endgameDays(day) * (weight ?? 0.01) * this.supplyFactor(name) / supply.uniqueRefWeight)
+      a = seen === undefined ? 0 : Math.max(dropped, supply.launch.uniqueFloor)
       this.available.set(key, a)
     }
     return a
   }
 
-  /** Whether a gem variant poe.ninja first listed on `ninjaDay` exists by this league day. */
-  gemAvailable(name: string, variant: string, ninjaDay: number, day: number): boolean {
-    return day >= this.firstDay(`${name}|${variant}`, ninjaDay)
+  /** Price factor of a unique on sale before poe.ninja first listed it this league: launchPremium up to that day. */
+  uniquePremium(name: string, day: number): number {
+    const seen = firstSeen.get(name)
+    return seen === undefined ? 1 : launchPremium(day, this.firstDay(name, seen))
+  }
+
+  /** Price factor of a gem variant poe.ninja first listed on `ninjaDay` (every variant is on sale from day 0). */
+  gemPremium(name: string, variant: string, ninjaDay: number, day: number): number {
+    return launchPremium(day, this.firstDay(`${name}|${variant}`, ninjaDay))
   }
 }
 

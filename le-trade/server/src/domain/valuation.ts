@@ -51,8 +51,10 @@ export function fairValueChaos(item: Item, phase: Phase): number {
   // Unidentified uniques: the unique's own art shows (item-json.ts, as in the game), so buyers know which unique it is
   // and pay for its rolls' chance (curation.json gambleFactor x the unique's typical price). Valuing them as the mean of
   // every unique on the base listed unidentified Magebloods (Heavy Belt) for about 8c.
+  // Uniques on sale before poe.ninja listed them this league (league.ts launch): dearer the earlier.
+  const early = item.rarity === 'unique' ? league().uniquePremium(item.name.replace(/^Foulborn /, ''), phase.leagueDay) : 1
   if (item.rarity === 'unique' && item.identified === false) {
-    const typical = baseFairValue({ ...item, identified: undefined }, phase) * league().priceFactor(item.name.replace(/^Foulborn /, ''))
+    const typical = baseFairValue({ ...item, identified: undefined }, phase) * league().priceFactor(item.name.replace(/^Foulborn /, '')) * early
     return Math.max(V.minPriceChaos, Math.round(typical * (curation.gambleFactor ?? 1)))
   }
   // Unidentified rares are bought as bases (a gamble on the hidden mods): the poe.ninja base price.
@@ -62,7 +64,7 @@ export function fairValueChaos(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(baseFairValue({ ...item, rarity: 'normal', mods: [] }, phase) * (X.unidRareFactor ?? 1)))
   }
   // Uniques carry real market prices already; the phase's category scale is for generated rares and bases.
-  const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) : categoryFactor(phase.categoryPriceScale, item.category) * league().categoryFactor(item.category)
+  const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) * early : categoryFactor(phase.categoryPriceScale, item.category) * league().categoryFactor(item.category)
   const base = baseFairValue(item, phase) * scale
   // poe.ninja prices a typical copy: its rolls, links and corruption move a unique's price from there.
   // Special listings (specials.ts): alternate art and bugged items sell to collectors above what their mods are worth.

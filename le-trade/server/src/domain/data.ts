@@ -92,6 +92,7 @@ export const generation = load<GenerationTable>('generation.json')
 
 export interface SupplyTable {
   playerCurve: [number, number][]; campaignDays: number; uniqueRefWeight: number
+  launch: { premium: number; days: number; uniqueFloor: number }
   roll: { priceSigma: number; supplySigma: number; categorySigma: number; firstSeenSigma: number; retention: [number, number] }
 }
 export const supply = load<SupplyTable>('supply.json')

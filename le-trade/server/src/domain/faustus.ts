@@ -5,17 +5,19 @@
 //  - Price: the item's chaos price on that league day (log-linear between days), times a per-league roll within ±10%
 //    (a fixed offset per item plus a slow weekly drift, from the league seed): no two leagues trade at the exact same
 //    prices, and none is far from what Allflame paid.
-//  - Availability: an item is only traded from the first day it really traded in Allflame (2% of its usual volume), and
-//    a thin market only in some hours (chance = volume / 25% of its usual volume; 50+ pieces an hour: every hour): no
-//    Mirror on day 1 or 2, one in about half the hours of day 3, every hour from day 4 (when ~70 an hour traded).
-//    LocalExile offers at least one of an item per price step and hour, so presence, not volume, is what keeps rare
-//    things rare.
+//  - Availability: every item, every hour, from the first hour of the league (a lively exchange from day one, not after
+//    a week). Days before Allflame's first trade take that first price.
+//  - Launch premium: on day 0 every price is LAUNCH_PREMIUM times its poe.ninja price, falling to the poe.ninja run by
+//    day LAUNCH_DAYS ((1 - day/LAUNCH_DAYS)^2: x3 at the start, ~x1.9 on day 1, ~x1.2 on day 2). Scarcity at launch
+//    shows in the price, not in empty shelves. The Chaos Orb stays 1.
 //  - Volume (spread, how much an hour can trade): poe.ninja's chaos per hour on that day x 168, over Hours = 168, as
-//    liveeconomy's weekly volume. Estimated items (never on poe.ninja's exchange) trade thin: 10% spread, a few hours a day.
+//    liveeconomy's weekly volume, at least THIN_SHARE of its usual volume (days before it traded: thin, wide spread).
+//    Estimated items (never on poe.ninja's exchange) trade at their estimated volume.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
-import { normalOf } from './league.ts'
+import { supply } from './data.ts'
+import { launchPremium, normalOf } from './league.ts'
 
 export interface ExchangeItem {
   name: string; cat: string; sub: string; src: 'ninja' | 'dump' | 'estimate'; league: boolean; standard: boolean
@@ -29,23 +31,29 @@ export const exchangeData: ExchangeData | null = existsSync(file) ? (JSON.parse(
 export const CHAOS = 'Metadata/Items/Currency/CurrencyRerollRare'
 /** How far the league roll moves a price: ±10%. */
 export const ROLL = 0.1
-/** Below this share of its usual volume an item is not traded yet (its first days in Allflame). */
-const AVAILABLE_SHARE = 0.02
-/** At this share of its usual volume an item is on offer every hour; below it, in that share of hours. */
-const FULL_SHARE = 0.25
-/** Pieces traded an hour from which an item is on offer every hour. */
-const BUSY_PIECES = 50
-/** Estimated items: first league day, and the share of hours they are on offer. */
-const ESTIMATE_FROM_DAY = 2, ESTIMATE_PRESENCE = 0.35
+/** Price factor at the first hour of the league, and the league day by which it has fallen back to 1 (supply.json launch). */
+export const LAUNCH_PREMIUM = supply.launch.premium, LAUNCH_DAYS = supply.launch.days
+export { launchPremium }
+/** Least volume an item trades at, as a share of its usual volume (before it traded in Allflame, or in a quiet spell). */
+const THIN_SHARE = 0.1
 
 const clampDay = (d: number, data: ExchangeData) => Math.max(0, Math.min(d, data.days - 1))
-/** A per-day series at a fractional day: log-linear between two known days, null before the first. */
-function at(series: (number | null)[], day: number): number | null {
+/** A price series with every day filled: days before the first known price take it, gaps the last one before. */
+const filled = new WeakMap<(number | null)[], number[]>()
+function filledSeries(series: (number | null)[]): number[] | null {
+  let s = filled.get(series)
+  if (s) return s
+  const first = series.find(v => v != null && v > 0)
+  if (first == null) return null
+  let last = first
+  s = series.map(v => (v != null && v > 0 ? (last = v) : last))
+  filled.set(series, s)
+  return s
+}
+/** A per-day series at a fractional day: log-linear between two days. */
+function at(series: number[], day: number): number {
   const lo = Math.floor(day), hi = Math.min(lo + 1, series.length - 1), f = day - lo
-  const a = series[lo], b = series[hi]
-  if (a == null || !(a > 0)) return null
-  if (b == null || !(b > 0) || f === 0) return a
-  return Math.exp(Math.log(a) * (1 - f) + Math.log(b) * f)
+  return f === 0 ? series[lo] : Math.exp(Math.log(series[lo]) * (1 - f) + Math.log(series[hi]) * f)
 }
 const linear = (series: number[], day: number) => {
   const lo = Math.floor(day), hi = Math.min(lo + 1, series.length - 1), f = day - lo
@@ -63,33 +71,20 @@ export function rollFactor(seed: number, id: string, day: number): number {
   return 1 + ROLL * (0.6 * fixed + 0.4 * drift)
 }
 
-/** The rolled chaos price of an item on a fractional league day, or null when it is not traded yet. */
+/** The rolled chaos price of an item on a fractional league day (launch premium included); null for an item without
+ *  any price. */
 export function exchangeChaos(id: string, day: number, seed: number, data = exchangeData): number | null {
   const item = data?.items[id]
   if (!data || !item) return null
   if (id === CHAOS) return 1
-  const p = at(item.price, clampDay(day, data))
-  return p == null ? null : p * rollFactor(seed, rollKey(id, item), day)
+  const series = filledSeries(item.price)
+  return series ? at(series, clampDay(day, data)) * launchPremium(day) * rollFactor(seed, rollKey(id, item), day) : null
 }
 
-/** How likely the item is on offer in an hour of that day (0: not traded yet). A market of many pieces an hour is always
- *  there (Divines on day 1: ~1,400 an hour, though only 4% of their later volume); a thin one by its share of volume. */
-export function presence(item: ExchangeItem, day: number, data: ExchangeData): number {
-  if (item.src !== 'ninja') return day >= ESTIMATE_FROM_DAY ? ESTIMATE_PRESENCE : 0
-  if (!(item.median > 0)) return 0
-  const d = clampDay(day, data), volume = linear(item.volume, d), share = volume / item.median
-  if (share < AVAILABLE_SHARE) return 0
-  const price = at(item.price, d)
-  if (price && volume / price >= BUSY_PIECES) return 1
-  return Math.min(1, share / FULL_SHARE)
-}
-
-/** A uniform number in [0, 1) for (seed, item, hour): the same hour always shows the same stock. */
-function uniform(seed: number, id: string, hour: number): number {
-  let h = 0x811c9dc5 ^ seed ^ Math.imul(hour, 0x9e3779b1)
-  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 0x01000193) }
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h ^= h >>> 16
-  return (h >>> 0) / 4294967296
+/** Chaos an hour the item trades at on that day: poe.ninja's, at least THIN_SHARE of its usual volume. */
+export function hourlyVolume(item: ExchangeItem, day: number, data: ExchangeData): number {
+  if (item.src !== 'ninja') return Math.max(item.median, 1)
+  return Math.max(linear(item.volume, clampDay(day, data)), THIN_SHARE * item.median, 1)
 }
 
 const round = (v: number) => (v > 0 ? Number(v.toPrecision(4)) : 0)
@@ -102,7 +97,7 @@ export interface RatesFile {
 
 /**
  * The exchange's rates at a time. `dayAt` maps a time to its league day (the League Clock), `seed` is the league's.
- * Items on offer this hour carry their price, volume and the changes of their price over the last `historyHours`
+ * Every item is on offer; each carries its price, volume and the changes of their price over the last `historyHours`
  * (orders placed while away catch up along it).
  */
 export function buildRates(now: number, dayAt: (t: number) => number, seed: number, opts: { historyHours?: number; data?: ExchangeData | null } = {}): RatesFile | null {
@@ -114,10 +109,7 @@ export function buildRates(now: number, dayAt: (t: number) => number, seed: numb
   for (const [id, item] of Object.entries(data.items)) {
     const chaos = exchangeChaos(id, day, seed, data)
     if (chaos == null) continue
-    const pr = id === CHAOS ? 1 : presence(item, day, data)
-    if (pr <= 0 || (pr < 1 && uniform(seed, id, hour) >= pr)) continue
-    const hourly = item.src === 'ninja' ? linear(item.volume, clampDay(day, data)) : item.median
-    const entry: { chaos: number; volume: number; history?: number[][] } = { chaos: round(chaos), volume: round(Math.max(hourly, 1) * 168) }
+    const entry: { chaos: number; volume: number; history?: number[][] } = { chaos: round(chaos), volume: round(hourlyVolume(item, day, data) * 168) }
     if (id !== CHAOS && historyHours > 0) {
       const changes: number[][] = []
       for (let h = hour - historyHours; h < hour; h++) {

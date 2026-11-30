@@ -78,9 +78,9 @@ function gemOptions(phase: Phase): { options: GemOption[]; total: number } {
   const options: GemOption[] = []
   const L = league()
   for (const g of catalogGems) for (const v of variantsOf(g)) {
-    // A variant exists from the day poe.ninja first listed it (shifted per league): no 21/23c gems on day 1.
+    // Every variant poe.ninja listed is on sale from day 0; before poe.ninja listed it, dear (gemPriceAt, launchPremium).
     const first = v.prices.findIndex(p => p != null)
-    if (first < 0 || !L.gemAvailable(g.name, v.variant, first, phase.leagueDay)) continue
+    if (first < 0) continue
     const price = seriesAt(v.prices, phase.leagueDay)
     if (price != null && price > 0) options.push({ g, v, price, weight: Math.pow(Math.max(1, price), -0.3) * L.supplyFactor(g.name) })
   }
@@ -130,5 +130,7 @@ export function gemPriceAt(it: Item, day: number): number | null {
   const exact = vs.find(v => v.level === it.gem!.level && v.quality === q && v.corrupted === c)
   const v = exact ?? vs.slice().sort((a, b) => (Number(a.corrupted !== c) - Number(b.corrupted !== c)) * 1000
     + (Math.abs(a.level - it.gem!.level) - Math.abs(b.level - it.gem!.level)) * 10 + Math.abs(a.quality - q) / 10 - Math.abs(b.quality - q) / 10)[0]
-  return seriesAt(v.prices, day)
+  const p = seriesAt(v.prices, day), first = v.prices.findIndex(x => x != null)
+  // On sale before poe.ninja listed the variant (day 0 on): its first price, dearer the earlier (launchPremium).
+  return p == null ? null : p * (first >= 0 ? league().gemPremium(g?.name ?? it.name, v.variant, first, day) : 1)
 }
