@@ -395,7 +395,8 @@ export function recombinatorMods(base: CatalogBase | undefined, category: string
 
 /** Puts a Recombinator-only mod on a rare (in place of a same-side one when full). Null when its class has none. */
 export function recombine(rng: Rng, item: Item): Item | null {
-  const opts = recombinatorMods(baseByName.get(item.baseType), item.category)
+  const rules = rulesOf(item)
+  const opts = recombinatorMods(baseByName.get(item.baseType), item.category).filter(m => (m.generation === 1 ? rules.prefixes : rules.suffixes) > 0)
   const def = opts.length ? rng.pick(opts) : undefined
   return def ? withMod(rng, item, def.id) : null
 }
@@ -579,8 +580,11 @@ export function withMod(rng: Rng, item: Item, modId: string): Item | null {
   const mods = item.mods.filter(m => !(catalogMods.get(m.id)?.families.some(f => def.families.includes(f))))
   const rules = rulesOf(item)
   const cap = Math.min(item.slot === 'jewel' ? 2 : Infinity, kind === 'prefix' ? rules.prefixes : rules.suffixes)
-  const same = mods.filter(m => m.kind === kind && !m.fractured)
-  if (same.length >= cap && same.length) mods.splice(mods.indexOf(rng.pick(same)), 1)
+  // A side the base has no slot on (Ratcheting Ring: 0 prefixes, Composite Ring: 0 suffixes) takes nothing.
+  if (cap <= 0) return null
+  // The side is full counting its fractured mod too; only a non-fractured one can make room.
+  const side = mods.filter(m => m.kind === kind), same = side.filter(m => !m.fractured)
+  if (side.length >= cap) { if (!same.length) return null; mods.splice(mods.indexOf(rng.pick(same)), 1) }
   mods.push(rollMod(rng, def, kind, undefined, effectOf(rules, kind)))
   if (def.tags.includes('influence_mod')) {
     const base = baseByName.get(item.baseType)
