@@ -151,6 +151,48 @@ interface RareMatrix {
     endgameThresholdDivines: number
     starterScaleByPhase: Record<string, number>
   }
+  implicitRules?: {
+    nativeImplicit: {
+      maxBonusFraction: number
+      rollWeightBase: number
+      rollWeightSpread: number
+    }
+    vaalCorruption: {
+      noImplicitBrickFactor: number
+      chaseThreshold: number
+      coreThreshold: number
+      supportThreshold: number
+      singleChaseFactor: number
+      singleCoreFactor: number
+      singleSupportFactor: number
+      singleJunkFactor: number
+      doubleChaseSynergy: number
+      doubleChaseGoodSynergy: number
+      doubleGoodSynergy: number
+      doubleChaseMinBaseChaosForFloor: number
+      doubleChaseFloorDivines: number
+      adornedCorruptChaseBonus: number
+    }
+    eldritch: {
+      rankMultipliers: number[]
+      junkRankMultipliers: number[]
+    }
+    synthesised: {
+      chaseFactor: number
+      coreFactor: number
+      supportFactor: number
+      junkFactor: number
+      multiGoodSynergy: number
+      chaseBaseFloorDivines: number
+    }
+    enchantAndRune: {
+      runesmithChaseFactor: number
+      chaseFactor: number
+      coreFactor: number
+      supportFactor: number
+      junkFactor: number
+    }
+  }
 }
 
 export const rareMatrix = JSON.parse(readFileSync(join(DATA_DIR, 'rare-matrix.json'), 'utf8')) as RareMatrix
@@ -202,17 +244,21 @@ for (const list of Object.values(rareMatrix.craftingBases.topBasesByCategory)) {
   for (const name of list) TOP_BASES.add(name)
 }
 
-// Precomputed Mod Profile (independent of pool)
+// Precomputed Mod Profile (independent of pool; covers ALL generations: P/S, Native/Vaal/Eldritch/Synth Implicits, Enchants, Runesmithing)
 export interface ModProfile {
   vec: Float32Array
   maxUtility: number
   isUseful: boolean
   primaryClass: string
+  primaryTier: StatClassRule['tier']
   classes: string[]
   isDonorClass: boolean
   isFractureChase: boolean
   families: number[]
   isNotable: boolean
+  generation: number
+  /** Exact Eldritch rank 1..6 (1=Lesser .. 6=Perfect/Conflict) parsed from mod ID suffix for gen 28/29; 0 otherwise. */
+  eldritchRank: number
 }
 
 const ZERO_VEC = new Float32Array(K)
@@ -220,13 +266,19 @@ const EMPTY_PROFILE: ModProfile = {
   vec: ZERO_VEC,
   maxUtility: 0,
   isUseful: false,
-  primaryClass: 'unmapped',
+  primaryClass: 'junk',
+  primaryTier: 'junk',
   classes: [],
   isDonorClass: false,
   isFractureChase: false,
   families: [],
   isNotable: false,
+  generation: 0,
+  eldritchRank: 0,
 }
+
+const CLASS_TIER_MAP = new Map<string, StatClassRule['tier']>(COMPILED_RULES.map(r => [r.id, r.tier]))
+const TIER_RANK: Record<StatClassRule['tier'], number> = { chase: 3, core: 2, support: 1, junk: 0 }
 
 function classifyStat(stat: { id: string; min: number; max: number }, def: CatalogMod): CompiledRule | null {
   for (const r of COMPILED_RULES) {
@@ -255,18 +307,27 @@ const HYBRID_SECOND = rareMatrix.statClasses.hybridSecondLineFactor
 const USEFUL_THRESHOLD = rareMatrix.statClasses.usefulThreshold
 
 for (const [id, def] of catalogMods) {
-  if (def.generation !== 1 && def.generation !== 2) continue
+  let eldritchRank = 0
+  if (def.generation === 28 || def.generation === 29) {
+    const c = id.charCodeAt(id.length - 1) - 48
+    if (c >= 1 && c <= 6) eldritchRank = c
+  }
+
   let poisoned = false
   for (let i = 0; i < def.families.length; i++) {
     if (POISON_FAMILIES.has(def.families[i])) { poisoned = true; break }
   }
   const matchedClasses: string[] = []
+  let bestTier: StatClassRule['tier'] = 'junk'
   if (!poisoned) {
     for (let i = 0; i < def.stats.length; i++) {
       const rule = classifyStat(def.stats[i], def)
       if (!rule) continue
       if (POISON_CLASSES.has(rule.id)) { poisoned = true; break }
-      if (rule.tier !== 'junk' && !matchedClasses.includes(rule.id)) matchedClasses.push(rule.id)
+      if (rule.tier !== 'junk') {
+        if (!matchedClasses.includes(rule.id)) matchedClasses.push(rule.id)
+        if (TIER_RANK[rule.tier] > TIER_RANK[bestTier]) bestTier = rule.tier
+      }
     }
   }
   if (poisoned || matchedClasses.length === 0) {
@@ -274,6 +335,8 @@ for (const [id, def] of catalogMods) {
       ...EMPTY_PROFILE,
       families: def.families,
       isNotable: id.startsWith('AfflictionNotable'),
+      generation: def.generation,
+      eldritchRank,
     })
     continue
   }
@@ -298,6 +361,9 @@ for (const [id, def] of catalogMods) {
     if (v > maxUtility) maxUtility = v
   }
 
+  const primaryTier = CLASS_TIER_MAP.get(primaryClass) ?? bestTier
+  const effectiveTier = TIER_RANK[bestTier] > TIER_RANK[primaryTier] ? bestTier : primaryTier
+
   let isDonor = false
   let isFracChase = false
   for (let i = 0; i < matchedClasses.length; i++) {
@@ -310,17 +376,25 @@ for (const [id, def] of catalogMods) {
     maxUtility,
     isUseful: maxUtility >= USEFUL_THRESHOLD,
     primaryClass,
+    primaryTier: effectiveTier,
     classes: matchedClasses,
     isDonorClass: isDonor,
     isFractureChase: isFracChase,
     families: def.families,
     isNotable: id.startsWith('AfflictionNotable'),
+    generation: def.generation,
+    eldritchRank,
   })
 }
 
-/** Whether an explicit mod carries real utility (>= 0.35 on at least one archetype). Used by reasons.ts. */
+/** Whether a mod carries real utility (>= 0.35 on at least one archetype). Used by reasons.ts. */
 export function isModUseful(modId: string): boolean {
   return modProfiles.get(modId)?.isUseful ?? false
+}
+
+/** Returns the precomputed ModProfile for any catalog mod (explicit, implicit, corruption, eldritch, synth, enchant, rune). */
+export function getModProfile(modId: string): ModProfile | undefined {
+  return modProfiles.get(modId)
 }
 
 // Per-pool orthogonal rarity surprisal I(m, pool), T1 scarcity iTop & exact hit probability p(m | pool)
@@ -449,13 +523,14 @@ export function craftingBaseValueChaos(item: Item, phase: Phase, divChaos: numbe
       const rank = baseDropRank.get(item.baseType) ?? 99
       const rf = rank === 0 ? 1.5 : rank === 1 ? 1.25 : rank === 2 ? 1.1 : 0.6
       const topMult = TOP_BASES.has(item.baseType) ? 1.6 : 1.0
-      baseVal = 4 * f * rf * topMult * (divChaos / DIV_W4_REF)
+      const baseScale = item.ilvl >= 82 ? (divChaos / DIV_W4_REF) : starterScaleAtDay(phase.leagueDay)
+      baseVal = 4 * f * rf * topMult * baseScale
     }
     // poe.ninja prices item level 82-86 only. Below that an estimate stands in, but a lower item level is never worth
     // more than poe.ninja's item level 82 (a Manifold Ring at 77 was 3 Div by estimate, at 86 by poe.ninja 1 Div).
     if (item.ilvl < 82) {
       const at82 = basePriceAt(item.baseType, infKeys, 82, phase.leagueDay)
-      if (at82 != null) baseVal = Math.min(baseVal, at82)
+      if (at82 != null && at82 > 0) baseVal = Math.min(baseVal, at82)
     }
   }
 
@@ -474,6 +549,21 @@ export function craftingBaseValueChaos(item: Item, phase: Phase, divChaos: numbe
     baseVal *= 0.65
   } else if (ninjaBase == null && !item.split && specialsTable.premiumBases[item.baseType] && item.ilvl >= 84) {
     baseVal *= rareMatrix.craftingBases.nonSplitMultiplierOnPremium
+  }
+
+  // Synthesised chase implicit crafting base floor (e.g. +1 Max Charge / Explode / % Attr uncorrupted base)
+  if (item.synthesised && item.implicits?.length) {
+    const sr = rareMatrix.implicitRules?.synthesised
+    const floorDiv = sr?.chaseBaseFloorDivines ?? 2.0
+    let chaseSynth = 0
+    for (let i = 0; i < item.implicits.length; i++) {
+      const mp = modProfiles.get(item.implicits[i].id)
+      if (mp && mp.primaryTier === 'chase' && mp.maxUtility >= 0.75) chaseSynth++
+    }
+    if (chaseSynth > 0) {
+      const synthFloor = floorDiv * divChaos * (chaseSynth >= 2 ? 2.5 : 1.0)
+      if (synthFloor > baseVal) baseVal = synthFloor
+    }
   }
   return baseVal
 }
@@ -535,7 +625,7 @@ function hardSynergyFactor(
           if (onlySide && modKindBuf[i] !== onlySide) continue
           if (modTierBuf[i] > combo.maxTier) continue
           const mp = modProfilesBuf[i]
-          if (mp && mp.vec[archIdx] >= 0.35 && mp.families.includes(reqFam)) { found = true; break }
+          if (mp && mp.vec[archIdx] >= 0.349 && mp.families.includes(reqFam)) { found = true; break }
         }
         if (!found) { ok = false; break }
       }
@@ -549,7 +639,7 @@ function hardSynergyFactor(
           if (onlySide && modKindBuf[i] !== onlySide) continue
           if (modTierBuf[i] > combo.maxTier) continue
           const mp = modProfilesBuf[i]
-          if (mp && mp.vec[archIdx] >= 0.35 && mp.classes.includes(reqCls)) clsHits++
+          if (mp && mp.vec[archIdx] >= 0.349 && mp.classes.includes(reqCls)) clsHits++
         }
         if (clsHits === 0) { ok = false; break }
         totalHits += clsHits
@@ -602,7 +692,6 @@ function evaluateArchetypesW4(
 ): number {
   const slot = item.slot as Slot
   const isWeapon = slot === 'weapon'
-  const isJewelSlot = slot === 'jewel'
   const cat = item.category ?? ''
   const deadThresh = rareMatrix.statClasses.deadThresholdPerArchetype
   const strongThresh = rareMatrix.statClasses.strongThresholdPerArchetype
@@ -616,6 +705,7 @@ function evaluateArchetypesW4(
   const maxChaos = Math.min(maxDiv * DIV_W4_REF, 0.9 * mirrorChaosW4)
 
   let top0 = 0, top1 = 0, top2 = 0
+  let bestArch = -1
 
   for (let b = 0; b < K; b++) {
     if (!ARCH_SLOTS[b].has(slot)) continue
@@ -637,9 +727,9 @@ function evaluateArchetypesW4(
       const u = mp ? mp.vec[b] : 0
       const rawUq = u * q
       const c = rawUq * (1 + 0.10 * modSurpBuf[i])
-      // Jewels have no brick factor (below): a dead mod there adds nothing, else junk on a jewel is worth more than an
-      // open affix and swapping a useful mod for junk can raise the price (market check, metamorphic gates).
-      if (!(isJewelSlot && rawUq < deadThresh)) sum += c
+      // Dead mods (rawUq < deadThresh) NEVER add positive score on ANY slot — ensures removing a dead mod
+      // or swapping a useful mod for a dead mod is strictly monotonic across all slots (not just Jewels).
+      if (rawUq >= deadThresh) sum += c
       if (c >= strongThresh) {
         strongCount++
         if (modTierBuf[i] === 1) strongT1Count++
@@ -702,14 +792,186 @@ function evaluateArchetypesW4(
     }
 
     const v = baseChaos * ARCH_POP[b] * Math.pow(sum, gamma) * mSyn * brickFactor * cleanBonus
-    if (v > top0) { top2 = top1; top1 = top0; top0 = v }
+    if (v > top0) { top2 = top1; top1 = top0; top0 = v; bestArch = b }
     else if (v > top1) { top2 = top1; top1 = v }
     else if (v > top2) { top2 = v }
   }
 
+  if (onlySide === 0) lastBestArchIdx = bestArch
   if (top0 <= 0) return 0
   const vRaw = top0 * (BREADTH[0] ?? 1) + top1 * (BREADTH[1] ?? 0.2) + top2 * (BREADTH[2] ?? 0.08)
   return softLogCompress(vRaw, kneeChaos, maxChaos)
+}
+
+let lastBestArchIdx = -1
+
+/** Utility of an implicit/enchant mod against the winning archetype (with 0.85x cross-build floor for universal chase implicits). */
+function implicitUtility(mp: ModProfile | undefined, archIdx: number): number {
+  if (!mp) return 0
+  const aU = archIdx >= 0 && archIdx < K ? mp.vec[archIdx] : 0
+  const mU = mp.maxUtility * 0.85
+  return aU > mU ? aU : mU
+}
+
+/** Content-based Week-4 multiplier & floor for Native Implicits, Vaal/Double Corruptions, Eldritch Rank 1..6, Synthesis, and Enchants/Runesmithing. */
+function applyImplicitsAndEnchantsW4(
+  item: Item,
+  base: CatalogBase | undefined,
+  bestArchIdx: number,
+  vW4: number,
+): number {
+  const ir = rareMatrix.implicitRules
+  const implicits = item.implicits ?? []
+  const nativeIds = base?.implicits
+
+  // 1) Vaal Corruption & Double Corruption
+  if (item.corrupted) {
+    const vc = ir?.vaalCorruption
+    const chaseThr = vc?.chaseThreshold ?? 0.75
+    const coreThr = vc?.coreThreshold ?? 0.50
+    const supThr = vc?.supportThreshold ?? 0.25
+
+    let vaalCount = 0
+    let chaseCount = 0
+    let coreCount = 0
+    let supCount = 0
+    let junkCount = 0
+
+    for (let i = 0; i < implicits.length; i++) {
+      const imp = implicits[i]
+      const mp = modProfiles.get(imp.id)
+      const isNative = nativeIds ? nativeIds.includes(imp.id) : false
+      const isVaal = mp?.generation === 5 || (!isNative && !item.eldritch && !item.synthesised)
+      if (!isVaal) continue
+      vaalCount++
+      const u = implicitUtility(mp, bestArchIdx)
+      if (mp && mp.primaryTier === 'chase' && u >= chaseThr) chaseCount++
+      else if (u >= coreThr) coreCount++
+      else if (u >= supThr) supCount++
+      else junkCount++
+    }
+
+    if (vaalCount === 0) {
+      // Corrupted without hitting a Vaal implicit (no-change / brick / white sockets)
+      vW4 *= vc?.noImplicitBrickFactor ?? 0.78
+    } else if (vaalCount === 1 && !item.doubleCorrupted) {
+      if (chaseCount >= 1) vW4 *= vc?.singleChaseFactor ?? 1.75
+      else if (coreCount >= 1) vW4 *= vc?.singleCoreFactor ?? 1.20
+      else if (supCount >= 1) vW4 *= vc?.singleSupportFactor ?? 0.92
+      else vW4 *= vc?.singleJunkFactor ?? 0.72
+    } else {
+      // Double Corruption (2+ Vaal implicits)
+      const cF = vc?.singleChaseFactor ?? 1.75
+      const gF = vc?.singleCoreFactor ?? 1.20
+      if (chaseCount >= 2) {
+        const minBase = vc?.doubleChaseMinBaseChaosForFloor ?? 35
+        const preV = vW4
+        vW4 *= cF * cF * (vc?.doubleChaseSynergy ?? 1.65)
+        if (preV >= minBase) {
+          const floorW4 = (vc?.doubleChaseFloorDivines ?? 3.0) * DIV_W4_REF
+          if (vW4 < floorW4) vW4 = floorW4
+        }
+      } else if (chaseCount === 1 && coreCount >= 1) {
+        vW4 *= cF * gF * (vc?.doubleChaseGoodSynergy ?? 1.25)
+      } else if (chaseCount === 1) {
+        vW4 *= cF * 0.90
+      } else if (coreCount >= 2) {
+        vW4 *= gF * gF * (vc?.doubleGoodSynergy ?? 1.15)
+      } else if (coreCount === 1) {
+        vW4 *= gF * 0.92
+      } else if (supCount >= 1) {
+        vW4 *= vc?.singleSupportFactor ?? 0.92
+      } else {
+        vW4 *= 0.68
+      }
+    }
+  }
+
+  // 2) Eldritch Implicits (Searing Exarch gen 28 / Eater of Worlds gen 29) — exact rank 1..6 (Lesser..Perfect)
+  if (item.eldritch && implicits.length) {
+    const er = ir?.eldritch
+    const goodMults = er?.rankMultipliers ?? [1.0, 1.04, 1.10, 1.18, 1.32, 1.52, 1.80]
+    const junkMults = er?.junkRankMultipliers ?? [1.0, 1.0, 1.0, 1.01, 1.02, 1.03, 1.05]
+    for (let i = 0; i < implicits.length; i++) {
+      const imp = implicits[i]
+      const mp = modProfiles.get(imp.id)
+      const rank = mp && mp.eldritchRank > 0 ? mp.eldritchRank : Math.max(1, Math.min(6, imp.tier || 1))
+      const u = implicitUtility(mp, bestArchIdx)
+      const gM = goodMults[rank] ?? 1.0
+      const jM = junkMults[rank] ?? 1.0
+      // Smooth interpolation by implicit utility (chase T6 -> 1.80x, core T6 -> ~1.58x, junk T6 -> 1.05x)
+      const tierBoost = mp?.primaryTier === 'chase' ? Math.min(1.0, u * 1.05) : u * 0.80
+      vW4 *= jM + (gM - jM) * tierBoost
+    }
+  }
+
+  // 3) Synthesised Implicits (1–3 Synthesis implicits)
+  if (item.synthesised && implicits.length) {
+    const sr = ir?.synthesised
+    let goodCount = 0
+    for (let i = 0; i < implicits.length; i++) {
+      const imp = implicits[i]
+      const mp = modProfiles.get(imp.id)
+      const u = implicitUtility(mp, bestArchIdx)
+      if (mp && mp.primaryTier === 'chase' && u >= 0.75) {
+        vW4 *= sr?.chaseFactor ?? 2.20
+        goodCount++
+      } else if (u >= 0.50) {
+        vW4 *= sr?.coreFactor ?? 1.25
+        goodCount++
+      } else if (u >= 0.25) {
+        vW4 *= sr?.supportFactor ?? 1.06
+      } else {
+        vW4 *= sr?.junkFactor ?? 1.01
+      }
+    }
+    if (goodCount >= 2) vW4 *= sr?.multiGoodSynergy ?? 1.35
+  }
+
+  // 4) Native Base Implicits (non-corrupted / non-eldritch / non-synthesised items worth keeping as rares)
+  if (!item.corrupted && !item.eldritch && !item.synthesised && implicits.length && vW4 >= 20) {
+    const ni = ir?.nativeImplicit
+    const maxB = ni?.maxBonusFraction ?? 0.08
+    const rBase = ni?.rollWeightBase ?? 0.8
+    const rSpread = ni?.rollWeightSpread ?? 0.2
+    let bestNativeBonus = 0
+    for (let i = 0; i < implicits.length; i++) {
+      const imp = implicits[i]
+      const mp = modProfiles.get(imp.id)
+      if (!mp || !mp.isUseful) continue
+      const u = implicitUtility(mp, bestArchIdx)
+      const def = catalogMods.get(imp.id)
+      const rPct = rollPctOf(imp, def)
+      const bonus = maxB * u * (rBase + rSpread * rPct)
+      if (bonus > bestNativeBonus) bestNativeBonus = bonus
+    }
+    if (bestNativeBonus > 0) vW4 *= 1 + bestNativeBonus
+  }
+
+  // 5) Labyrinth / Heist Enchants & Kingsmarch Runesmithing Enchants (excluding Cluster passive count)
+  const enchants = item.enchants
+  if (enchants && enchants.length) {
+    const en = ir?.enchantAndRune
+    for (let i = 0; i < enchants.length; i++) {
+      const enc = enchants[i]
+      if (enc.id === 'JewelExpansionPassiveNodes') continue
+      const mp = modProfiles.get(enc.id)
+      const u = implicitUtility(mp, bestArchIdx)
+      if (mp && mp.primaryClass === 'runesmith_heist_chase') {
+        vW4 *= en?.runesmithChaseFactor ?? 1.85
+      } else if (mp && mp.primaryTier === 'chase' && u >= 0.70) {
+        vW4 *= en?.chaseFactor ?? 1.55
+      } else if (u >= 0.50) {
+        vW4 *= en?.coreFactor ?? 1.20
+      } else if (u >= 0.25) {
+        vW4 *= en?.supportFactor ?? 1.08
+      } else {
+        vW4 *= en?.junkFactor ?? 1.0
+      }
+    }
+  }
+
+  return vW4
 }
 
 /** Evaluates a Cluster Jewel using poe.ninja enchant base + 35% Effect / Meta Notables + passive count rules. */
@@ -812,13 +1074,21 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
     }
 
     let magicVal = 0
-    // Corrupted Magic Jewels (The Adorned)
+    // Corrupted Magic Jewels (The Adorned) — also rewards Chase Vaal Corruptions (e.g. CB Immune, 2% Reservation Efficiency)
     if (slot === 'jewel') {
       const ad = rareMatrix.craftingBases.magicDonorRules.adornedMagicJewel
       if (item.corrupted && modCount === 2) {
         const m0 = modProfilesBuf[0], m1 = modProfilesBuf[1]
         if (m0 && m1 && m0.maxUtility >= ad.minModUtility && m1.maxUtility >= ad.minModUtility && modTierBuf[0] <= 2 && modTierBuf[1] <= 2) {
-          const w4Adorned = 180 * ad.baseMultiplier
+          let w4Adorned = 180 * ad.baseMultiplier
+          const imps = item.implicits ?? []
+          for (let i = 0; i < imps.length; i++) {
+            const impMp = modProfiles.get(imps[i].id)
+            if (impMp && impMp.primaryTier === 'chase' && impMp.maxUtility >= 0.75) {
+              w4Adorned *= rareMatrix.implicitRules?.vaalCorruption.adornedCorruptChaseBonus ?? 1.8
+              break
+            }
+          }
           magicVal = Math.max(magicVal, w4Adorned * segmentPhaseScale(w4Adorned, phase, divChaos))
         }
       }
@@ -861,7 +1131,9 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   }
 
   // ---- Rare items ----
+  lastBestArchIdx = -1
   const vFullW4 = evaluateArchetypesW4(item, slotCfg, modCount, maxPre, maxSuf, preCount, sufCount, 0, mirrorChaosW4)
+  const bestArchIdx = lastBestArchIdx
 
   // Craft-Half Valuation (3 strong Prefixes OR 3 strong Suffixes anchored to 2.5 Div metamod cost)
   let vHalfW4 = 0
@@ -884,11 +1156,7 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   if (item.meta || TOP_BASES.has(item.baseType) || V.metaBases.includes(item.baseType)) vW4 *= 1.25
   if (item.influences) vW4 *= Math.pow(X.influenceFactor ?? 1.4, Object.keys(item.influences).length)
   if (item.fractured && hasT1ChaseFracture) vW4 = Math.max(vW4 * (X.fracturedFactor ?? 1.3), 120)
-  if (item.corrupted) vW4 *= X.corruptedFactor ?? 0.8
-  const implicits = item.implicits ?? []
-  if (item.eldritch) for (let i = 0; i < implicits.length; i++) vW4 *= (X.eldritchTierFactor ?? [])[implicits[i].tier - 1] ?? 1
-  if (item.synthesised) vW4 *= implicits.length >= 2 ? 1.5 : 1.15
-  if (item.enchants?.length) vW4 *= X.enchantFactor ?? 1.15
+  vW4 = applyImplicitsAndEnchantsW4(item, base, bestArchIdx, vW4)
   if (item.veiled) vW4 *= X.veiledFactor ?? 1.4
 
   // 6-Link floor/bonus on 6-socket body/2H

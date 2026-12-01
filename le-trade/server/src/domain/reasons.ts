@@ -98,15 +98,12 @@ export function valueWithReasons(it: Item, value: number): number {
     return value * f
   }
   const r = reasonsOf(it)
-  // rareModel "hybrid" prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes and
-  // boots without movement speed. Reasons then decide only whether an item is listed (wouldList), not its price; what
-  // hybrid does not see stays: synthesis implicits, double corruption, Recombinator, Veiled and Elevated mods.
+  // rareModel "hybrid" prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes,
+  // boots without movement speed, implicits, corruption, synthesis, enchants and Veiled mods. Reasons then decide only
+  // whether an item is listed (wouldList), not its price; what hybrid does not see stays: Recombinator and Elevated.
   if (hybridModel()) {
     let f = 1
-    if (r.includes('synthesised')) f *= curation.value.synthesised
-    if (r.includes('doubleCorrupted')) f *= curation.value.doubleCorrupted
     if (r.includes('recombined')) f *= curation.value.recombined
-    if (r.includes('veiled')) f *= curation.value.veiled
     if (r.includes('elevated')) f *= Math.pow(curation.value.elevated.perMod, elevatedCount(it))
     return value * Math.min(f, curation.value.maxFactor)
   }

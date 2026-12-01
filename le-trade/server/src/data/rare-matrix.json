@@ -7,7 +7,7 @@
     "targetModel": "hybrid",
     "referenceDoc": "docs/neon-rare-valuation-design.md",
     "benchmark": "le-trade/server/scripts/bench-rare-valuation.ts",
-    "lookupOrder": "Resolve CatalogMod via item.mods[].id in mods.json -> classify each stat line via statClasses.rules (first match wins, checking sign!) -> fallback/supplement via slot.goodFamilies / slot.trashFamilies -> build Float32Array(K) archetype vector at startup."
+    "lookupOrder": "Resolve CatalogMod via item.mods[] / item.implicits[] / item.enchants[] -> classify every stat line via statClasses.rules (first match wins, sign-checked) -> build Float32Array(K) archetype vector at startup. Note: slots.<slot>.goodFamilies / trashFamilies are audited reference/documentation metadata only; runtime scoring is driven 100% by statClasses.rules + archetypes + slot.combos + implicitRules."
   },
   "patch329Context": {
     "noBeastSplitting": true,
@@ -755,7 +755,8 @@
             "^elemental_damage_with_attack_skills_\\+%$",
             "^damage_\\+%_with_bow_skills$",
             "^attack_(minimum|maximum)_added_(physical|fire|cold|lightning|chaos)_damage",
-            "^impale_debuff_effect_\\+%$"
+            "^impale_debuff_effect_\\+%$",
+            "^melee_damage_\\+%$"
           ],
           "requirePositive": true
         }
@@ -792,8 +793,7 @@
             "^spell_damage_\\+%$",
             "^spell_critical_strike_chance_\\+%$",
             "^spell_(minimum|maximum)_added_(fire|cold|lightning|physical|chaos)_damage",
-            "^(fire|cold|lightning|chaos|physical|area|melee|damage_over_time)_damage_\\+%$",
-            "^base_skill_area_of_effect_\\+%$"
+            "^(fire|cold|lightning|chaos|physical|damage_over_time)_damage_\\+%$"
           ],
           "requirePositive": true
         }
@@ -991,7 +991,8 @@
           ],
           "statIdPatterns": [
             "leech_from_physical",
-            "life_gain_per_target"
+            "life_gain_per_target",
+            "leech_from_(fire|cold|lightning|chaos|elemental|spell)_damage"
           ],
           "requirePositive": true
         }
@@ -1102,12 +1103,27 @@
       {
         "id": "pseudo_link_support",
         "tier": "chase",
-        "note": "Pseudo-5L/6L/8L Socketed Gems are Supported by Level X / Crit Chance / +1 Unleash Seal.",
+        "note": "Pseudo-5L/6L/8L Socketed Gems are Supported by Level X / Crit Chance / 20% MORE Attack-Spell-Projectile Damage / +1 Unleash Seal.",
         "match": {
           "statIdPatterns": [
             "^local_display_socketed_gems_(supported_by|get)_",
             "^local_display_socketed_.*_critical_strike_",
+            "^local_display_socketed_(attack|spell|gems_projectile)_damage_\\+%_final$",
             "^support_anticipation_rapid_fire_count$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "attr_stack_chase",
+        "tier": "chase",
+        "note": "Attribute-Stacking Influence/Synthesis chase mods (Added Ele Damage per 10 Str/Dex/Int, Spell/Ele/Global Damage per 10-16 Str/Dex/Int, AoE per 50 Str, Life per 10 Int).",
+        "match": {
+          "statIdPatterns": [
+            "added_(cold|fire|lightning)_damage_per_10_(dexterity|strength|int)",
+            "spell_damage_\\+%_per_\\d+_(int|dex|strength)",
+            "damage_\\+%_per_\\d+_(dex|int|strength|dexterity|intelligence)$",
+            "^area_of_effect_\\+%_per_50_strength$"
           ],
           "requirePositive": true
         }
@@ -1306,7 +1322,8 @@
             "maximum_life",
             "maximum_energy_shield",
             "physical_damage_reduction",
-            "gain_vaal_pact_while_focused"
+            "gain_vaal_pact_while_focused",
+            "^damage_\\+%_per_1%_block_chance$"
           ]
         }
       },
@@ -1547,7 +1564,7 @@
           "defensive_buff_utility": 0.8,
           "enchant_skill_chase": 0.85,
           "enchant_skill_support": 0.42,
-          "niche_utility": 0.2
+          "niche_utility": 0.05
         }
       },
       {
@@ -1596,7 +1613,8 @@
           "defensive_buff_utility": 0.8,
           "enchant_skill_chase": 0.85,
           "enchant_skill_support": 0.42,
-          "niche_utility": 0.2
+          "niche_utility": 0.05,
+          "attr_stack_chase": 0.98
         }
       },
       {
@@ -1665,7 +1683,8 @@
           "enchant_skill_chase": 0.95,
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
-          "niche_utility": 0.2
+          "niche_utility": 0.05,
+          "attr_stack_chase": 0.98
         }
       },
       {
@@ -1727,7 +1746,10 @@
           "enchant_skill_chase": 0.95,
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
-          "niche_utility": 0.2
+          "niche_utility": 0.05,
+          "attr_stack_chase": 0.98,
+          "attr": 0.58,
+          "leech": 0.45
         }
       },
       {
@@ -1791,7 +1813,10 @@
           "enchant_skill_chase": 0.95,
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
-          "niche_utility": 0.2
+          "niche_utility": 0.05,
+          "attr_stack_chase": 0.98,
+          "attr": 0.62,
+          "leech": 0.45
         }
       },
       {
@@ -1855,7 +1880,8 @@
           "enchant_skill_chase": 0.95,
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
-          "niche_utility": 0.2
+          "niche_utility": 0.05,
+          "attr": 0.58
         }
       },
       {
@@ -1908,7 +1934,8 @@
           "enchant_skill_chase": 0.95,
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
-          "niche_utility": 0.2
+          "niche_utility": 0.05,
+          "attr": 0.55
         }
       },
       {
@@ -1950,7 +1977,7 @@
           "ailment_immune_avoid": 0.78,
           "defensive_buff_utility": 0.85,
           "enchant_skill_chase": 0.82,
-          "niche_utility": 0.2
+          "niche_utility": 0.05
         }
       },
       {
@@ -1990,7 +2017,7 @@
           "ailment_immune_avoid": 0.82,
           "defensive_buff_utility": 0.72,
           "offensive_generic_support": 0.4,
-          "niche_utility": 0.25
+          "niche_utility": 0.2
         }
       },
       {
@@ -2009,7 +2036,7 @@
           "trinket_divine_chase": 1,
           "trinket_good": 0.75,
           "trinket_support": 0.42,
-          "niche_utility": 0.25
+          "niche_utility": 0.2
         }
       }
     ]
@@ -2124,10 +2151,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.95,
-        "gamma": 2.9,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 1.25,
+        "gamma": 2.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "body": {
@@ -2233,10 +2260,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.85,
-        "gamma": 2.9,
-        "kneeDiv": 30,
-        "maxDiv": 150
+        "baseChaos": 1.15,
+        "gamma": 2.95,
+        "kneeDiv": 40,
+        "maxDiv": 180
       }
     },
     "helmet": {
@@ -2332,10 +2359,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.85,
-        "gamma": 2.9,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 1.15,
+        "gamma": 2.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "gloves": {
@@ -2429,10 +2456,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.85,
-        "gamma": 2.9,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 1.15,
+        "gamma": 2.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "shield": {
@@ -2549,10 +2576,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.85,
-        "gamma": 2.9,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 1.15,
+        "gamma": 2.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "amulet": {
@@ -2655,6 +2682,15 @@
           ],
           "maxTier": 2,
           "factor": 2.2
+        },
+        {
+          "id": "amulet_gem_influence_chase",
+          "requireClasses": [
+            "gem_typed",
+            "influence_chase"
+          ],
+          "maxTier": 2,
+          "factor": 2
         }
       ],
       "openAffix": {
@@ -2663,10 +2699,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 1.35,
-        "gamma": 2.9,
-        "kneeDiv": 35,
-        "maxDiv": 150
+        "baseChaos": 1.7,
+        "gamma": 3.05,
+        "kneeDiv": 50,
+        "maxDiv": 200
       }
     },
     "ring": {
@@ -2774,10 +2810,10 @@
         "note": "Open Prefix on rings (-7 Non-Channelling Mana Cost or Life) is among the highest-value open slots in PoE."
       },
       "calibration": {
-        "baseChaos": 0.75,
-        "gamma": 2.95,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 0.24,
+        "gamma": 3.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "belt": {
@@ -2863,10 +2899,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.8,
-        "gamma": 2.9,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 1.05,
+        "gamma": 2.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "weapon": {
@@ -3063,10 +3099,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 1.45,
-        "gamma": 2.95,
-        "kneeDiv": 45,
-        "maxDiv": 150
+        "baseChaos": 1.9,
+        "gamma": 3.05,
+        "kneeDiv": 60,
+        "maxDiv": 220
       }
     },
     "quiver": {
@@ -3138,10 +3174,10 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 0.85,
-        "gamma": 2.9,
-        "kneeDiv": 25,
-        "maxDiv": 150
+        "baseChaos": 1.15,
+        "gamma": 2.95,
+        "kneeDiv": 35,
+        "maxDiv": 180
       }
     },
     "jewel": {
@@ -3462,10 +3498,10 @@
         "metamodHalf": false
       },
       "calibration": {
-        "baseChaos": 1.6,
-        "gamma": 2.7,
-        "kneeDiv": 20,
-        "maxDiv": 100
+        "baseChaos": 2.15,
+        "gamma": 2.85,
+        "kneeDiv": 30,
+        "maxDiv": 120
       }
     },
     "flask": {
@@ -3518,10 +3554,10 @@
         "metamodHalf": false
       },
       "calibration": {
-        "baseChaos": 20,
-        "gamma": 2.3,
-        "kneeDiv": 6,
-        "maxDiv": 25
+        "baseChaos": 22,
+        "gamma": 2.35,
+        "kneeDiv": 8,
+        "maxDiv": 30
       }
     },
     "trinket": {
@@ -3598,10 +3634,10 @@
         "metamodHalf": false
       },
       "calibration": {
-        "baseChaos": 8,
-        "gamma": 2.2,
-        "kneeDiv": 15,
-        "maxDiv": 80
+        "baseChaos": 9,
+        "gamma": 2.25,
+        "kneeDiv": 20,
+        "maxDiv": 100
       }
     }
   },
