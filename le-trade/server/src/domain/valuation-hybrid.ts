@@ -151,6 +151,8 @@ interface RareMatrix {
     endgameThresholdDivines: number
     starterScaleByPhase: Record<string, number>
   }
+  /** Mirror-tier rares (mirrorTierChaos): Mirrors of Kalandra for all tier 1 / one mod short. */
+  mirrorTier?: { allTier1Mirrors: number; oneShortMirrors: number; minChaseMods: number; minChaseUtility: number; excludeSlots: string[]; _note?: string }
   implicitRules?: {
     nativeImplicit: {
       maxBonusFraction: number
@@ -705,7 +707,7 @@ function evaluateArchetypesW4(
   const maxChaos = Math.min(maxDiv * DIV_W4_REF, 0.9 * mirrorChaosW4)
 
   let top0 = 0, top1 = 0, top2 = 0
-  let bestArch = -1
+  let bestArch = -1, bestStrong = 0, bestStrongT1 = 0, bestDead = 0
 
   for (let b = 0; b < K; b++) {
     if (!ARCH_SLOTS[b].has(slot)) continue
@@ -792,18 +794,20 @@ function evaluateArchetypesW4(
     }
 
     const v = baseChaos * ARCH_POP[b] * Math.pow(sum, gamma) * mSyn * brickFactor * cleanBonus
-    if (v > top0) { top2 = top1; top1 = top0; top0 = v; bestArch = b }
+    if (v > top0) { top2 = top1; top1 = top0; top0 = v; bestArch = b; bestStrong = strongCount; bestStrongT1 = strongT1Count; bestDead = deadCount }
     else if (v > top1) { top2 = top1; top1 = v }
     else if (v > top2) { top2 = v }
   }
 
-  if (onlySide === 0) lastBestArchIdx = bestArch
+  if (onlySide === 0) { lastBestArchIdx = bestArch; lastBestStrong = bestStrong; lastBestStrongT1 = bestStrongT1; lastBestDead = bestDead }
   if (top0 <= 0) return 0
   const vRaw = top0 * (BREADTH[0] ?? 1) + top1 * (BREADTH[1] ?? 0.2) + top2 * (BREADTH[2] ?? 0.08)
   return softLogCompress(vRaw, kneeChaos, maxChaos)
 }
 
 let lastBestArchIdx = -1
+/** Strong, strong tier-1 and dead mods of the winning archetype of the last full (not half) evaluation. */
+let lastBestStrong = 0, lastBestStrongT1 = 0, lastBestDead = 0
 
 /** Utility of an implicit/enchant mod against the winning archetype (with 0.85x cross-build floor for universal chase implicits). */
 function implicitUtility(mp: ModProfile | undefined, archIdx: number): number {
@@ -1175,5 +1179,36 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   // Segmented League-Day Scaling + hard mirror cap + Crafting Base Floor
   let vScaled = vW4 * segmentPhaseScale(vW4, phase, divChaos)
   vScaled = Math.min(vScaled, 0.9 * mirrorChaos)
+  vScaled = Math.max(vScaled, mirrorTierChaos(slot, modCount, maxPre, maxSuf, preCount, sufCount, mirrorChaos))
   return Math.max(V.minPriceChaos, Math.round(Math.max(vScaled, baseFloor)))
+}
+
+/**
+ * The best of the best (user, 2026-12-01: "die best of the best, nicht irgendwelche rares mit 3-4 guten mods"): a rare
+ * whose every affix slot holds a strong mod for its best archetype, none dead, all or all but one of them tier 1, is
+ * priced in Mirrors of Kalandra, not Divines. The Mirror's price is what rises exponentially with the currency in the
+ * league (180 Div on day 1, 939 Div in week 4 in the 3.29 data), so these items rise with it; rares with a few good
+ * mods stay on the Divine curve. rare-matrix.json mirrorTier: Mirrors for all tier 1 / one short (estimates).
+ */
+function mirrorTierChaos(currentSlot: string, modCount: number, maxPre: number, maxSuf: number, preCount: number, sufCount: number, mirrorChaos: number): number {
+  const mt = rareMatrix.mirrorTier
+  if (!mt || lastBestArchIdx < 0 || mt.excludeSlots.includes(currentSlot)) return 0
+  if (preCount < maxPre || sufCount < maxSuf || modCount !== maxPre + maxSuf) return 0
+  if (lastBestDead > 0 || lastBestStrong < modCount) return 0
+  // Chase content, not filler: every mod at least a core stat class (life, resistances, attributes ...; no mana, accuracy,
+  // evasion ...), at least minChaseMods of them chase (gem levels, crit multi, suppression, max res ...).
+  let t1 = 0, chase = 0
+  for (let i = 0; i < modCount; i++) {
+    const tier = modProfilesBuf[i]?.primaryTier
+    if (tier !== 'chase' && tier !== 'core') return 0
+    // A chase mod counts only if it matters to the item's best archetype (a crit multi next to a DoT multi and wand
+    // attack speed is no build).
+    if (tier === 'chase' && (modProfilesBuf[i]?.vec[lastBestArchIdx] ?? 0) >= mt.minChaseUtility) chase++
+    if (modTierBuf[i] === 1) t1++
+  }
+  if (chase < mt.minChaseMods) return 0
+  const short = modCount - Math.min(t1, lastBestStrongT1 + (modCount - lastBestStrong))
+  if (short <= 0) return mt.allTier1Mirrors * mirrorChaos
+  if (short === 1) return mt.oneShortMirrors * mirrorChaos
+  return 0
 }

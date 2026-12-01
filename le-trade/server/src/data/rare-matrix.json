@@ -4114,5 +4114,17 @@
       "junkFactor": 1,
       "note": "Evaluates Lab Helmet/Boot/Glove Enchants, Heist Tempering/Tailoring Enchants, and Kingsmarch Runesmithing Weapon Enchants (excluding Cluster passive-count enchants)."
     }
+  },
+  "mirrorTier": {
+    "_note": "Opus 2026-12-01, user decision: only the best of the best are priced in Mirrors of Kalandra: every affix slot holds a strong mod for the item's best archetype, none dead, every mod at least a core stat class, at least minChaseMods chase classes with utility >= minChaseUtility for that archetype, not on excludeSlots, all tier 1 or one short. Estimates, not market data: a perfect rare is worth about one Mirror (what a Mirror Service copy costs before the fee).",
+    "allTier1Mirrors": 1.0,
+    "oneShortMirrors": 0.3,
+    "minChaseMods": 2,
+    "minChaseUtility": 0.75,
+    "excludeSlots": [
+      "jewel",
+      "flask",
+      "trinket"
+    ]
   }
 }
