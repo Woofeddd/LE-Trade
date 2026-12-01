@@ -52,9 +52,33 @@ function expand(points: (number | null)[], days: number): (number | null)[] {
   for (let i = 0; i < points.length; i += 2) out.fill(points[i + 1], points[i]!)
   return out
 }
+/**
+ * A crafting base's daily price, smoothed: poe.ninja lists few of most bases, so a day's price jumps (Focused Amulet
+ * 190 -> 462 -> 184 -> 443 -> 74 Div on consecutive days, Hypnotic Eye Jewel 0 -> 14 -> 5 Div). Days below 2% of the
+ * series' median count as missing (a near-empty listing, mostly at the first and last days), and each day takes the
+ * median of the known days within 4 on either side. Missing days stay missing (seriesAt bridges them).
+ */
+export function smoothBaseSeries(series: (number | null)[], radius = 4): (number | null)[] {
+  const known = series.filter((v): v is number => v != null && v > 0).sort((a, b) => a - b)
+  if (known.length < 3) return series
+  const floor = known[Math.floor(known.length / 2)] * 0.02
+  const clean = series.map(v => (v == null || v < floor ? null : v))
+  return clean.map((v, i) => {
+    if (v == null) return null
+    const w: number[] = []
+    for (let j = Math.max(0, i - radius); j <= Math.min(clean.length - 1, i + radius); j++) if (clean[j] != null) w.push(clean[j]!)
+    w.sort((a, b) => a - b)
+    return w.length % 2 ? w[(w.length - 1) / 2] : (w[w.length / 2 - 1] + w[w.length / 2]) / 2
+  })
+}
+
 if (ninja) {
   for (const g of ninja.gems ?? []) g.prices = expand(g.prices, ninja.days)
-  for (const b of ninja.bases ?? []) { b.low = expand(b.low, ninja.days); b.high = expand(b.high, ninja.days) }
+  for (const b of ninja.bases ?? []) {
+    b.low = smoothBaseSeries(expand(b.low, ninja.days))
+    // Item level 86 is never cheaper than 82 (it rolls everything 82 does); smoothed apart, the two can cross.
+    b.high = smoothBaseSeries(expand(b.high, ninja.days)).map((v, i) => (v != null && b.low[i] != null ? Math.max(v, b.low[i]!) : v))
+  }
 }
 
 const byKey = new Map((ninja?.uniques ?? []).map(u => [`${u.name}|${u.base}|${u.variant}`, u]))

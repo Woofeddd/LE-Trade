@@ -451,6 +451,12 @@ export function craftingBaseValueChaos(item: Item, phase: Phase, divChaos: numbe
       const topMult = TOP_BASES.has(item.baseType) ? 1.6 : 1.0
       baseVal = 4 * f * rf * topMult * (divChaos / DIV_W4_REF)
     }
+    // poe.ninja prices item level 82-86 only. Below that an estimate stands in, but a lower item level is never worth
+    // more than poe.ninja's item level 82 (a Manifold Ring at 77 was 3 Div by estimate, at 86 by poe.ninja 1 Div).
+    if (item.ilvl < 82) {
+      const at82 = basePriceAt(item.baseType, infKeys, 82, phase.leagueDay)
+      if (at82 != null) baseVal = Math.min(baseVal, at82)
+    }
   }
 
   // Over-quality & high base percentile multipliers on top bases
