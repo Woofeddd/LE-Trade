@@ -15,6 +15,8 @@ import type { Item, ItemMod, Phase } from '../src/domain/types.ts'
 
 const N = Number(process.argv[2] ?? 1000), SEED = Number(process.argv[3] ?? 1)
 const TOL = 0.02
+/** Acceptance gates (plan step 4): a measured value and its limit each; a failing gate makes the exit code 1. */
+const gates: { name: string; value: number; limit: number; share: boolean }[] = []
 const X = valuation as any
 const phase = (id: string) => phaseTable.phases.find(p => p.id === id)!
 const PHASES = ['day1', 'week1', 'week4', 'late'].map(phase)
@@ -120,6 +122,7 @@ console.log('\n--- Woche 4: Endpreis gegen Hybrid-Rohwert (Reasons, Kategorie-Sk
   const pairs = rares.map(it => ({ f: fairH(it, W4), r: rawH(it, W4) })).filter(x => x.r >= 1)
   const ratio = pairs.map(x => x.f / x.r)
   const capped = pairs.filter(x => x.f <= 8 && x.r > 12).length
+  gates.push({ name: 'Auf <=8c gedrueckt, obwohl Hybrid >12c sagt', value: capped / Math.max(1, pairs.length), limit: 0.01, share: true })
   console.log(`Endpreis/Rohwert p10 ${q(ratio, .1).toFixed(2)} p50 ${q(ratio, .5).toFixed(2)} p90 ${q(ratio, .9).toFixed(2)} | auf <=8c gedrueckt (roh >12c): ${capped} von ${pairs.length}`)
 }
 
@@ -187,7 +190,9 @@ function runCheck(c: Check, items: Item[], f: (it: Item, p: Phase) => number) {
     const before = f(it, W4), after = f(v, W4)
     n++
     const dev = c.expect === 'up' ? before / Math.max(after, 0.01) : after / Math.max(before, 0.01)
-    if (dev > 1 + TOL) { bad++; worst.push({ it, before, after, dev }) }
+    // Wrong way by more than TOL and more than 1c (prices are whole chaos: 1c -> 2c is rounding, not a finding).
+    const wrong = c.expect === 'up' ? after < before / (1 + TOL) - 1 : after > before * (1 + TOL) + 1
+    if (wrong) { bad++; worst.push({ it, before, after, dev }) }
   }
   worst.sort((a, b) => b.dev - a.dev)
   return { n, bad, worst: worst.slice(0, 3) }
@@ -201,6 +206,7 @@ for (const c of checks) {
   const rb = runCheck(c, w4, fairB), rh = runCheck(c, w4, fairH), rr = runCheck(c, w4, rawH)
   const cell = (r: { n: number; bad: number }) => `${r.bad} (${(r.bad / Math.max(1, r.n) * 100).toFixed(1)}%)`
   console.log(`${pad(c.name, 42)} ${pad(c.expect === 'up' ? 'steigt' : 'faellt', 9)} ${lpad(rh.n, 5)}  ${lpad(cell(rb), 14)}  ${lpad(cell(rh), 14)}  ${lpad(cell(rr), 14)}`)
+  gates.push({ name: `Metamorph: ${c.name} (hybrid, falsch)`, value: rh.bad / Math.max(1, rh.n), limit: 0.01, share: true })
   for (const w of rr.worst) examples.push(`  [${c.name}] h-roh ${fmt(w.before, divAt(W4))} -> ${fmt(w.after, divAt(W4))}  ${label(w.it)}`)
 }
 if (examples.length) { console.log('\nSchlimmste Faelle (Hybrid-Rohwert):'); for (const e of examples) console.log(e) }
@@ -241,4 +247,12 @@ for (const [model, f] of [['hybrid', fairH], ['h-roh', rawH]] as const) {
   let diff = 0
   for (const it of w4.slice(0, 200)) if (fairH(it, W4) !== fairH(clone(it), W4)) diff++
   console.log(`\nDeterminismus (200 Items zweimal bewertet): ${diff} Abweichungen`)
+  gates.push({ name: 'Determinismus (Abweichungen)', value: diff, limit: 0, share: false })
 }
+
+console.log('\n=== Gates ===')
+const show = (g: (typeof gates)[number], v: number) => (g.share ? `${(v * 100).toFixed(1)}%` : String(v))
+for (const g of gates) console.log(`${g.value <= g.limit ? 'PASS' : 'FAIL'}  ${g.name}: ${show(g, g.value)} (Grenze ${show(g, g.limit)})`)
+const failed = gates.filter(g => g.value > g.limit).length
+console.log(failed ? `${failed} von ${gates.length} Gates nicht bestanden` : `alle ${gates.length} Gates bestanden`)
+if (failed) process.exitCode = 1
