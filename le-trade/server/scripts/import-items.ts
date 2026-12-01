@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const [crafterFile, leData, aptDir = join(here, '..', '..', '..', 'awakened-poe-trade-master', 'renderer', 'public', 'data', 'en')] = process.argv.slice(2)
 if (!crafterFile || !leData) { console.error('usage: import-items <crafter.jsonl> <LocalExile data folder> [apt data/en]'); process.exit(1) }
-// LE_IMPORT_OUT: write somewhere else (merge-trinkets.ts takes only the trinket parts from such a run).
+// LE_IMPORT_OUT: write somewhere else (to take only some parts of a fresh run into the committed data).
 const OUT = process.env.LE_IMPORT_OUT ?? join(here, '..', 'src', 'data', 'items')
 
 // ---------- inputs ----------
