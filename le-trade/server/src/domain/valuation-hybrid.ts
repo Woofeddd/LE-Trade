@@ -105,6 +105,8 @@ interface RareMatrix {
       maxTierForHighValue: number
       tier2Factor: number
       chaseClasses: string[]
+      /** Least Week-4 value of an item with a fractured chase mod (hybridBaseFairValue): baseChaos x factors, at most maxDivines. */
+      floor: { baseChaos: number; maxDivines: number; ilvlFactors: { minIlvl: number; factor: number }[]; topBaseFactor: number; otherBaseFactor: number; topBaseMinDropLevel: number; surprisalDivisor: number; rarityRange: [number, number]; fallbackChaos: number }
     }
     magicDonorRules: {
       kAlt: number
@@ -1079,12 +1081,13 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
     if (m.fractured && m.tier <= 2 && mp?.isFractureChase) {
       hasT1ChaseFracture = true
       if (!item.corrupted && !item.mirrored) {
-        const isTop = TOP_BASES.has(item.baseType) || (base ? base.dropLevel >= 68 : false)
-        const ilvlMult = item.ilvl >= 85 ? 1.5 : item.ilvl >= 82 ? 1.0 : 0.45
-        const tierMult = m.tier === 1 ? 1.0 : (rareMatrix.craftingBases.fracturedRules.tier2Factor ?? 0.45)
-        const rarityBoost = pr ? Math.min(3.0, Math.max(0.8, pr.surprisal / 5.0)) : 1.0
-        const baseMult = isTop ? 1.6 : 0.75
-        const fFloor = Math.min(18 * DIV_W4_REF, 220 * ilvlMult * tierMult * rarityBoost * baseMult)
+        const fr = rareMatrix.craftingBases.fracturedRules, ff = fr.floor
+        const isTop = TOP_BASES.has(item.baseType) || (base ? base.dropLevel >= ff.topBaseMinDropLevel : false)
+        const ilvlMult = ff.ilvlFactors.find(x => item.ilvl >= x.minIlvl)?.factor ?? 0
+        const tierMult = m.tier === 1 ? 1.0 : fr.tier2Factor
+        const rarityBoost = pr ? Math.min(ff.rarityRange[1], Math.max(ff.rarityRange[0], pr.surprisal / ff.surprisalDivisor)) : 1.0
+        const baseMult = isTop ? ff.topBaseFactor : ff.otherBaseFactor
+        const fFloor = Math.min(ff.maxDivines * DIV_W4_REF, ff.baseChaos * ilvlMult * tierMult * rarityBoost * baseMult)
         if (fFloor > fractureFloorW4) fractureFloorW4 = fFloor
       }
     }
@@ -1181,7 +1184,7 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   const X = V as any
   if (item.meta || TOP_BASES.has(item.baseType) || V.metaBases.includes(item.baseType)) vW4 *= 1.25
   if (item.influences) vW4 *= Math.pow(X.influenceFactor ?? 1.4, Object.keys(item.influences).length)
-  if (item.fractured && hasT1ChaseFracture) vW4 = Math.max(vW4 * (X.fracturedFactor ?? 1.3), fractureFloorW4 || 120)
+  if (item.fractured && hasT1ChaseFracture) vW4 = Math.max(vW4 * (X.fracturedFactor ?? 1.3), fractureFloorW4 || rareMatrix.craftingBases.fracturedRules.floor.fallbackChaos)
   vW4 = applyImplicitsAndEnchantsW4(item, base, bestArchIdx, vW4)
   if (item.veiled) vW4 *= X.veiledFactor ?? 1.4
 

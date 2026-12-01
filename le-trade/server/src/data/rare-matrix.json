@@ -3958,7 +3958,35 @@
         "es_local",
         "res_chaos"
       ],
-      "note": "A T1 fractured chase mod on a top high-iLvl base overrides rolled trash mods because buyers Scour/Essence/Harvest-spam around the fracture."
+      "note": "A T1 fractured chase mod on a top high-iLvl base overrides rolled trash mods because buyers Scour/Essence/Harvest-spam around the fracture.",
+      "floor": {
+        "_note": "Neon cad5312, moved from code by Opus: least Week-4 value of a fractured chase mod = min(maxDivines, baseChaos x ilvl x tier x rarity x base); rarity = pool surprisal / surprisalDivisor within rarityRange; fallbackChaos for a corrupted or mirrored item.",
+        "baseChaos": 220,
+        "maxDivines": 18,
+        "ilvlFactors": [
+          {
+            "minIlvl": 85,
+            "factor": 1.5
+          },
+          {
+            "minIlvl": 82,
+            "factor": 1.0
+          },
+          {
+            "minIlvl": 0,
+            "factor": 0.45
+          }
+        ],
+        "topBaseFactor": 1.6,
+        "otherBaseFactor": 0.75,
+        "topBaseMinDropLevel": 68,
+        "surprisalDivisor": 5.0,
+        "rarityRange": [
+          0.8,
+          3.0
+        ],
+        "fallbackChaos": 120
+      }
     },
     "magicDonorRules": {
       "formula": "V_donor = V_baseFloor + k_alt * (altCostChaos(day) / p(mod | pool)) * cleanFactor",
