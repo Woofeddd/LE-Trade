@@ -82,7 +82,8 @@ class OfferMap extends Map<string, Offer> {
   }
 }
 const generated = (o: Offer) => !o.seller && !o.game
-const salesCap = () => Number(process.env.LE_SALES_LOG ?? 500)
+/** The last sales kept in memory for the sales feed. */
+const SALES_CAP = 500
 /** Mod setting "Max market offers" (LE_MAX_OFFERS): caps every phase's Market Stock target; unset: the phase's. */
 const maxOffers = () => envInt('LE_MAX_OFFERS', 500, 1_000_000) ?? Infinity
 
@@ -136,7 +137,7 @@ export class Market {
     setLeague(new League(this.seed))
     this.rng = new Rng(this.seed)
     this.merchants = new MerchantPool(new Rng(this.seed ^ 0x5eed), 2500)
-    this.store = opts.persist === false ? null : new StockStore(db, salesCap())
+    this.store = opts.persist === false ? null : new StockStore(db, SALES_CAP)
     const state = this.store?.loadState()
     const now = Date.now()
     if (state) this.restorePhase(state, now)
@@ -420,19 +421,11 @@ export class Market {
   /** Copies of each unique on a freshly filled market: Poisson around the phase's uniqueCopies times the chance it has
    *  turned up by now (league.ts), so no Mageblood on day 1 but a few after a week. */
   private listUniques(now: number): void {
-    if (process.env.LE_ALL_UNIQUES === '1') return this.ensureAllUniques(now, true)
     const L = league()
     for (const u of catalogUniques) {
       const n = poisson(this.rng, this.phase.uniqueCopies * this.stockRatio() * L.uniqueAvailability(u.name, u.weight, this.phase.leagueDay))
       for (let i = 0; i < n; i++) this.addGenerated(now, rollUnique(this.rng, u, this.phase), true)
     }
-  }
-
-  /** LE_ALL_UNIQUES=1: every unique of the Item Catalog is always on sale at least once (ignores the league). */
-  private ensureAllUniques(now: number, initial = false): void {
-    const listed = new Set<string>()
-    for (const o of this.offers.values()) if (!o.seller && o.item.rarity === 'unique') listed.add(`${o.item.name}|${o.item.baseType}`)
-    for (const u of catalogUniques) if (!listed.has(`${u.name}|${u.base}`)) this.addGenerated(now, rollUnique(this.rng, u, this.phase), initial)
   }
 
   /** The league seed (league.ts roll). */
@@ -551,7 +544,7 @@ export class Market {
   }
 
   // ---- sales log (dev: who bought what at which price) ----
-  /** The last sales of every kind, newest last (in memory, LE_SALES_LOG entries, default 500). */
+  /** The last sales of every kind, newest last (in memory, the last SALES_CAP). */
   readonly salesLog: SaleLogEntry[] = []
   private logSale(o: Offer, buyer: string, kind: SaleLogEntry['kind'], now = Date.now()): void {
     const it = o.item
@@ -563,7 +556,7 @@ export class Market {
     })
     this.store?.sale(this.salesLog[this.salesLog.length - 1])
     this.history.record(it, o.priceChaos, now)
-    const cap = salesCap()
+    const cap = SALES_CAP
     if (this.salesLog.length > cap) this.salesLog.splice(0, this.salesLog.length - cap)
   }
 
@@ -599,7 +592,6 @@ export class Market {
       this.restockCarry -= 1
       if (count < cap) { this.addGenerated(now); count++ }
     }
-    if (process.env.LE_ALL_UNIQUES === '1') this.ensureAllUniques(now)
     this.revalue(now, elapsedMs)
     this.save(now)
   }

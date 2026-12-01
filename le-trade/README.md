@@ -28,18 +28,12 @@ Item and currency icons (game art) are the only third-party files: they are fetc
 | `PORT` / `HOST` | 3000 / 0.0.0.0 | Server address (0.0.0.0 = reachable over LAN) |
 | `LE_SEED` | 1337 | Seed of the Market Stock |
 | `LE_DB` | server/le-trade.db | SQLite file (Profiles, inventories, Listings) |
-| `LE_RATES_FILE` / `LE_RATES_URL` | – | liveeconomy `rates.json` (file or e.g. `http://localhost:6114/rates.json`) |
-| `LE_RATES_LEAGUE` | Current from the file | League within the rates file |
-| `LE_LEAGUE` | Allflame | League name in the trade API |
-| `LE_ALL_UNIQUES` | 1 | `0`: do not keep every unique on sale |
+| `LE_RATES_FILE` | – | liveeconomy `rates.json` (the mod sets it); its current league |
 | `LE_BRIDGE` | simulated | `localexile`: purchases go into the game (character = profile name) through the waypoint-tools mod |
 | `LE_LOCALEXILE_DIR` | `C:/Games/LocalExile 3.29.0/LocalExile` | the LocalExile folder (its `data/waypoint-tools/`) |
-| `LE_DAY` | – | Dev: start at any league day (e.g. `7.5`); days between the named phases are interpolated |
-| `LE_DAY_MINUTES` | – | Dev: League Clock, real minutes per league day (the day runs on by itself) |
 | `LE_MARKET_CONSOLE` | on with `npm run dev`, else off | `1`: opens the Market console window on start (one per port); `0`: never. The mod always sets `0` (a development tool, not part of a release) |
 | `LE_STOCK_SCALE` | 1 | market size: every phase lists this many times its offers, restocks that much faster and lists that many more copies of each unique (the mod sets it from "Market size", default 4) |
 | `LE_MAX_OFFERS` / `LE_TICK_SECONDS` / `LE_REVALUE_MINUTES` | – | performance: cap of generated offers, market tick, living market round (the mod sets them from its settings) |
-| `LE_SALES_LOG` | 500 | Dev: how many recent sales the sales log keeps (in memory) |
 
 ## Editable tables (`server/src/data`, restart to apply)
 
@@ -80,7 +74,7 @@ npm run le -w server -- clock 2 [day]     # 1 league day = 2 real minutes; "cloc
 npm run le -w server -- state
 ```
 
-`npm run le` talks to `http://localhost:3000`; the mod-started server is on 3100: `--url http://localhost:3100` or `LE_TRADE_URL`.
+`npm run le` talks to `http://localhost:3000`; the mod-started server is on 3100: `--url http://localhost:3100`.
 
 ## Known limitations
 

@@ -12,7 +12,7 @@ import { ninja } from '../domain/ninja.ts'
 import type { Item, Offer, Slot } from '../domain/types.ts'
 import { itemJson } from './item-json.ts'
 
-export const LEAGUE = process.env.LE_LEAGUE ?? 'Allflame'
+export const LEAGUE = 'Allflame'
 
 const SLOT_CATEGORY: Partial<Record<Slot, string>> = {
   boots: 'armour.boots', gloves: 'armour.gloves', helmet: 'armour.helmet', body: 'armour.chest',

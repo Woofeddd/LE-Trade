@@ -1,4 +1,4 @@
-// Loads the editable JSON tables in src/data (or LE_DATA_DIR). Edit and restart the server to apply.
+// Loads the editable JSON tables in src/data. Edit and restart the server to apply.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'

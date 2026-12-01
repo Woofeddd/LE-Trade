@@ -5,7 +5,7 @@
 //   day <N | day1 | week1 | week4 | late>                                   jump to a league day (market is regenerated)
 //   clock <minutesPerDay> [startDay] | clock off                             let the league day run on (League Clock)
 //   state                                                                    current league day and clock
-// Server: --url http://localhost:3000 or LE_TRADE_URL.
+// Server: --url http://localhost:3000.
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { consoleLockFile } from './open-console.ts'
 
@@ -25,7 +25,7 @@ const buyerType = (b: string) => /^(\w+) \(simulated\)$/.exec(b)?.[1] ?? /\((\w+
 
 export async function runCli(args: string[]): Promise<void> {
   const opt = (k: string, d?: string) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d }
-  const base = (opt('url') ?? process.env.LE_TRADE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+  const base = (opt('url') ?? 'http://localhost:3000').replace(/\/$/, '')
   const cmd = args[0] ?? 'help'
   const color = cmd === 'watch' || process.stdout.isTTY
 
@@ -83,7 +83,7 @@ export async function runCli(args: string[]): Promise<void> {
   day <N | day1 | week1 | week4 | late>
   clock <minutesPerDay> [startDay] | clock off
   state
-  --url http://localhost:3000 (or LE_TRADE_URL)`)
+  --url http://localhost:3000`)
   }
 
   /** The Market console: every sale as it happens, a status line and a per-minute summary; waits while the server is down. */

@@ -25,7 +25,7 @@ export interface ExchangeItem {
 }
 export interface ExchangeData { league: string; start: string; days: number; divine: number[]; items: Record<string, ExchangeItem> }
 
-const file = join(DATA_DIR, 'ninja', `${(process.env.LE_NINJA_LEAGUE ?? 'allflame').toLowerCase()}-exchange.json`)
+const file = join(DATA_DIR, 'ninja', 'allflame-exchange.json')
 export const exchangeData: ExchangeData | null = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ExchangeData) : null
 
 export const CHAOS = 'Metadata/Items/Currency/CurrencyRerollRare'

@@ -1,4 +1,4 @@
-// LE.trade server. Env: PORT (3000), HOST (0.0.0.0 for LAN), LE_SEED, LE_DB, LE_RATES_FILE / LE_RATES_URL, LE_LEAGUE,
+// LE.trade server. Env: PORT (3000), HOST (0.0.0.0 for LAN), LE_SEED, LE_DB, LE_RATES_FILE,
 // LE_BRIDGE (simulated | localexile: purchases go into the game), LE_LOCALEXILE_DIR (the LocalExile folder),
 // LE_MARKET_CONSOLE (1: open the Market console window on start; default: on with npm run dev, off otherwise).
 // With --le-cli <command> it runs a dev command against a running server instead (src/dev/le-cli.ts).
@@ -87,9 +87,6 @@ if (process.env.LE_BRIDGE === 'localexile') {
     return { ok: r.ok, message: r.message, code: r.data?.code ?? (r.message.startsWith('gone') ? 'gone' : undefined) }
   }
 }
-// Dev: start at any league day (LE_DAY=12) and let the league run on (LE_DAY_MINUTES = real minutes per league day).
-if (process.env.LE_DAY) market.setPhase(`day:${process.env.LE_DAY}`)
-if (process.env.LE_DAY_MINUTES) market.setClock(Number(process.env.LE_DAY_MINUTES))
 app.log.info(`market stock ready: ${market.offers.size} offers (${market.phase.label}) in ${Date.now() - started} ms`)
 setInterval(() => market.tick(), selling.tickSeconds * 1000).unref()
 setInterval(() => { try { wealth.tick() } catch (e) { app.log.warn(`wealth: ${(e as Error).message}`) } }, 60_000).unref()

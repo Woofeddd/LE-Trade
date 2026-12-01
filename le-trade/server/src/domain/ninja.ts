@@ -23,7 +23,7 @@ export interface NinjaLeague {
 }
 export interface NinjaGem { name: string; variant: string; level: number; quality: number; corrupted: boolean; prices: (number | null)[] }
 
-const file = join(DATA_DIR, 'ninja', `${(process.env.LE_NINJA_LEAGUE ?? 'allflame').toLowerCase()}.json`)
+const file = join(DATA_DIR, 'ninja', 'allflame.json')
 export const ninja: NinjaLeague | null = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as NinjaLeague) : null
 
 const clampDay = (day: number) => Math.max(0, Math.min(day, (ninja?.days ?? 1) - 1))
