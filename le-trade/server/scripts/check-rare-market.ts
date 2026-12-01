@@ -1,5 +1,5 @@
 // Rare & Magic valuation on the whole market, not on hand-picked items: N generated rares per League Phase (seed fixed).
-// 1. Distribution per phase and slot (fairValueChaos under "builds" and "hybrid", and the raw hybrid value).
+// 1. Distribution per phase and slot (fairValueChaos and the raw hybrid value before reasons and league factors).
 // 2. Metamorphic checks on the week-4 items: each item is changed in one way whose price direction is known
 //    (better tier, better rolls, a useful mod swapped for junk, a junk mod removed, higher item level, other league day),
 //    and the price must move that way. No reference prices are needed, so every generated item is a test case.
@@ -8,7 +8,7 @@ import { generateItem, perfectRolls, poolOf, refresh, rollMod, rulesOf, type Poo
 import { fairValueChaos } from '../src/domain/valuation.ts'
 import { hybridBaseFairValue, isModUseful } from '../src/domain/valuation-hybrid.ts'
 import { baseByName, catalogMods } from '../src/domain/catalog.ts'
-import { phaseTable, valuation } from '../src/domain/data.ts'
+import { phaseTable } from '../src/domain/data.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { seriesAt, ninja } from '../src/domain/ninja.ts'
 import type { Item, ItemMod, Phase } from '../src/domain/types.ts'
@@ -17,7 +17,6 @@ const N = Number(process.argv[2] ?? 1000), SEED = Number(process.argv[3] ?? 1)
 const TOL = 0.02
 /** Acceptance gates (plan step 4): a measured value and its limit each; a failing gate makes the exit code 1. */
 const gates: { name: string; value: number; limit: number; share: boolean }[] = []
-const X = valuation as any
 const phase = (id: string) => phaseTable.phases.find(p => p.id === id)!
 const PHASES = ['day1', 'week1', 'week4', 'late'].map(phase)
 const W4 = phase('week4')
@@ -39,14 +38,8 @@ function poolsOf(it: Item): PoolEntry[] {
 }
 const effectOf = (it: Item, kind: ItemMod['kind']) => { const r = rulesOf(it); return kind === 'prefix' ? r.prefixEffect : r.suffixEffect }
 
-function withModel<T>(model: 'builds' | 'hybrid', f: () => T): T {
-  const before = X.rareModel
-  X.rareModel = model
-  try { return f() } finally { X.rareModel = before }
-}
-const fairH = (it: Item, p: Phase) => withModel('hybrid', () => fairValueChaos(it, p))
-const fairB = (it: Item, p: Phase) => withModel('builds', () => fairValueChaos(it, p))
-const rawH = (it: Item, p: Phase) => withModel('hybrid', () => hybridBaseFairValue(it, p))
+const fairH = (it: Item, p: Phase) => fairValueChaos(it, p)
+const rawH = (it: Item, p: Phase) => hybridBaseFairValue(it, p)
 
 function generate(p: Phase, n: number, seed: number): { rares: Item[]; magics: Item[] } {
   const rng = new Rng(seed), rares: Item[] = [], magics: Item[] = []
@@ -74,7 +67,7 @@ console.log('--- Verteilung Rares (fairValueChaos) ---')
 console.log(`${pad('Phase', 7)} ${pad('Modell', 8)} ${lpad('<=1c', 6)} ${lpad('p50', 7)} ${lpad('p90', 7)} ${lpad('p99', 7)} ${lpad('max', 8)}  ${lpad('>=1 Div', 8)}`)
 for (const p of PHASES) {
   const { rares } = sets.get(p.id)!, div = divAt(p)
-  for (const [name, f] of [['builds', fairB], ['hybrid', fairH], ['h-roh', rawH]] as const) {
+  for (const [name, f] of [['hybrid', fairH], ['h-roh', rawH]] as const) {
     const v = rares.map(it => f(it, p))
     const cheap = v.filter(x => x <= 1).length / v.length, rich = v.filter(x => x >= div).length / v.length
     console.log(`${pad(p.id, 7)} ${pad(name, 8)} ${lpad((cheap * 100).toFixed(0) + '%', 6)} ${lpad(fmt(q(v, .5), div), 7)} ${lpad(fmt(q(v, .9), div), 7)} ${lpad(fmt(q(v, .99), div), 7)} ${lpad(fmt(Math.max(...v), div), 8)}  ${lpad((rich * 100).toFixed(1) + '%', 8)}`)
@@ -84,7 +77,7 @@ for (const p of PHASES) {
 console.log('\n--- Verteilung Magics (fairValueChaos, Woche 4) ---')
 {
   const { magics } = sets.get('week4')!, div = divAt(W4)
-  for (const [name, f] of [['builds', fairB], ['hybrid', fairH]] as const) {
+  for (const [name, f] of [['hybrid', fairH]] as const) {
     const v = magics.map(it => f(it, W4))
     console.log(`${pad(name, 8)} n=${v.length} <=1c ${(v.filter(x => x <= 1).length / v.length * 100).toFixed(0)}% p50 ${fmt(q(v, .5), div)} p90 ${fmt(q(v, .9), div)} p99 ${fmt(q(v, .99), div)} max ${fmt(Math.max(...v), div)}`)
   }
@@ -102,8 +95,8 @@ console.log('\n--- Woche 4 je Slot (hybrid, fairValueChaos) ---')
 console.log('\n--- Woche 4: die 10 teuersten Rares (hybrid) ---')
 {
   const { rares } = sets.get('week4')!, div = divAt(W4)
-  const top = rares.map(it => ({ it, v: fairH(it, W4), r: rawH(it, W4), b: fairB(it, W4) })).sort((a, b) => b.v - a.v).slice(0, 10)
-  for (const t of top) console.log(`${lpad(fmt(t.v, div), 7)} (roh ${fmt(t.r, div)}, builds ${fmt(t.b, div)})  ${label(t.it)}  ${explicitMods(t.it).map(m => `${m.id}#T${m.tier}`).join(', ')}`)
+  const top = rares.map(it => ({ it, v: fairH(it, W4), r: rawH(it, W4) })).sort((a, b) => b.v - a.v).slice(0, 10)
+  for (const t of top) console.log(`${lpad(fmt(t.v, div), 7)} (roh ${fmt(t.r, div)})  ${label(t.it)}  ${explicitMods(t.it).map(m => `${m.id}#T${m.tier}`).join(', ')}`)
 }
 
 console.log('\n--- Woche 4: Wer traegt den Preis, Basis oder Mods? (hybrid roh, Items >= 1 Div) ---')
@@ -203,13 +196,13 @@ function runCheck(c: Check, items: Item[], f: (it: Item, p: Phase) => number) {
 }
 
 console.log(`\n=== Metamorphe Checks, Woche 4 (${N} Rares, Toleranz ${TOL * 100}%) ===`)
-console.log(`${pad('Check', 42)} ${pad('Richtung', 9)} ${lpad('n', 5)}  ${lpad('builds', 14)}  ${lpad('hybrid', 14)}  ${lpad('h-roh', 14)}`)
+console.log(`${pad('Check', 42)} ${pad('Richtung', 9)} ${lpad('n', 5)}  ${lpad('hybrid', 14)}  ${lpad('h-roh', 14)}`)
 const w4 = sets.get('week4')!.rares
 const examples: string[] = []
 for (const c of checks) {
-  const rb = runCheck(c, w4, fairB), rh = runCheck(c, w4, fairH), rr = runCheck(c, w4, rawH)
+  const rh = runCheck(c, w4, fairH), rr = runCheck(c, w4, rawH)
   const cell = (r: { n: number; bad: number }) => `${r.bad} (${(r.bad / Math.max(1, r.n) * 100).toFixed(1)}%)`
-  console.log(`${pad(c.name, 42)} ${pad(c.expect === 'up' ? 'steigt' : 'faellt', 9)} ${lpad(rh.n, 5)}  ${lpad(cell(rb), 14)}  ${lpad(cell(rh), 14)}  ${lpad(cell(rr), 14)}`)
+  console.log(`${pad(c.name, 42)} ${pad(c.expect === 'up' ? 'steigt' : 'faellt', 9)} ${lpad(rh.n, 5)}  ${lpad(cell(rh), 14)}  ${lpad(cell(rr), 14)}`)
   gates.push({ name: `Metamorph: ${c.name} (hybrid, falsch)`, value: rh.bad / Math.max(1, rh.n), limit: 0.01, share: true })
   for (const w of rr.worst) examples.push(`  [${c.name}] h-roh ${fmt(w.before, divAt(W4))} -> ${fmt(w.after, divAt(W4))}  ${label(w.it)}`)
 }

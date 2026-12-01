@@ -2,7 +2,7 @@
 // (LocalExile); a mod the catalog has no tags for (e.g. from a Content Pack) gets tags derived from its stat text and is
 // reported by the simulation. Item-level tags describe the item itself (rarity:*, slot:*, influenced, ...).
 import { catalogMods, catalogUniques } from '../catalog.ts'
-import { hasStrongCoreAffix } from '../valuation.ts'
+import { hasStrongMod } from '../valuation-hybrid.ts'
 import type { Item, ItemMod } from '../types.ts'
 
 /** Stat text -> tags, for mods without catalog tags. Order does not matter; every match adds its tags. */
@@ -62,7 +62,7 @@ export function itemTags(item: Item): ItemTags {
   if (item.eldritch) s.add('eldritch')
   if (rarity === 'normal' || rarity === 'magic') s.add('crafting_base')
   if (rarity === 'unique') { const w = uniqueWeight.get(item.name); if (w == null || w <= RARE_UNIQUE_WEIGHT) s.add('rare_unique') }
-  if (rarity === 'rare' && hasStrongCoreAffix(item)) s.add('strong')
+  if (rarity === 'rare' && hasStrongMod(item)) s.add('strong')
   const mods = (item.mods ?? []).map(modTags)
   const all = new Set(s)
   for (const m of mods) for (const x of m) all.add(x)

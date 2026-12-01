@@ -5,16 +5,16 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { catalogMods } from './catalog.ts'
-import { specialsTable, valuation as V } from './data.ts'
+import { specialsTable } from './data.ts'
 import { isModUseful } from './valuation-hybrid.ts'
 import type { Rng } from './rng.ts'
 import type { Item, ItemMod } from './types.ts'
 
 type Range = [number, number]
 interface Curation {
-  minChaos: number; noReasonReroll: number; noReasonCapChaos: number
+  minChaos: number; noReasonReroll: number
   tier1Count: number; goodTier: number; goodModsCount: number; goodModsTight: number; fracturedTier: number; eldritchTier: number
-  craftBaseIlvl: number; keyMods: string[]; bootsNoMsReroll: number; bootsNoMsCapChaos: number; noReasonKeepShare?: number; bootsExcusedReroll?: number; gambleFactor?: number; bootsAddMs?: number
+  craftBaseIlvl: number; keyMods: string[]; bootsNoMsReroll: number; bootsExcusedReroll?: number; gambleFactor?: number; bootsAddMs?: number
   forSale?: { armourAboveDivines: number; armourSlots: string[]; quality: Record<string, number>; colouredAboveDivines: number; sockets: Range }
   value: {
     maxFactor: number; tier1: number; tier1PerExtra: number; fractured: number; synthesised: number; doubleCorrupted: number
@@ -36,8 +36,8 @@ export type Reason = 'tier1' | 'goodMods' | 'keyMod' | 'fractured' | 'synthesise
   | 'recombined' | 'influenced' | 'doubleInfluenced' | 'veiled' | 'craftBase' | 'premiumBase' | 'special' | 'combo' | 'elevated'
 
 const explicit = (it: Item) => (it.mods ?? []).filter(m => !m.crafted && !m.veiled)
-const hybridModel = () => (V as any).rareModel === 'hybrid'
-const usefulExplicit = (it: Item) => (hybridModel() ? explicit(it).filter(m => isModUseful(m.id)) : explicit(it))
+/** Explicit mods with real utility (valuation-hybrid.ts): tier-1 junk (Rarity, Light Radius, Thorns) is no reason to list. */
+const usefulExplicit = (it: Item) => explicit(it).filter(m => isModUseful(m.id))
 const tierAtMost = (m: ItemMod, t: number) => m.tier > 0 && m.tier <= t
 const isMs = (m: ItemMod) => m.id.startsWith('MovementVelocity') || (catalogMods.get(m.id)?.stats.some(s => s.id === 'base_movement_velocity_+%') ?? false)
 
@@ -97,28 +97,12 @@ export function valueWithReasons(it: Item, value: number): number {
     if (it.influences && Object.keys(it.influences).length) f *= it.influencedFactor ?? 1
     return value * f
   }
+  // The hybrid model prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes,
+  // boots without movement speed, implicits, corruption, synthesis, enchants and Veiled mods. Reasons decide only whether
+  // an item is listed (wouldList), not its price; what hybrid does not see stays: Recombinator and Elevated mods.
   const r = reasonsOf(it)
-  // rareModel "hybrid" prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes,
-  // boots without movement speed, implicits, corruption, synthesis, enchants and Veiled mods. Reasons then decide only
-  // whether an item is listed (wouldList), not its price; what hybrid does not see stays: Recombinator and Elevated.
-  if (hybridModel()) {
-    let f = 1
-    if (r.includes('recombined')) f *= curation.value.recombined
-    if (r.includes('elevated')) f *= Math.pow(curation.value.elevated.perMod, elevatedCount(it))
-    return value * Math.min(f, curation.value.maxFactor)
-  }
-  if (isBoots(it) && !explicit(it).some(isMs) && !bootsExcused(r)) value = Math.min(value, curation.bootsNoMsCapChaos)
-  if (!r.length) return keepsValue(it) ? value : Math.min(value, curation.noReasonCapChaos)
   let f = 1
-  const t1 = usefulExplicit(it).filter(m => m.tier === 1).length
-  if (r.includes('tier1')) f *= V.tier1 + V.tier1PerExtra * Math.max(0, t1 - curation.tier1Count)
-  if (r.includes('fractured')) f *= V.fractured
-  if (r.includes('synthesised')) f *= V.synthesised
-  if (r.includes('doubleCorrupted')) f *= V.doubleCorrupted
   if (r.includes('recombined')) f *= V.recombined
-  if (r.includes('doubleInfluenced')) f *= V.doubleInfluenced
-  if (r.includes('veiled')) f *= V.veiled
-  if (r.includes('combo')) f *= V.combo.factor
   if (r.includes('elevated')) f *= Math.pow(V.elevated.perMod, elevatedCount(it))
   return value * Math.min(f, V.maxFactor)
 }
@@ -174,16 +158,6 @@ export function wouldList(rng: Rng, it: Item, fairChaos: number): boolean {
     && rng.next() < (bootsExcused(r) ? curation.bootsExcusedReroll ?? 0 : curation.bootsNoMsReroll)) return false
   if (curation.minChaos > 0 && fairChaos >= curation.minChaos && !r.length && rng.next() < curation.noReasonReroll) return false
   return true
-}
-
-/** The share of reasonless items whose seller sees something the reasons do not (curation.json noReasonKeepShare). */
-export const keepsValue = (it: Item) => unitOf(it.id) < (curation.noReasonKeepShare ?? 0)
-
-/** A stable number in [0, 1) for an item (its id): the same item always gets the same answer. */
-function unitOf(id: string): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 0x01000193) }
-  return (h >>> 0) / 4294967296
 }
 
 const lerp = (rng: Rng, r: Range) => r[0] + (r[1] - r[0]) * rng.next()

@@ -4,8 +4,6 @@
 export type Slot = 'boots' | 'gloves' | 'helmet' | 'body' | 'amulet' | 'ring' | 'belt' | 'weapon' | 'shield' | 'quiver' | 'jewel' | 'flask' | 'trinket'
 /** Rares use a Slot; uniques are valued from poe.ninja and use 'unique'. */
 export type ItemSlot = Slot | 'unique' | 'gem'
-export type Grade = 'A' | 'C' | 'B'
-
 
 /** One rendered line of a mod: in-game text, official trade stat id and the value searched by. */
 export interface ModLine { text: string; trade?: string; value?: number }

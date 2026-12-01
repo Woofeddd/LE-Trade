@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { phaseTable, valuation } from '../src/domain/data.ts'
+import { phaseTable } from '../src/domain/data.ts'
+import { rareMatrix } from '../src/domain/valuation-hybrid.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { catalogMods } from '../src/domain/catalog.ts'
 import { addInfluence, elevate, generateForced } from '../src/domain/generator.ts'
-import { curation, elevatedCount, keepsValue, reasonsOf, rollCollectorValue, reasonFloorDivines } from '../src/domain/reasons.ts'
+import { curation, elevatedCount, reasonsOf, rollCollectorValue, reasonFloorDivines } from '../src/domain/reasons.ts'
 import { fairValueChaos } from '../src/domain/valuation.ts'
 import { farmItem, farmerTable } from '../src/domain/farmers.ts'
 import { Market } from '../src/domain/market.ts'
@@ -15,25 +16,24 @@ import { RateSource } from '../src/domain/rates.ts'
 const phase = phaseTable.phases.find(p => p.id === 'week4')!
 const rare = (rng: Rng, category: string) => generateForced(rng, phase, { category, ilvl: 84, normal: false, magic: false })
 
-test('a rare with no reason to sell is worth at most the cap; boots without movement speed little', () => {
-  // rareModel "hybrid" prices rares without the reasons' cap (reasons only decide what is listed); its boots rule stays.
-  const hybrid = (valuation as { rareModel?: string }).rareModel === 'hybrid'
+test('boots without movement speed are worth little, or what their white base is worth', () => {
+  // Rares are priced without the reasons' cap (reasons only decide what is listed); the boots rule is the hybrid model's.
   const rng = new Rng(21)
-  let checked = 0, boots = 0
+  let boots = 0
   for (let i = 0; i < 600; i++) {
-    const it = rare(rng, i % 2 ? 'armour.boots' : 'armour.helmet')
+    const it = rare(rng, 'armour.boots')
     if (it.identified === false) continue // bought as a base (its price is the base's)
     const r = reasonsOf(it)
+    const ms = (it.mods ?? []).some(m => catalogMods.get(m.id)?.stats.some(x => x.id === 'base_movement_velocity_+%')) // crafted MS too
+    // The hybrid boots rule leaves influenced, fractured, Eldritch and synthesised boots alone (they are crafting bases).
+    if (ms || it.influences || it.fractured || it.eldritch || it.synthesised || r.some(x => ['recombined', 'special'].includes(x))) continue
     const v = fairValueChaos(it, phase)
-    if (!r.length) { checked++; if (!hybrid) assert.ok(v <= curation.noReasonCapChaos || keepsValue(it), `${it.name}: ${v}c with no reason`) }
-    const ms = (it.mods ?? []).some(m => m.id.startsWith('MovementVelocity'))
-    if (it.slot === 'boots' && !ms && !r.some(x => ['influenced', 'fractured', 'synthesised', 'eldritch', 'recombined', 'special'].includes(x))) {
-      // Hybrid: never below the white base (it could be scoured), so a premium base keeps its price without movement speed.
-      const asBase = hybrid ? fairValueChaos({ ...it, rarity: 'normal', mods: [] }, phase) : 0
-      boots++; assert.ok(v <= Math.max(curation.bootsNoMsCapChaos * curation.value.maxFactor, curation.noReasonCapChaos * curation.value.maxFactor, asBase), `${it.name} (${it.baseType}): ${v}c, as a base ${asBase}c`)
-    }
+    // Never below the white base (it could be scoured), so a premium base keeps its price without movement speed.
+    const asBase = fairValueChaos({ ...it, rarity: 'normal', mods: [] }, phase)
+    boots++
+    assert.ok(v <= Math.max((rareMatrix.slots.boots.missingRequiredCapChaos ?? 6) * curation.value.maxFactor, asBase), `${it.name} (${it.baseType}): ${v}c, as a base ${asBase}c`)
   }
-  assert.ok(checked > 20 && boots > 20)
+  assert.ok(boots > 20)
 })
 
 test('the Maven crafter elevates influence mods, and elevated items have a floor', () => {

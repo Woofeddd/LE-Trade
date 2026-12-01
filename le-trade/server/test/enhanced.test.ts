@@ -1,28 +1,17 @@
-// Build Demand pricing, unique copies (rolls, links, corruption), market events and price history.
+// Unique copies (rolls, links, corruption), market events and price history.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { generateItem, rollUnique } from '../src/domain/generator.ts'
+import { rollUnique } from '../src/domain/generator.ts'
 import { catalogUniques } from '../src/domain/catalog.ts'
 import { phaseTable } from '../src/domain/data.ts'
 import { Rng } from '../src/domain/rng.ts'
-import { buildValueChaos, featuresOf } from '../src/domain/builds.ts'
 import { rollQuality, uniqueCopyValue } from '../src/domain/valuation.ts'
 import { MarketEvents } from '../src/domain/events.ts'
 import { PriceHistory } from '../src/domain/history.ts'
 import type { Item } from '../src/domain/types.ts'
 
 const phase = phaseTable.phases.find(p => p.id === 'week4')!
-
-test('more life and resistances make a rare worth more (Build Demand)', () => {
-  const rng = new Rng(3)
-  let boots: Item | undefined
-  for (let i = 0; i < 5000 && !boots; i++) { const it = generateItem(rng, phase); if (it.rarity === 'rare' && it.slot === 'boots' && featuresOf(it).life) boots = it }
-  assert.ok(boots)
-  const more = structuredClone(boots!)
-  more.stats = { ...more.stats, 'pseudo.pseudo_total_life': (more.stats?.['pseudo.pseudo_total_life'] ?? 0) + 60, 'pseudo.pseudo_total_elemental_resistance': (more.stats?.['pseudo.pseudo_total_elemental_resistance'] ?? 0) + 60 }
-  assert.ok(buildValueChaos(more).chaos > buildValueChaos(boots!).chaos)
-})
 
 test('a unique with its best rolls is worth more than one with its worst', () => {
   const u = catalogUniques.find(x => x.name === 'Shavronne\'s Wrappings')!

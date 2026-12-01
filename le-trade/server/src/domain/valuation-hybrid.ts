@@ -249,7 +249,6 @@ const COMPILED_RULES: CompiledRule[] = rareMatrix.statClasses.rules.map(r => ({
 const ARCH_SLOTS: Set<string>[] = ARCHETYPES.map(a => new Set(a.slots))
 const ARCH_WEAPON_CATS: (Set<string> | null)[] = ARCHETYPES.map(a => (a.weaponCategories ? new Set(a.weaponCategories) : null))
 const ARCH_POP = Float64Array.from(ARCHETYPES.map(a => a.popularity))
-const ARCH_IDX_BY_ID = new Map(ARCHETYPES.map((a, i) => [a.id, i]))
 
 // Top base whitelist
 const TOP_BASES = new Set<string>()
@@ -399,6 +398,16 @@ for (const [id, def] of catalogMods) {
     generation: def.generation,
     eldritchRank,
   })
+}
+
+/** A rare buyers look for (agents/tags.ts 'strong'): an explicit, not crafted mod of tier 1-2 in a chase or core stat class. */
+export function hasStrongMod(item: Item): boolean {
+  for (const m of item.mods ?? []) {
+    if (m.crafted || m.veiled || m.tier < 1 || m.tier > 2) continue
+    const p = modProfiles.get(m.id)
+    if (p && p.isUseful && (p.primaryTier === 'chase' || p.primaryTier === 'core')) return true
+  }
+  return false
 }
 
 /** Whether a mod carries real utility (>= 0.35 on at least one archetype). Used by reasons.ts. */
@@ -606,7 +615,6 @@ function starterScaleAtDay(day: number): number {
 }
 
 // Reusable scratch buffers (zero allocations per item)
-const archVals = new Float64Array(K)
 const modProfilesBuf: (ModProfile | undefined)[] = new Array(16)
 const modQualBuf = new Float64Array(16)
 const modSurpBuf = new Float64Array(16)
@@ -1038,7 +1046,7 @@ function evaluateClusterJewel(item: Item, phase: Phase, divChaos: number): numbe
   return Math.max(V.minPriceChaos, Math.round((ninjaBase ?? 0) + scaled))
 }
 
-/** Main entry point for `rareModel: "hybrid"` (Normal, Magic, Rare items; Uniques & Gems stay in valuation.ts). */
+/** Fair Value of Normal, Magic and Rare items (Uniques and Gems are priced in valuation.ts). */
 export function hybridBaseFairValue(item: Item, phase: Phase): number {
   const divChaos = seriesAt(ninja?.currency.divine, phase.leagueDay) ?? DIV_W4_REF
   const mirrorChaos = seriesAt(ninja?.currency.mirror, phase.leagueDay) ?? divChaos * 900

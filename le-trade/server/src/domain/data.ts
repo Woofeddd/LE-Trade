@@ -2,24 +2,15 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
-import type { Grade, Phase, Slot } from './types.ts'
+import type { Phase } from './types.ts'
 
 const dataDir = DATA_DIR
 const load = <T>(file: string): T => JSON.parse(readFileSync(join(dataDir, file), 'utf8')) as T
 
 export interface ValuationTable {
-  gradeWeights: Record<Grade, number>
-  tierFactor: number[]
-  scoreExponent: number
-  baseValueChaos: Record<Slot, number>
-  metaBaseFactor: number
   /** Base types buyers pay more for (best defences / implicit). */
   metaBases: string[]
-  ilvlFactors: { minIlvl: number; factor: number }[]
-  openAffixBonus: number
   minPriceChaos: number
-  grades: Record<Slot, Record<string, Grade>>
-  synergies: { name: string; slot: Slot; requireMaxTier: number; require: string[]; factor: number }[]
   /** Awakened supports poe.ninja has no rows for: the template gem's series x a factor per gem (gems.ts). */
   awakenedGems?: { template: string; factor: [number, number] }
 }
