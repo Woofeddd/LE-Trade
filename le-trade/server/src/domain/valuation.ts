@@ -65,7 +65,10 @@ export function fairValueChaos(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(baseFairValue({ ...item, rarity: 'normal', mods: [] }, phase) * (X.unidRareFactor ?? 1)))
   }
   // Uniques carry real market prices already; the phase's category scale is for generated rares and bases.
-  const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) * early : categoryFactor(phase.categoryPriceScale, item.category) * league().categoryFactor(item.category)
+  // rareModel "hybrid" scales rares by the league day itself (phaseScaling): the phase's category scale stays out, this
+  // league's category factor (league.ts) stays in.
+  const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) * early
+    : (X.rareModel === 'hybrid' ? 1 : categoryFactor(phase.categoryPriceScale, item.category)) * league().categoryFactor(item.category)
   const base = baseFairValue(item, phase) * scale
   // poe.ninja prices a typical copy: its rolls, links and corruption move a unique's price from there.
   // Special listings (specials.ts): alternate art and bugged items sell to collectors above what their mods are worth.

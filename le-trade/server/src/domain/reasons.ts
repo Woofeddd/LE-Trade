@@ -36,7 +36,8 @@ export type Reason = 'tier1' | 'goodMods' | 'keyMod' | 'fractured' | 'synthesise
   | 'recombined' | 'influenced' | 'doubleInfluenced' | 'veiled' | 'craftBase' | 'premiumBase' | 'special' | 'combo' | 'elevated'
 
 const explicit = (it: Item) => (it.mods ?? []).filter(m => !m.crafted && !m.veiled)
-const usefulExplicit = (it: Item) => ((V as any).rareModel === 'hybrid' ? explicit(it).filter(m => isModUseful(m.id)) : explicit(it))
+const hybridModel = () => (V as any).rareModel === 'hybrid'
+const usefulExplicit = (it: Item) => (hybridModel() ? explicit(it).filter(m => isModUseful(m.id)) : explicit(it))
 const tierAtMost = (m: ItemMod, t: number) => m.tier > 0 && m.tier <= t
 const isMs = (m: ItemMod) => m.id.startsWith('MovementVelocity') || (catalogMods.get(m.id)?.stats.some(s => s.id === 'base_movement_velocity_+%') ?? false)
 
@@ -97,6 +98,18 @@ export function valueWithReasons(it: Item, value: number): number {
     return value * f
   }
   const r = reasonsOf(it)
+  // rareModel "hybrid" prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes and
+  // boots without movement speed. Reasons then decide only whether an item is listed (wouldList), not its price; what
+  // hybrid does not see stays: synthesis implicits, double corruption, Recombinator, Veiled and Elevated mods.
+  if (hybridModel()) {
+    let f = 1
+    if (r.includes('synthesised')) f *= curation.value.synthesised
+    if (r.includes('doubleCorrupted')) f *= curation.value.doubleCorrupted
+    if (r.includes('recombined')) f *= curation.value.recombined
+    if (r.includes('veiled')) f *= curation.value.veiled
+    if (r.includes('elevated')) f *= Math.pow(curation.value.elevated.perMod, elevatedCount(it))
+    return value * Math.min(f, curation.value.maxFactor)
+  }
   if (isBoots(it) && !explicit(it).some(isMs) && !bootsExcused(r)) value = Math.min(value, curation.bootsNoMsCapChaos)
   if (!r.length) return keepsValue(it) ? value : Math.min(value, curation.noReasonCapChaos)
   let f = 1
