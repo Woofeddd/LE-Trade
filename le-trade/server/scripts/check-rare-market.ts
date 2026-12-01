@@ -28,6 +28,8 @@ const explicitMods = (it: Item) => (it.mods ?? []).filter(m => (m.kind === 'pref
 const changeable = (m: ItemMod) => !m.fractured && !m.mutated
 const fam = (id: string) => catalogMods.get(id)?.families ?? []
 const sameFamily = (a: string, b: string) => fam(a).some(f => fam(b).includes(f))
+/** The same stats (a Shaper hybrid "attack speed + double damage" is no tier of plain attack speed, though one family). */
+const sameStats = (a: string, b: string) => { const s = (id: string) => (catalogMods.get(id)?.stats ?? []).map(x => x.id).sort().join('|'); return s(a) === s(b) }
 
 function poolsOf(it: Item): PoolEntry[] {
   const base = baseByName.get(it.baseType)
@@ -138,7 +140,7 @@ const checks: Check[] = [
     variant: (it, rng) => {
       const c = perfectRolls(clone(it)), pool = poolsOf(c)
       const cands = explicitMods(c).filter(changeable).filter(m => m.tier > 1)
-        .map(m => ({ m, e: pool.find(e => e.tier === m.tier - 1 && sameFamily(e.def.id, m.id) && (e.def.generation === 1) === (m.kind === 'prefix')) }))
+        .map(m => ({ m, e: pool.find(e => e.tier === m.tier - 1 && sameFamily(e.def.id, m.id) && sameStats(e.def.id, m.id) && (e.def.generation === 1) === (m.kind === 'prefix')) }))
         .filter((x): x is { m: ItemMod; e: PoolEntry } => !!x.e)
       if (!cands.length) return null
       const { m, e } = rng.pick(cands)
