@@ -230,7 +230,7 @@
       {
         "id": "influence_chase",
         "tier": "chase",
-        "note": "High-impact influence-only mods: Tailwind, Elusive, Additional Curse, Explode, Base Attack/Spell Crit, Cooldown Recovery, Aura Effect, Double Damage, Culling Strike, Curse on Hit.",
+        "note": "High-impact influence-only & stacker mods: Tailwind, Elusive, Additional Curse, Explode, Base Attack/Spell Crit, Cooldown Recovery, Aura Effect, Double Damage, Culling Strike, Curse on Hit, %Attributes.",
         "match": {
           "families": [
             132,
@@ -263,7 +263,8 @@
             "^local_elemental_penetration_%$",
             "^damage_\\+%_per_(power|frenzy|endurance)_charge$",
             "_aura_effect_\\+%$",
-            "^chance_to_gain_onslaught_on_kill"
+            "^chance_to_gain_onslaught_on_kill",
+            "^(intelligence|strength|dexterity|all_attributes)_\\+%$"
           ],
           "requirePositive": true
         }
