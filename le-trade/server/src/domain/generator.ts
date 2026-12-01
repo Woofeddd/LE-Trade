@@ -8,9 +8,9 @@
 import { categoryFactor } from './valuation.ts'
 import { randomUUID } from 'node:crypto'
 import { affixRules, effectOf, withEffect, ascendancyNotables, baseByName, catalogBases, catalogMods, catalogUniques, computeProps, computeStats, pools, rareWords, renderMod, veiledMods, type AffixRules, type CatalogBase, type CatalogMod, type CatalogUnique } from './catalog.ts'
-import { generation, listWeight } from './data.ts'
+import { generation, listWeight, specialsTable } from './data.ts'
 import { rollCollectorValue } from './reasons.ts'
-import { basePriceAt, forbiddenNotables } from './ninja.ts'
+import { basePriceAt, forbiddenNotables, ninja, seriesAt } from './ninja.ts'
 import { league } from './league.ts'
 import { AliasTable, type Rng } from './rng.ts'
 import type { Item, ItemMod, ModLine, Phase, Slot } from './types.ts'
@@ -164,8 +164,15 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   const candidates = byCategory.get(category)!.filter(b => b.dropLevel <= ilvl)
   // Late bases are what players keep; early ones are vendor fodder. Crafting bases are the top bases.
   // Crafting bases: the more poe.ninja pays for a base, the fewer are listed (a 50k chaos Focused Amulet is rare).
-  const scarcity = (b: CatalogBase) => { const p = basePriceAt(b.name, [], 84, phase.leagueDay); return (p && p > 20 ? Math.sqrt(20 / p) : 1) * listWeight(b.name) }
-  const base = (forced?.base ? baseByName.get(forced.base) : undefined) ?? rng.weighted(candidates.length ? candidates : byCategory.get(category)!, b => (forced ? (b.dropLevel >= 60 ? b.dropLevel ** 2 : 1) * scarcity(b) : (1 + b.dropLevel / 10) * listWeight(b.name)))!
+  // Without a poe.ninja price a premium base's estimate counts (specials.json minDivines), as in its valuation.
+  const scarcity = (b: CatalogBase) => {
+    const min = specialsTable.premiumBases[b.name]?.minDivines
+    const p = basePriceAt(b.name, [], 84, phase.leagueDay) ?? (min ? min * (seriesAt(ninja?.currency.divine, phase.leagueDay) ?? 193) : null)
+    return (p && p > 20 ? Math.sqrt(20 / p) : 1) * listWeight(b.name)
+  }
+  // Rares too: a base poe.ninja prices high as a white base is that rare as a drop (and the base floor makes every rare
+  // on it worth at least that), so rares sit on it as seldom as crafting bases do.
+  const base = (forced?.base ? baseByName.get(forced.base) : undefined) ?? rng.weighted(candidates.length ? candidates : byCategory.get(category)!, b => (forced ? (b.dropLevel >= 60 ? b.dropLevel ** 2 : 1) * scarcity(b) : (1 + b.dropLevel / 10) * scarcity(b)))!
 
   const craft = phase.craftScale ?? 1
   // Flasks are at most Magic. Other equipment (not jewels) is sometimes listed as a crafting base: Normal (no mods)
