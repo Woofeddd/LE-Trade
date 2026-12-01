@@ -17,8 +17,6 @@ const GEM: Record<string, [string, string, string]> = {
   A: ['#b0b0b0', '#3c3c3c', '#080808'],
   DV: ['#e6c8ff', '#7a3cc4', '#1c0838'],
 }
-const gem = (c: string) => GEM[c] ?? GEM.W
-
 const pos = (i: number, w: number) => {
   if (w < 2) return { col: 0, row: i }
   const row = Math.floor(i / 2)

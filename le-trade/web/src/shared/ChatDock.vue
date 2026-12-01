@@ -3,7 +3,7 @@
 // count; open, the conversations on the left (Global, then DMs, newest first; a dot when the other side is online) and
 // the open conversation on the right. A name in the global channel opens a DM with them; "New" starts one by name.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { chat, dmChannel, GLOBAL, markRead, openDm, saveUi, send, startChat, unreadTotal } from './chat'
+import { chat, GLOBAL, markRead, openDm, saveUi, send, startChat, unreadTotal } from './chat'
 import { PROFILE_RE, requireProfile, session, toast } from './session'
 
 const text = ref('')
