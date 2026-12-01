@@ -152,7 +152,16 @@ interface RareMatrix {
     starterScaleByPhase: Record<string, number>
   }
   /** Mirror-tier rares (mirrorTierChaos): Mirrors of Kalandra for all tier 1 / one mod short. */
-  mirrorTier?: { allTier1Mirrors: number; oneShortMirrors: number; minChaseMods: number; minChaseUtility: number; excludeSlots: string[]; _note?: string }
+  mirrorTier?: {
+    allTier1Mirrors: number
+    oneShortMirrors: number
+    minChaseMods: number
+    minChaseUtility: number
+    excludeSlots: string[]
+    requireWeaponOrSpecialBase?: boolean
+    heistExperimentalBases?: string[]
+    _note?: string
+  }
   implicitRules?: {
     nativeImplicit: {
       maxBonusFraction: number
@@ -245,6 +254,7 @@ const TOP_BASES = new Set<string>()
 for (const list of Object.values(rareMatrix.craftingBases.topBasesByCategory)) {
   for (const name of list) TOP_BASES.add(name)
 }
+const MIRROR_HEIST_BASES = new Set<string>(rareMatrix.mirrorTier?.heistExperimentalBases ?? [])
 
 // Precomputed Mod Profile (independent of pool; covers ALL generations: P/S, Native/Vaal/Eldritch/Synth Implicits, Enchants, Runesmithing)
 export interface ModProfile {
@@ -828,8 +838,8 @@ function applyImplicitsAndEnchantsW4(
   const implicits = item.implicits ?? []
   const nativeIds = base?.implicits
 
-  // 1) Vaal Corruption & Double Corruption
-  if (item.corrupted) {
+  // 1) Vaal Corruption & Double Corruption (skip always-corrupted slots like Thief's Trinket which cannot roll Vaal implicits)
+  if (item.corrupted && !rareMatrix.slots[item.slot]?.alwaysCorrupted) {
     const vc = ir?.vaalCorruption
     const chaseThr = vc?.chaseThreshold ?? 0.75
     const coreThr = vc?.coreThreshold ?? 0.50
@@ -1050,6 +1060,7 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   let preCount = 0
   let sufCount = 0
   let hasT1ChaseFracture = false
+  let fractureFloorW4 = 0
 
   for (let i = 0; i < rawMods.length && modCount < 16; i++) {
     const m = rawMods[i]
@@ -1065,7 +1076,18 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
     modTierBuf[modCount] = m.tier
     if (m.kind === 'prefix') preCount++
     else sufCount++
-    if (m.fractured && m.tier <= 2 && mp?.isFractureChase) hasT1ChaseFracture = true
+    if (m.fractured && m.tier <= 2 && mp?.isFractureChase) {
+      hasT1ChaseFracture = true
+      if (!item.corrupted && !item.mirrored) {
+        const isTop = TOP_BASES.has(item.baseType) || (base ? base.dropLevel >= 68 : false)
+        const ilvlMult = item.ilvl >= 85 ? 1.5 : item.ilvl >= 82 ? 1.0 : 0.45
+        const tierMult = m.tier === 1 ? 1.0 : (rareMatrix.craftingBases.fracturedRules.tier2Factor ?? 0.45)
+        const rarityBoost = pr ? Math.min(3.0, Math.max(0.8, pr.surprisal / 5.0)) : 1.0
+        const baseMult = isTop ? 1.6 : 0.75
+        const fFloor = Math.min(18 * DIV_W4_REF, 220 * ilvlMult * tierMult * rarityBoost * baseMult)
+        if (fFloor > fractureFloorW4) fractureFloorW4 = fFloor
+      }
+    }
     modCount++
   }
 
@@ -1159,7 +1181,7 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   const X = V as any
   if (item.meta || TOP_BASES.has(item.baseType) || V.metaBases.includes(item.baseType)) vW4 *= 1.25
   if (item.influences) vW4 *= Math.pow(X.influenceFactor ?? 1.4, Object.keys(item.influences).length)
-  if (item.fractured && hasT1ChaseFracture) vW4 = Math.max(vW4 * (X.fracturedFactor ?? 1.3), 120)
+  if (item.fractured && hasT1ChaseFracture) vW4 = Math.max(vW4 * (X.fracturedFactor ?? 1.3), fractureFloorW4 || 120)
   vW4 = applyImplicitsAndEnchantsW4(item, base, bestArchIdx, vW4)
   if (item.veiled) vW4 *= X.veiledFactor ?? 1.4
 
@@ -1179,20 +1201,24 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
   // Segmented League-Day Scaling + hard mirror cap + Crafting Base Floor
   let vScaled = vW4 * segmentPhaseScale(vW4, phase, divChaos)
   vScaled = Math.min(vScaled, 0.9 * mirrorChaos)
-  vScaled = Math.max(vScaled, mirrorTierChaos(slot, modCount, maxPre, maxSuf, preCount, sufCount, mirrorChaos))
+  vScaled = Math.max(vScaled, mirrorTierChaos(item, slot, modCount, maxPre, maxSuf, preCount, sufCount, mirrorChaos))
   return Math.max(V.minPriceChaos, Math.round(Math.max(vScaled, baseFloor)))
 }
 
 /**
  * The best of the best (user, 2026-12-01: "die best of the best, nicht irgendwelche rares mit 3-4 guten mods"): a rare
  * whose every affix slot holds a strong mod for its best archetype, none dead, all or all but one of them tier 1, is
- * priced in Mirrors of Kalandra, not Divines. The Mirror's price is what rises exponentially with the currency in the
- * league (180 Div on day 1, 939 Div in week 4 in the 3.29 data), so these items rise with it; rares with a few good
- * mods stay on the Divine curve. rare-matrix.json mirrorTier: Mirrors for all tier 1 / one short (estimates).
+ * priced in Mirrors of Kalandra, not Divines — gated to Weapons or Influenced/Synthesised/Heist-Experimental bases
+ * with >= minChaseMods chase mods (plain Eldritch-craftable armour stays on the Divine curve).
  */
-function mirrorTierChaos(currentSlot: string, modCount: number, maxPre: number, maxSuf: number, preCount: number, sufCount: number, mirrorChaos: number): number {
+function mirrorTierChaos(item: Item, currentSlot: string, modCount: number, maxPre: number, maxSuf: number, preCount: number, sufCount: number, mirrorChaos: number): number {
   const mt = rareMatrix.mirrorTier
   if (!mt || lastBestArchIdx < 0 || mt.excludeSlots.includes(currentSlot)) return 0
+  if (mt.requireWeaponOrSpecialBase) {
+    const hasInf = !!item.influences && Object.keys(item.influences).length > 0
+    const isSpecialBase = currentSlot === 'weapon' || hasInf || !!item.synthesised || MIRROR_HEIST_BASES.has(item.baseType)
+    if (!isSpecialBase) return 0
+  }
   if (preCount < maxPre || sufCount < maxSuf || modCount !== maxPre + maxSuf) return 0
   if (lastBestDead > 0 || lastBestStrong < modCount) return 0
   // Chase content, not filler: every mod at least a core stat class (life, resistances, attributes ...; no mana, accuracy,

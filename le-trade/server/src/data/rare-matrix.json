@@ -2035,7 +2035,7 @@
           "flask_suffix_utility": 0.55,
           "trinket_divine_chase": 1,
           "trinket_good": 0.75,
-          "trinket_support": 0.42,
+          "trinket_support": 0.2,
           "niche_utility": 0.2
         }
       }
@@ -2212,16 +2212,12 @@
       "combos": [
         {
           "id": "body_triple_es",
-          "requireFamilies": [
-            2604,
-            1173,
-            1174
-          ],
           "requireClasses": [
             "es_local"
           ],
           "maxTier": 2,
-          "factor": 2.5
+          "factor": 2.5,
+          "minMatchingMods": 3
         },
         {
           "id": "body_triple_armour_ev",
@@ -2341,16 +2337,12 @@
         },
         {
           "id": "helmet_triple_es",
-          "requireFamilies": [
-            2604,
-            1173,
-            1174
-          ],
           "requireClasses": [
             "es_local"
           ],
           "maxTier": 2,
-          "factor": 2.2
+          "factor": 2.2,
+          "minMatchingMods": 3
         }
       ],
       "openAffix": {
@@ -2539,16 +2531,12 @@
         },
         {
           "id": "shield_triple_es",
-          "requireFamilies": [
-            2604,
-            1173,
-            1174
-          ],
           "requireClasses": [
             "es_local"
           ],
           "maxTier": 2,
-          "factor": 2.3
+          "factor": 2.3,
+          "minMatchingMods": 3
         },
         {
           "id": "shield_suppress_life_chaos",
@@ -3166,6 +3154,15 @@
           ],
           "maxTier": 2,
           "factor": 2.1
+        },
+        {
+          "id": "quiver_double_dot",
+          "requireFamilies": [
+            3718,
+            3424
+          ],
+          "maxTier": 2,
+          "factor": 3.5
         }
       ],
       "openAffix": {
@@ -3174,7 +3171,7 @@
         "metamodHalf": true
       },
       "calibration": {
-        "baseChaos": 1.15,
+        "baseChaos": 1.35,
         "gamma": 2.95,
         "kneeDiv": 35,
         "maxDiv": 180
@@ -3610,13 +3607,21 @@
       ],
       "combos": [
         {
+          "id": "trinket_divine_chase_single",
+          "requireClasses": [
+            "trinket_divine_chase"
+          ],
+          "maxTier": 3,
+          "factor": 5.5
+        },
+        {
           "id": "trinket_regal_divine_double",
           "requireFamilies": [
             104562,
             104572
           ],
           "maxTier": 3,
-          "factor": 2.5
+          "factor": 6
         },
         {
           "id": "trinket_chaos_divine_double",
@@ -3625,7 +3630,7 @@
             104572
           ],
           "maxTier": 3,
-          "factor": 2.5
+          "factor": 6
         }
       ],
       "openAffix": {
@@ -3634,9 +3639,9 @@
         "metamodHalf": false
       },
       "calibration": {
-        "baseChaos": 9,
-        "gamma": 2.25,
-        "kneeDiv": 20,
+        "baseChaos": 22,
+        "gamma": 2.65,
+        "kneeDiv": 30,
         "maxDiv": 100
       }
     }
@@ -4116,11 +4121,27 @@
     }
   },
   "mirrorTier": {
-    "_note": "Opus 2026-12-01, user decision: only the best of the best are priced in Mirrors of Kalandra: every affix slot holds a strong mod for the item's best archetype, none dead, every mod at least a core stat class, at least minChaseMods chase classes with utility >= minChaseUtility for that archetype, not on excludeSlots, all tier 1 or one short. Estimates, not market data: a perfect rare is worth about one Mirror (what a Mirror Service copy costs before the fee).",
-    "allTier1Mirrors": 1.0,
+    "_note": "Opus + Neon 2026-12-01 (user decision + Holdout #1 fix): only true Mirror-Service caliber items are priced in Mirrors — 6x T1 (1.0M) or 5x T1 + 1x T2 (0.3M) with all slots strong/core+, 0 dead, >= 3 chase mods, AND restricted to Weapons or Influenced/Synthesised/Heist-Experimental bases. Plain Eldritch-craftable armour stays on the Divine curve.",
+    "allTier1Mirrors": 1,
     "oneShortMirrors": 0.3,
-    "minChaseMods": 2,
+    "minChaseMods": 3,
     "minChaseUtility": 0.75,
+    "requireWeaponOrSpecialBase": true,
+    "heistExperimentalBases": [
+      "Simplex Amulet",
+      "Focused Amulet",
+      "Astrolabe Amulet",
+      "Helical Ring",
+      "Cogwork Ring",
+      "Manifold Ring",
+      "Micro-Distillery Belt",
+      "Battery Staff",
+      "Eventuality Rod",
+      "Impact Force Propagator",
+      "Pneumatic Dagger",
+      "Banishing Blade",
+      "Solarine Bow"
+    ],
     "excludeSlots": [
       "jewel",
       "flask",
