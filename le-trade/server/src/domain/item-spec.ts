@@ -47,7 +47,6 @@ export function rareNameKeys(name: string): [number, number] | undefined {
 
 export function toGiveSpec(item: Item): GiveSpec {
   if (item.rarity === 'gem') throw new SpecError(`${item.name}: gems cannot be given to the game yet (/item_give builds equipment only)`)
-  if (item.affixes && !item.mods) throw new SpecError(`${item.name || item.baseType}: legacy item, run npm run migrate:legacy first`)
   const rarity = (item.rarity ?? (item.slot === 'unique' ? 'unique' : 'rare')) as GiveSpec['rarity']
   const plainName = item.name.replace(/^Foulborn /, '')
   const base = rarity === 'unique' ? uniqueBase.get(plainName) ?? baseByName.get(item.baseType)?.id : baseByName.get(item.baseType)?.id

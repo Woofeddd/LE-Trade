@@ -6,8 +6,6 @@ export type Slot = 'boots' | 'gloves' | 'helmet' | 'body' | 'amulet' | 'ring' | 
 export type ItemSlot = Slot | 'unique' | 'gem'
 export type Grade = 'A' | 'C' | 'B'
 
-/** Legacy rolled affix (items generated before the catalog). */
-export interface RolledAffix { id: string; text: string; kind: 'prefix' | 'suffix'; tier: number; value: number }
 
 /** One rendered line of a mod: in-game text, official trade stat id and the value searched by. */
 export interface ModLine { text: string; trade?: string; value?: number }
@@ -42,8 +40,6 @@ export interface Item {
   h: number
   meta: boolean
   icon?: string
-  /** Legacy only. */
-  affixes?: RolledAffix[]
   /** Item class (catalog), e.g. "Body Armour". */
   class?: string
   implicits?: ItemMod[]

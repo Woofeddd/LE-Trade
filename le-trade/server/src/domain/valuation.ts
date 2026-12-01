@@ -209,7 +209,7 @@ function baseFairValue(item: Item, phase: Phase): number {
   const affixes = affixesOf(item)
   let price: number
   // Build Demand (builds.ts, valuation.json rareModel "builds"): what the builds that would wear it pay, from its totals,
-  // key mods and weapon DPS. Slots builds.json does not price (jewels, flasks) and legacy items use the Valuation Matrix.
+  // key mods and weapon DPS. Slots builds.json does not price (jewels, flasks) use the Valuation Matrix.
   const builds = X.rareModel === 'builds' && item.mods && buildTable.baseChaos[item.slot as Slot] ? buildValueChaos(item).chaos : 0
   if (builds > 0) price = builds
   else {
@@ -251,10 +251,10 @@ export function hasStrongCoreAffix(item: Item): boolean {
   return affixesOf(item).some(a => a.tier <= 2 && gradeOf(item, a.id) === 'A')
 }
 
-/** Explicit affixes as (trade stat id, kind, tier); legacy items carry them directly. */
+/** Explicit affixes as (trade stat id, kind, tier). */
 type Affix = { id: string; hashes: string[]; grade?: Grade; kind: string; tier: number; crafted?: boolean; fractured?: boolean }
 function affixesOf(item: Item): Affix[] {
-  if (item.mods) return item.mods.filter(m => !m.veiled).map(m => {
+  return (item.mods ?? []).filter(m => !m.veiled).map(m => {
     const traded = m.lines.filter(l => l.trade).map(l => l.trade!)
     const hashes = [...new Set(traded.map(hashOf))]
     // The line with the best grade decides (a hybrid "Life + Armour" counts as Life).
@@ -262,5 +262,4 @@ function affixesOf(item: Item): Affix[] {
     const best = traded.slice().sort((a, b) => order.indexOf(gradeOf(item, a)) - order.indexOf(gradeOf(item, b)))[0]
     return { id: best ?? m.id, hashes, grade: best ? gradeOf(item, best) : undefined, kind: m.kind, tier: m.tier, crafted: m.crafted, fractured: m.fractured }
   })
-  return (item.affixes ?? []).map(a => ({ ...a, hashes: [hashOf(a.id)] }))
 }

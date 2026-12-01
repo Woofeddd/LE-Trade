@@ -355,11 +355,10 @@ export function baseTier(base: CatalogBase | undefined, modId: string): { tier: 
   return e ? { tier: e.tier!, tierCount: e.tierCount } : undefined
 }
 
-/** Legacy items (before the catalog) carry `affixes` with a "#" text instead of mods. */
+/** The explicit lines of an item's tooltip; a unique without mods (price only) shows its variant. */
 export function explicitLines(item: Item): string[] {
   if (item.mods) return displayLines(explicitOf(item), item.baseType).map(l => l.text)
-  if (item.rarity === 'unique') return item.variant ? [item.variant] : [] // legacy unique (price only)
-  return (item.affixes ?? []).map(a => a.text.replace('#', String(a.value)))
+  return item.rarity === 'unique' && item.variant ? [item.variant] : []
 }
 /** The mods of each tooltip section (the official API lists fractured, crafted and mutated lines apart from explicit ones). */
 export const explicitOf = (item: Item) => (item.mods ?? []).filter(m => !m.fractured && !m.crafted && !m.veiled && !m.mutated)
