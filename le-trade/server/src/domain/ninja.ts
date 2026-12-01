@@ -72,7 +72,27 @@ export function smoothBaseSeries(series: (number | null)[], radius = 4): (number
   })
 }
 
+/**
+ * The stash dump's Divine and Mirror prices have broken days (Neon's 3.29 macro analysis, 2026-12-01): the Mirror at
+ * 694c (3 Div) on days 58-62, 820c on day 38, the Divine at 204c on day 60 between 342c and 360c. poe.ninja's
+ * currency exchange history (<league>-exchange.json) runs clean through them. The Mirror takes the exchange's Mirror
+ * Shard x 20 on every day it has one; the Divine takes the exchange's Divine Orb on days the two differ by more than 1.5x.
+ */
+function repairCurrency(currency: Record<string, (number | null)[]>): void {
+  const exchange = file.replace(/\.json$/, '-exchange.json')
+  if (!existsSync(exchange)) return
+  const items = Object.values((JSON.parse(readFileSync(exchange, 'utf8')) as { items: Record<string, { name: string; price: (number | null)[] }> }).items)
+  const ref = (name: string) => items.find(i => i.name === name)?.price
+  const shard = ref('Mirror Shard'), divine = ref('Divine Orb')
+  if (shard && currency.mirror) currency.mirror = currency.mirror.map((v, i) => (shard[i] != null && shard[i]! > 0 ? shard[i]! * 20 : v))
+  if (divine && currency.divine) currency.divine = currency.divine.map((v, i) => {
+    const r = divine[i]
+    return v != null && r != null && r > 0 && (v / r > 1.5 || r / v > 1.5) ? r : v
+  })
+}
+
 if (ninja) {
+  repairCurrency(ninja.currency)
   for (const g of ninja.gems ?? []) g.prices = expand(g.prices, ninja.days)
   for (const b of ninja.bases ?? []) {
     b.low = smoothBaseSeries(expand(b.low, ninja.days))
