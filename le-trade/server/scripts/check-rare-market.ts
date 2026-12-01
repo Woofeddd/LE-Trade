@@ -166,6 +166,8 @@ const checks: Check[] = [
   {
     name: 'Schrott-Mod entfernt (Affix wird frei)', expect: 'up',
     variant: (it, rng) => {
+      // Not on jewels: the bench crafts nothing on them, so an open affix there is no better than a weak mod.
+      if (it.slot === 'jewel') return null
       const c = clone(it)
       const junk = explicitMods(c).filter(changeable).filter(m => !isModUseful(m.id))
       if (!junk.length || explicitMods(c).length <= 2) return null

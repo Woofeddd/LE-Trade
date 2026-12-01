@@ -602,6 +602,7 @@ function evaluateArchetypesW4(
 ): number {
   const slot = item.slot as Slot
   const isWeapon = slot === 'weapon'
+  const isJewelSlot = slot === 'jewel'
   const cat = item.category ?? ''
   const deadThresh = rareMatrix.statClasses.deadThresholdPerArchetype
   const strongThresh = rareMatrix.statClasses.strongThresholdPerArchetype
@@ -636,7 +637,9 @@ function evaluateArchetypesW4(
       const u = mp ? mp.vec[b] : 0
       const rawUq = u * q
       const c = rawUq * (1 + 0.10 * modSurpBuf[i])
-      sum += c
+      // Jewels have no brick factor (below): a dead mod there adds nothing, else junk on a jewel is worth more than an
+      // open affix and swapping a useful mod for junk can raise the price (market check, metamorphic gates).
+      if (!(isJewelSlot && rawUq < deadThresh)) sum += c
       if (c >= strongThresh) {
         strongCount++
         if (modTierBuf[i] === 1) strongT1Count++
