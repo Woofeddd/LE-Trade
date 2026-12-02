@@ -17,7 +17,7 @@ export function historyKeys(item: Item): string[] {
 export const historyKey = (item: Item) => historyKeys(item)[0]
 export function historyLabel(key: string): string {
   const [kind, ...rest] = key.split(':'), name = rest.join(':')
-  return kind === 'rare' ? `Rare ${name}` : kind === 'class' ? `Rare ${name}s` : kind === 'base' ? `${name} (base)` : name
+  return kind === 'rare' ? `Rare ${name}` : kind === 'class' ? `Rare ${/s$/.test(name) ? name : `${name}s`}` : kind === 'base' ? `${name} (base)` : name
 }
 
 export interface HistoryPoint { t: number; n: number; avg: number; min: number; max: number }

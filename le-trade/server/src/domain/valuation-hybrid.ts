@@ -829,6 +829,15 @@ let lastBestArchIdx = -1
 /** Strong, strong tier-1 and dead mods of the winning archetype of the last full (not half) evaluation. */
 let lastBestStrong = 0, lastBestStrongT1 = 0, lastBestDead = 0
 
+/** The price-check overlay's breakdown of a rare: its hybrid value and the winning archetype with its strong, strong
+ *  tier-1 and dead mods (the state the last full evaluation leaves). */
+export function hybridExplain(item: Item, phase: Phase): { value: number; archetype: string | null; strong: number; strongT1: number; dead: number } {
+  lastBestArchIdx = -1; lastBestStrong = 0; lastBestStrongT1 = 0; lastBestDead = 0
+  const value = hybridBaseFairValue(item, phase)
+  const a = lastBestArchIdx >= 0 ? ARCHETYPES[lastBestArchIdx] : undefined
+  return { value, archetype: a?.label ?? null, strong: lastBestStrong, strongT1: lastBestStrongT1, dead: lastBestDead }
+}
+
 /** Utility of an implicit/enchant mod against the winning archetype (with 0.85x cross-build floor for universal chase implicits). */
 function implicitUtility(mp: ModProfile | undefined, archIdx: number): number {
   if (!mp) return 0

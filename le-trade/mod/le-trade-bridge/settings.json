@@ -28,6 +28,26 @@
         "autostart": true
       }
     },
+    "overlay": {
+      "type": "bool",
+      "default": true,
+      "label": "Price-check overlay (Ctrl+D)",
+      "description": "Starts LE.trade's price-check overlay with the market: Ctrl+D over an item in the game shows its LE.trade Fair Value, its mods as search filters and the cheapest offers; Ctrl+Alt+D keeps the card open. Windows (WebView2) and Linux (WebKitGTK, X11/XWayland; on a Wayland-only session it opens on Ctrl+C instead). Also in any browser at http://localhost:<port>/overlay (paste the item).",
+      "when": {
+        "autostart": true
+      }
+    },
+    "overlayClipboardWatch": {
+      "type": "bool",
+      "default": false,
+      "label": "Overlay opens on Ctrl+C",
+      "description": "The overlay also opens whenever an item is copied in the game (Ctrl+C), without Ctrl+D. Always on where global hotkeys are not possible (a Wayland-only Linux session).",
+      "when": {
+        "autostart": true,
+        "overlay": true
+      },
+      "advanced": true
+    },
     "performance": {
       "type": "choice",
       "default": "normal",

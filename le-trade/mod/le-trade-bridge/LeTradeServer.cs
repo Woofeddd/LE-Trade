@@ -14,7 +14,7 @@ sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan
     int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
     int AltArtOneIn = 3333, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100,
     int MarketSpeed = 1, int ReasonMinChaos = 10, string Performance = "normal", int MemoryLimitMb = 0, int HistoryDays = 7,
-    bool ClientRateLimitOff = true)
+    bool ClientRateLimitOff = true, bool Overlay = true, bool OverlayClipboardWatch = false)
 {
     /// <summary>What the Performance profile sets; Custom takes the advanced values as they are.</summary>
     public Tuned Effective => Performance.ToLowerInvariant() switch
@@ -275,7 +275,7 @@ sealed class LeTradeServer
     /// crashes. Its handle is kept in the AppDomain, not in this load's statics, because a mod reload must neither close it
     /// (that would end the server) nor make a second one.
     /// </summary>
-    static class Job
+    internal static class Job
     {
         const string Slot = "le-trade-bridge.server-job";
 

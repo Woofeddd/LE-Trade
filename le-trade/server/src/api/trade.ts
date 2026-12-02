@@ -28,7 +28,7 @@ interface StatFilter { id: string; value?: MinMax & { weight?: number }; disable
 interface StatGroupQ { type?: string; filters?: StatFilter[]; disabled?: boolean; value?: MinMax }
 type FilterValue = MinMax & Opt & { r?: number; g?: number; b?: number; w?: number }
 type FilterBlock = { filters?: Record<string, FilterValue | undefined>; disabled?: boolean }
-interface SearchBody {
+export interface SearchBody {
   query?: {
     type?: string | { option: string; discriminator?: string }
     name?: string | { option: string }
@@ -229,6 +229,16 @@ export function search(market: Market, body: SearchBody): string[] {
   return hits.slice(0, MAX_RESULTS).map(o => o.id)
 }
 
+/** Runs a search and keeps it, so /trade/search/<league>/<id> opens it (the trade page, the price-check overlay). */
+export function storedSearch(market: Market, body: SearchBody): { id: string; ids: string[] } {
+  const ids = search(market, body)
+  const id = randomBytes(5).toString('hex')
+  searches.set(id, ids)
+  queries.set(id, body)
+  if (searches.size > 1000) { const old = searches.keys().next().value!; searches.delete(old); queries.delete(old) }
+  return { id, ids }
+}
+
 /**
  * The listing's hideout_token as the game's Trade Market reads it (Ghidra 0x140892ba0 / 0x14088daf0): a JWT whose middle
  * part is base64 JSON with "exp" (unix seconds); an expired one shows "Token expired! Please refresh the item." and sends
@@ -422,11 +432,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
   }))
 
   app.post<{ Params: { league: string }; Body: SearchBody }>('/api/trade/search/:league', async (req) => {
-    const ids = search(market, req.body ?? {})
-    const id = randomBytes(5).toString('hex')
-    searches.set(id, ids)
-    queries.set(id, req.body ?? {})
-    if (searches.size > 1000) { const old = searches.keys().next().value!; searches.delete(old); queries.delete(old) }
+    const { id, ids } = storedSearch(market, req.body ?? {})
     return { id, complexity: 1, result: ids.slice(0, 100), total: ids.length }
   })
 

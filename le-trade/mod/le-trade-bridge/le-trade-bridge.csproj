@@ -6,6 +6,10 @@
   <PropertyGroup>
     <LeTradeDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..'))</LeTradeDir>
     <ServerBundle>$(LeTradeDir)server\dist\</ServerBundle>
+    <!-- The price-check overlay host (PLAN-OVERLAY.md, le-trade/overlay-host): built for the OS that builds the mod;
+         -p:BuildOverlay=true runs cargo first. -->
+    <OverlayBinary Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(LeTradeDir)overlay-host\target\release\le-trade-overlay.exe</OverlayBinary>
+    <OverlayBinary Condition="!$([MSBuild]::IsOSPlatform('Windows'))">$(LeTradeDir)overlay-host/target/release/le-trade-overlay</OverlayBinary>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +19,26 @@
   <Target Name="BundleLeTradeServer" BeforeTargets="BeforeBuild" Condition="'$(BundleServer)' == 'true'">
     <Exec Command="npm run build" WorkingDirectory="$(LeTradeDir)" />
     <Exec Command="npm run bundle -w server" WorkingDirectory="$(LeTradeDir)" />
+  </Target>
+
+  <Target Name="BuildOverlayHost" BeforeTargets="BeforeBuild" Condition="'$(BuildOverlay)' == 'true'">
+    <Exec Command="cargo build --release" WorkingDirectory="$(LeTradeDir)overlay-host" />
+  </Target>
+
+  <Target Name="CopyOverlayHost" AfterTargets="Build">
+    <Warning Condition="!Exists('$(OverlayBinary)')" Text="Overlay host missing ($(OverlayBinary)): the mod is built without the price-check overlay. Build with -p:BuildOverlay=true." />
+    <!-- A running overlay (the Gateway is up) holds its file: it cannot be overwritten, but it can be renamed. The old one
+         becomes <name>.<ticks>.old and goes with a later build; the mod restarts the overlay from the new file when it reloads. -->
+    <PropertyGroup>
+      <OverlayTarget>$(OutputPath)overlay\$([System.IO.Path]::GetFileName('$(OverlayBinary)'))</OverlayTarget>
+      <OverlayStamp>$([System.DateTime]::UtcNow.Ticks)</OverlayStamp>
+    </PropertyGroup>
+    <ItemGroup>
+      <OldOverlay Include="$(OutputPath)overlay\*.old" />
+    </ItemGroup>
+    <Delete Files="@(OldOverlay)" ContinueOnError="true" />
+    <Move SourceFiles="$(OverlayTarget)" DestinationFiles="$(OverlayTarget).$(OverlayStamp).old" Condition="Exists('$(OverlayBinary)') And Exists('$(OverlayTarget)')" ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="$(OverlayBinary)" DestinationFolder="$(OutputPath)overlay" Condition="Exists('$(OverlayBinary)')" ContinueOnError="WarnAndContinue" />
   </Target>
 
   <Target Name="CopyLeTradeServer" AfterTargets="Build">

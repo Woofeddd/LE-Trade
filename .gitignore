@@ -20,3 +20,6 @@ release/
 /talk/
 /rewrite/
 /.claude/
+
+# Rust build output of the price-check overlay host
+le-trade/overlay-host/target/

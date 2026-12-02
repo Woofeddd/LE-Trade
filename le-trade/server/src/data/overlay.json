@@ -1,0 +1,19 @@
+{
+  "_note": "Price-check overlay (PLAN-OVERLAY.md). mapWarnings: map mod lines to flag (case-insensitive regex), deadly = red, bad = orange. listings: comparable offers shown. minRollShare: a selected filter searches from this share of the item's value. relaxShares: no offers at minRollShare, the search first allows any base of the category, then lowers the minimums to the first share, then leaves out the least useful mods, then lowers to the other shares. historyHours: the price trend in the card.",
+  "listings": 10,
+  "minRollShare": 0.85,
+  "relaxShares": [0.7, 0.55],
+  "historyHours": 168,
+  "mapWarnings": [
+    { "pattern": "reflect \\d+% of (physical|elemental) damage", "label": "Reflect", "level": "deadly" },
+    { "pattern": "cannot regenerate life, mana or energy shield", "label": "No Regen", "level": "deadly" },
+    { "pattern": "cannot leech", "label": "No Leech", "level": "bad" },
+    { "pattern": "-\\d+% to all maximum resistances", "label": "-Max Res", "level": "bad" },
+    { "pattern": "less recovery rate of life and energy shield", "label": "Less Recovery", "level": "bad" },
+    { "pattern": "less energy shield recharge rate|cannot recharge energy shield", "label": "ES Recharge", "level": "bad" },
+    { "pattern": "temporal chains", "label": "Temporal Chains", "level": "bad" },
+    { "pattern": "elemental equilibrium", "label": "Elemental Equilibrium", "level": "bad" },
+    { "pattern": "avoid (poison|bleeding|ignite|freeze|shock)", "label": "Ailment Avoid", "level": "bad" },
+    { "pattern": "monsters' (action|attack|cast) speed cannot be slowed|cannot be stunned", "label": "Unslowable", "level": "bad" }
+  ]
+}
