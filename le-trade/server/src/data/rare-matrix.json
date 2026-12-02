@@ -4149,6 +4149,13 @@
       "note": "Evaluates Lab Helmet/Boot/Glove Enchants, Heist Tempering/Tailoring Enchants, and Kingsmarch Runesmithing Weapon Enchants (excluding Cluster passive-count enchants)."
     }
   },
+  "highEnd": {
+    "note": "High-end lift (user 2026-12-02: 'highend anpassen, aber noted falls mir das nicht passt'). Rares above kneeDivines (Week-4 value) are multiplied by (value / knee)^exponent, at most maxFactor, before the league-day scaling. Holdouts #1/#2 had every remaining miss low and in the high end (1.3-1.9x). Switch off with enabled: false (back to the 2026-12-01 prices).",
+    "enabled": true,
+    "kneeDivines": 4,
+    "exponent": 0.25,
+    "maxFactor": 1.5
+  },
   "mirrorTier": {
     "_note": "Opus + Neon 2026-12-01 (user decision + Holdout #1 fix): only true Mirror-Service caliber items are priced in Mirrors — 6x T1 (1.0M) or 5x T1 + 1x T2 (0.3M) with all slots strong/core+, 0 dead, >= 3 chase mods, AND restricted to Weapons or Influenced/Synthesised/Heist-Experimental bases. Plain Eldritch-craftable armour stays on the Divine curve.",
     "allTier1Mirrors": 1,

@@ -106,3 +106,19 @@ test('dear armour comes linked and qualitied, dear gear with coloured sockets', 
   const q = { ...it, id: it.id + 'q', quality: 30 }, base = { ...it, quality: 20 }
   assert.ok(fairValueChaos(q, phase) >= fairValueChaos(base, phase))
 })
+
+test('high-end lift: 1 up to the knee, then rising smoothly, never above maxFactor (rare-matrix.json highEnd)', async () => {
+  const { highEndFactor, rareMatrix } = await import('../src/domain/valuation-hybrid.ts')
+  const h = rareMatrix.highEnd!
+  assert.ok(h, 'rare-matrix.json has highEnd')
+  if (!h.enabled) { assert.equal(highEndFactor(1e9), 1); return }
+  const div = 193
+  assert.equal(highEndFactor(h.kneeDivines * div * 0.9), 1)
+  let last = 1
+  for (const d of [h.kneeDivines * 1.5, h.kneeDivines * 3, h.kneeDivines * 10, h.kneeDivines * 100]) {
+    const f = highEndFactor(d * div)
+    assert.ok(f >= last && f <= h.maxFactor, `${d} div: ${f}`)
+    last = f
+  }
+  assert.equal(highEndFactor(1e9), h.maxFactor)
+})

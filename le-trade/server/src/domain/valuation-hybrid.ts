@@ -153,6 +153,9 @@ interface RareMatrix {
     endgameThresholdDivines: number
     starterScaleByPhase: Record<string, number>
   }
+  /** High-end lift for rares (user 2026-12-02 "highend anpassen"): above kneeDivines (Week-4 Divines) the value is
+   *  multiplied by (value / knee)^exponent, at most maxFactor. enabled: false switches it off. */
+  highEnd?: { enabled: boolean; kneeDivines: number; exponent: number; maxFactor: number }
   /** Mirror-tier rares (mirrorTierChaos): Mirrors of Kalandra for all tier 1 / one mod short. */
   mirrorTier?: {
     allTier1Mirrors: number
@@ -602,6 +605,17 @@ function segmentPhaseScale(w4Chaos: number, phase: Phase, divChaos: number): num
   if (w4Chaos >= hi) return endgameScale
   const t = (Math.log(w4Chaos) - Math.log(lo)) / Math.max(1e-6, Math.log(hi) - Math.log(lo))
   return Math.exp(Math.log(starterScale) * (1 - t) + Math.log(endgameScale) * t)
+}
+
+/** The high-end lift (rare-matrix.json highEnd) on a Week-4 value: 1 up to the knee, then (value / knee)^exponent, capped.
+ *  The holdouts put rares worth about 6-20 Divines at Week 4 1.2-1.5x too low; the lift is smooth, so the order of
+ *  items never changes. */
+export function highEndFactor(w4Chaos: number): number {
+  const h = rareMatrix.highEnd
+  if (!h?.enabled) return 1
+  const knee = h.kneeDivines * DIV_W4_REF
+  if (w4Chaos <= knee) return 1
+  return Math.min(h.maxFactor, Math.pow(w4Chaos / knee, h.exponent))
 }
 
 function starterScaleAtDay(day: number): number {
@@ -1217,6 +1231,8 @@ export function hybridBaseFairValue(item: Item, phase: Phase): number {
     }
     if (!hasReq) vW4 = Math.min(vW4, slotCfg.missingRequiredCapChaos ?? 6)
   }
+
+  vW4 *= highEndFactor(vW4)
 
   // Segmented League-Day Scaling + hard mirror cap + Crafting Base Floor
   let vScaled = vW4 * segmentPhaseScale(vW4, phase, divChaos)
