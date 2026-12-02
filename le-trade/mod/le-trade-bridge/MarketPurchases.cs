@@ -29,7 +29,8 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
 
     /// <summary>What one item of an open merchant window is: a simulated merchant's offer, or an item in a player's tab.</summary>
     sealed record Entry(string Kind, string Name, int Amount, string Currency, string? OfferId,
-        string? Account, string? League, int SellerTab, uint SellerItemId, string? Note, string Seller);
+        string? Account, string? League, int SellerTab, uint SellerItemId, string? Note, string Seller,
+        List<(int Amount, string Currency)>? ExtraPrices = null);
 
     readonly ConcurrentDictionary<string, Visit> _visits = new(StringComparer.OrdinalIgnoreCase);
     readonly ConcurrentDictionary<string, bool> _travelling = new(StringComparer.OrdinalIgnoreCase);
@@ -202,8 +203,14 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
             ? visit.OfferId is not null && e.Value.OfferId == visit.OfferId
             : visit.ItemId is uint wanted && e.Value.SellerItemId == wanted);
         if (target.Value is null || !dict.TryGetValue(target.Key, out var where)) return;
-        var costs = notes.MetadataOf(target.Value.Currency) is { } metadata
-            ? new List<(uint, uint)> { (InstanceEntities.ObjectTypeHash(metadata), (uint)target.Value.Amount) } : [];
+        var costs = new List<(uint, uint)>();
+        if (target.Value.ExtraPrices is { Count: > 0 } multi)
+        {
+            foreach (var (amt, cur) in multi)
+                if (amt > 0 && notes.MetadataOf(cur) is { } md) costs.Add((InstanceEntities.ObjectTypeHash(md), (uint)amt));
+        }
+        else if (notes.MetadataOf(target.Value.Currency) is { } metadata)
+            costs.Add((InstanceEntities.ObjectTypeHash(metadata), (uint)target.Value.Amount));
         await me.Send(InstanceAsyncTrade.EncodeTargetHighlight(0, where.Tab, target.Key, 0, costs),
             $"0x008e le-trade highlight {target.Value.Name} (tab {where.Tab}, item {target.Key})");
     }
@@ -290,10 +297,26 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
                         item = item with { Rarity = ItemRarity.Unique, NameWords = unique.NameWords, VisualIdentity = unique.VisualIdentity };
                     else mod.Log($"merchant {visit.Owner}: no unique \"{uniqueName}\" in LocalExile's data: shown without its name");
                 }
-                item = item with { Price = [(InstanceEntities.ObjectTypeHash(metadata), (uint)amount)] };
+                var priceList = new List<(uint Hash, uint Amount)>();
+                var extraPrices = new List<(int Amount, string Currency)>();
+                if (o["prices"] is JsonArray multiPrices && multiPrices.Count > 0)
+                {
+                    foreach (var mp in multiPrices.OfType<JsonObject>())
+                    {
+                        int a = (int?)mp["amount"] ?? 0;
+                        string c = (string?)mp["currency"] ?? "";
+                        if (a > 0 && notes.MetadataOf(c) is { } md)
+                        {
+                            priceList.Add((InstanceEntities.ObjectTypeHash(md), (uint)a));
+                            extraPrices.Add((a, c));
+                        }
+                    }
+                }
+                if (priceList.Count == 0) priceList.Add((InstanceEntities.ObjectTypeHash(metadata), (uint)amount));
+                item = item with { Price = priceList };
                 uint id = Interlocked.Increment(ref _nextItemId);
                 items.Add((new InventoryItem(id, (byte)((int?)o["x"] ?? 0), (byte)((int?)o["y"] ?? 0), item),
-                    new Entry("market", (string?)o["name"] ?? "item", amount, currency, (string?)o["offerId"], null, null, -1, 0, null, visit.Owner)));
+                    new Entry("market", (string?)o["name"] ?? "item", amount, currency, (string?)o["offerId"], null, null, -1, 0, null, visit.Owner, extraPrices.Count > 1 ? extraPrices : null)));
             }
             if (items.Count > 0) result.Add(new Tab((string?)t["name"] ?? "Merchant Tab", 0, items));
         }
@@ -371,7 +394,9 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
     {
         var me = PlayerOf(player);
         string buyer = CharacterName(player);
-        string priceText = $"{entry.Amount} {notes.TextOf(entry.Currency)}";
+        string priceText = entry.ExtraPrices is { Count: > 1 } mp
+            ? string.Join(" + ", mp.Select(p => $"{p.Amount} {notes.TextOf(p.Currency)}"))
+            : $"{entry.Amount} {notes.TextOf(entry.Currency)}";
         if (entry.Kind == "market")
         {
             if (await Post("/api/le/game/complete", new { offerId = entry.OfferId, buyer }) is { } failed)

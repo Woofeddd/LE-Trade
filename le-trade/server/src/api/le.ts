@@ -19,6 +19,7 @@ import type { BridgeClient } from '../domain/localexile.ts'
 import { buildRates } from '../domain/faustus.ts'
 import { league } from '../domain/league.ts'
 import { listingsOf, priceCheck, PriceCheckError } from '../domain/price-check.ts'
+import type { MirrorService } from '../domain/mirror-service.ts'
 
 const lines = (item: Item) => [...implicitLines(item), ...explicitLines(item)]
 const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
@@ -28,7 +29,7 @@ function fail(reply: FastifyReply, e: unknown) {
   throw e
 }
 
-export function registerLeApi(app: FastifyInstance, market: Market, bridge: InventoryBridge, rates: RateSource, exchange: Exchange, mod: BridgeClient | null = null): void {
+export function registerLeApi(app: FastifyInstance, market: Market, bridge: InventoryBridge, rates: RateSource, exchange: Exchange, mod: BridgeClient | null = null, mirrorService: MirrorService | null = null): void {
   // The item as the official item JSON (sections, tiers, flags) plus LE.trade's valuation and equip slots.
   const view = (item: Item) => ({ ...itemJson(item, LEAGUE), fairValueChaos: fairValueChaos(item, market.phase), slots: slotsFor(item) })
   const profileOf = (p: string, reply: FastifyReply) => {
@@ -148,6 +149,8 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
   // releases an offer around the native purchase.
   app.get<{ Params: { character: string }; Querystring: { buyer?: string } }>('/api/le/game/merchant/:character', async (req, reply) => {
     const w = market.merchantWindow(req.params.character, Date.now(), req.query.buyer ?? '')
+      ?? mirrorService?.merchantWindow(req.params.character)
+      ?? null
     return w ?? reply.code(404).send({ error: 'no such merchant (or nothing left to sell)' })
   })
   // Trade Market panel (phase D): "Travel to Hideout" sends the listing's hideout_token (the offer id); the mod asks where it
@@ -178,6 +181,12 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
   })
   app.post<{ Body: { offerId: string; buyer: string } }>('/api/le/game/complete', async (req, reply) => {
     try {
+      if (mirrorService && req.body.offerId.startsWith('ms:')) {
+        const ms = mirrorService.completeInGame(req.body.offerId)
+        if (!ms) return reply.code(404).send({ error: 'mirror service offer no longer in rotation' })
+        app.log.info(`mirror service copy: ${ms.item.name} ${ms.item.baseType} by ${req.body.buyer} from ${ms.shop} (1 Mirror + ${ms.feeDivines} Div)`)
+        return { ok: true }
+      }
       const o = market.completeInGame(req.body.offerId, req.body.buyer)
       app.log.info(`bought in game: ${o.item.name} by ${req.body.buyer} from ${o.merchant?.character}`)
       return { ok: true }
@@ -244,6 +253,62 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     for (const o of placed) if (o.item.invX !== o.x || o.item.invY !== o.y) bridge.updateItem(p, { ...o.item, invX: o.x, invY: o.y })
     bridge.updateItem(p, { ...item, invX: x, invY: y })
     return { ok: true }
+  })
+
+  // ---- Mirror Service (Step 5: rotating perfect mirror-tier rares, 1 Mirror + shop fee in Divines) ----
+  app.get('/api/le/mirror-service', async (_req, reply) => {
+    if (!mirrorService) return reply.code(404).send({ error: 'mirror service not enabled' })
+    const rot = mirrorService.current()
+    return {
+      ...rot,
+      items: rot.items.map(l => ({
+        id: l.id,
+        templateId: l.templateId,
+        title: l.title,
+        build: l.build,
+        slot: l.slot,
+        shop: l.shop,
+        crafter: l.crafter,
+        owner: l.owner,
+        status: l.status,
+        feeDivines: l.feeDivines,
+        totalChaos: l.totalChaos,
+        copiesMirrored: l.copiesMirrored,
+        item: itemJson(l.item, LEAGUE),
+      })),
+    }
+  })
+
+  app.post<{ Params: { profile: string }; Body: { serviceId: string } }>('/api/le/profiles/:profile/mirror-service', async (req, reply) => {
+    const p = profileOf(req.params.profile, reply); if (!p) return
+    if (!mirrorService) return reply.code(404).send({ error: 'mirror service not enabled' })
+    try {
+      const { listing, copy, copiesMirrored } = mirrorService.mirrorCopy(p, req.body?.serviceId ?? '')
+      return {
+        copy: view(copy),
+        wallet: bridge.getWallet(p),
+        feeDivines: listing.feeDivines,
+        copiesMirrored,
+        message: `Mirrored ${copy.name} ${copy.baseType} for 1 Mirror + ${listing.feeDivines} Divines`,
+      }
+    } catch (e) { return fail(reply, e) }
+  })
+
+  app.post<{ Params: { profile: string }; Body: { serviceId: string } }>('/api/le/profiles/:profile/mirror-service/travel', async (req, reply) => {
+    const p = profileOf(req.params.profile, reply); if (!p) return
+    if (!mirrorService) return reply.code(404).send({ error: 'mirror service not enabled' })
+    if (!mod) return reply.code(409).send({ error: 'not connected to the game' })
+    const listing = mirrorService.get(req.body?.serviceId ?? '')
+    if (!listing) return reply.code(404).send({ error: 'mirror service item has rotated out' })
+    if (listing.status === 'afk') return reply.code(409).send({ error: `${listing.shop} is AFK: try again after the full hour` })
+    const r = await mod.request<{ character?: string }>('travel', {
+      who: p,
+      kind: 'market',
+      owner: listing.crafter,
+      offerId: listing.id,
+    })
+    if (!r.ok) return reply.code(409).send({ error: r.message })
+    return { ok: true, message: r.message, feeDivines: listing.feeDivines }
   })
 
   // Price hint for the sell dialog: Fair Value of an owned item.

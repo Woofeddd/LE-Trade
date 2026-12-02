@@ -22,6 +22,7 @@ import { registerWealthApi } from './api/wealth.ts'
 import { Chat } from './domain/chat.ts'
 import { registerChatApi } from './api/chat.ts'
 import { jonathanOnFirstMirror } from './domain/jonathan.ts'
+import { MirrorService } from './domain/mirror-service.ts'
 import { DB_FILE } from './paths.ts'
 import { runCli } from './dev/le-cli.ts'
 import { openMarketConsole } from './dev/open-console.ts'
@@ -94,10 +95,11 @@ setInterval(() => { try { wealth.tick() } catch (e) { app.log.warn(`wealth: ${(e
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.once(sig, () => { try { market.save(); db.close() } finally { process.exit(0) } })
 
 const exchange = new Exchange(rates, bridge)
+const mirrorService = new MirrorService(db, market, bridge, rates)
 // Sign-in first: its hook guards the Profile routes registered below.
 registerAuth(app, { accounts, sessions: new AuthSessions(db), players })
 registerTradeApi(app, market, exchange)
-registerLeApi(app, market, bridge, rates, exchange, mod)
+registerLeApi(app, market, bridge, rates, exchange, mod, mirrorService)
 registerCharacterWindow(app, market, bridge)
 registerWealthApi(app, wealth)
 // Market chat: global channel and DMs between Profiles.

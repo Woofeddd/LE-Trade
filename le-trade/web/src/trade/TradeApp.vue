@@ -9,11 +9,12 @@ import { startPolling } from '../shared/session'
 import ResultList from './ResultList.vue'
 import SearchPanel from './SearchPanel.vue'
 import SidePanels from './SidePanels.vue'
+import MirrorService from './MirrorService.vue'
 import MarketNews from './MarketNews.vue'
 import { runSearch } from './run'
 import { applyQuery, clearSearch, data, decodeSearch, loadData, results, search } from './store'
 
-type Tab = 'search' | 'history' | 'settings' | 'about'
+type Tab = 'search' | 'mirror-service' | 'history' | 'settings' | 'about'
 const tab = ref<Tab>('search')
 const loadError = ref('')
 const searchHref = computed(() => `/trade/search/${encodeURIComponent(search.league)}`)
@@ -22,7 +23,7 @@ const searchHref = computed(() => `/trade/search/${encodeURIComponent(search.lea
 async function route() {
   const parts = location.pathname.split('/').filter(Boolean) // ['trade', 'search', league, code]
   const t = parts[1] as Tab | undefined
-  tab.value = t === 'history' || t === 'settings' || t === 'about' ? t : 'search'
+  tab.value = t === 'mirror-service' || t === 'history' || t === 'settings' || t === 'about' ? t : 'search'
   if (tab.value !== 'search') return
   if (parts[2]) { const l = decodeURIComponent(parts[2]); if (search.leagues.includes(l)) search.league = l }
   if (parts[3]) {
@@ -70,7 +71,8 @@ onMounted(async () => {
       <div v-if="loadError" class="load-error">{{ loadError }}</div>
       <template v-if="data.ready">
         <SearchPanel v-show="tab === 'search'" />
-        <SidePanels v-if="tab !== 'search'" :tab="tab" @open="openFromHistory" />
+        <MirrorService v-if="tab === 'mirror-service'" />
+        <SidePanels v-else-if="tab !== 'search'" :tab="tab" @open="openFromHistory" />
         <ResultList v-show="tab === 'search'" />
       </template>
       <div v-else-if="!loadError" class="loading">Loading…</div>

@@ -28,6 +28,9 @@ function side(e: MouseEvent, tab: string) {
       <li :class="{ active: active === 'search' }">
         <a :href="searchHref" @click="side($event, 'search')"><Icon name="search" class="nav-icon" />Search Listed Items</a>
       </li>
+      <li :class="{ active: active === 'mirror-service' }">
+        <a href="/trade/mirror-service" @click="side($event, 'mirror-service')"><Icon name="mirror" class="nav-icon" />Mirror Service</a>
+      </li>
       <li :class="{ active: active === 'inventory' }"><a href="/account/inventory" @click="inventory"><Icon name="bag" class="nav-icon" />Inventory</a></li>
       <li :class="{ active: active === 'wealth' }"><a href="/account/wealth" @click="wealth"><Icon name="coins" class="nav-icon" />Wealth</a></li>
     </ul>

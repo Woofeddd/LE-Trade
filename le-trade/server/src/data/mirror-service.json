@@ -1,0 +1,926 @@
+{
+  "_note": "LE.trade Mirror Service: curated 3.29.3 mirror-tier rares rotating every rotationHours real hours. As on the mirror-shop sites players pay the item's holder the shop fee (Divines) plus the Mirror of Kalandra that makes the copy. Shops and names are invented. owners: who crafted the items a shop holds; feeFactor: a shop's fee level (low-fee shops < 1); afkChance: chance per real hour that a shop is AFK (no travel, no copies).",
+  "rotationHours": 4,
+  "itemsPerRotation": 12,
+  "feeRoundingDivines": 5,
+  "minFeeDivines": 5,
+  "feeScaleByDay": [
+    {
+      "fromDay": 60,
+      "factor": 1.25
+    },
+    {
+      "fromDay": 21,
+      "factor": 1
+    },
+    {
+      "fromDay": 7,
+      "factor": 0.8
+    },
+    {
+      "fromDay": 1,
+      "factor": 0.5
+    }
+  ],
+  "shops": [
+    {
+      "id": "kalandra-atelier",
+      "name": "Kalandra's Atelier",
+      "crafter": "VesperaMirror",
+      "owners": [
+        "Vespera",
+        "Lune",
+        "Corvain"
+      ],
+      "feeFactor": 1.15
+    },
+    {
+      "id": "allflame-vault",
+      "name": "Allflame Mirror Vault",
+      "crafter": "SolariusCraft",
+      "owners": [
+        "Solarius",
+        "Embersith"
+      ],
+      "feeFactor": 1
+    },
+    {
+      "id": "kingsmarch-guild",
+      "name": "Kingsmarch Craft Guild",
+      "crafter": "KingsmarchForge",
+      "owners": [
+        "Hollin",
+        "Tavia",
+        "Brannoch",
+        "Quill"
+      ],
+      "feeFactor": 0.25
+    },
+    {
+      "id": "wraeclast-forge",
+      "name": "The Wraeclast Forge",
+      "crafter": "AureliaShop",
+      "owners": [
+        "Aurelia",
+        "Dovrin"
+      ],
+      "feeFactor": 0.9
+    },
+    {
+      "id": "exile-emporium",
+      "name": "Exile Mirror Emporium",
+      "crafter": "KalandraService",
+      "owners": [
+        "Marrow",
+        "Ysolde",
+        "Kestrel"
+      ],
+      "feeFactor": 1
+    }
+  ],
+  "templates": [
+    {
+      "id": "ms-phys-bow",
+      "title": "Mirror Phys Crit Bow",
+      "build": "Bow / Attack",
+      "slot": "weapon",
+      "bases": [
+        "Spine Bow"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 90,
+      "synthesisedImplicits": [
+        "SynthesisImplicitAdditionalArrow1",
+        "SynthesisImplicitLocalPhysicalDamage5",
+        "SynthesisImplicitLocalAttackSpeed3"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 69
+        },
+        {
+          "gen": 1,
+          "family": 9
+        },
+        {
+          "gen": 1,
+          "family": 6
+        },
+        {
+          "gen": 2,
+          "stat": "local_attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "local_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "number_of_additional_arrows"
+        }
+      ]
+    },
+    {
+      "id": "ms-ele-bow-haunted",
+      "title": "Haunted Tri-Ele +2 Arrow Bow",
+      "build": "Bow / Attack",
+      "slot": "weapon",
+      "bases": [
+        "Spine Bow"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 75,
+      "enchant": "VillageTormentHauntedItem",
+      "mods": [
+        {
+          "gen": 1,
+          "family": 3
+        },
+        {
+          "gen": 1,
+          "family": 4
+        },
+        {
+          "gen": 1,
+          "family": 5
+        },
+        {
+          "gen": 2,
+          "stat": "local_attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "local_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "number_of_additional_arrows"
+        }
+      ]
+    },
+    {
+      "id": "ms-phys-foil",
+      "title": "Mirror Triple-Phys Crit Foil",
+      "build": "Melee / Attack",
+      "slot": "weapon",
+      "bases": [
+        "Jewelled Foil"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 80,
+      "enchant": "VillageLocalPhysicalDamagePercent3",
+      "synthesisedImplicits": [
+        "SynthesisImplicitLocalPhysicalDamage5",
+        "SynthesisImplicitLocalAttackSpeed3",
+        "SynthesisImplicitLocalCrit5"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 69
+        },
+        {
+          "gen": 1,
+          "family": 9
+        },
+        {
+          "gen": 1,
+          "family": 6
+        },
+        {
+          "gen": 2,
+          "stat": "local_attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "local_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_critical_strike_multiplier_+"
+        }
+      ]
+    },
+    {
+      "id": "ms-ele-claw",
+      "title": "Mirror Tri-Ele Crit Claw",
+      "build": "Melee / Attack",
+      "slot": "weapon",
+      "bases": [
+        "Imperial Claw"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 65,
+      "synthesisedImplicits": [
+        "SynthesisImplicitLocalAttackSpeed3",
+        "SynthesisImplicitLocalCrit5",
+        "SynthesisImplicitCriticalMultiplier5"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 3
+        },
+        {
+          "gen": 1,
+          "family": 4
+        },
+        {
+          "gen": 1,
+          "family": 5
+        },
+        {
+          "gen": 2,
+          "stat": "local_attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "local_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_critical_strike_multiplier_+"
+        }
+      ]
+    },
+    {
+      "id": "ms-phys-axe-2h",
+      "title": "Mirror 2H Triple-Phys Despot Axe",
+      "build": "Melee / Attack",
+      "slot": "weapon",
+      "bases": [
+        "Despot Axe"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 75,
+      "enchant": "VillageLocalPhysicalDamagePercent3",
+      "influences": [
+        "warlord",
+        "elder"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 69
+        },
+        {
+          "gen": 1,
+          "family": 9
+        },
+        {
+          "gen": 1,
+          "family": 6
+        },
+        {
+          "gen": 2,
+          "stat": "local_attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "local_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_critical_strike_multiplier_+"
+        }
+      ]
+    },
+    {
+      "id": "ms-spell-crit-wand",
+      "title": "Mirror +2 Spell Crit Wand",
+      "build": "Spell / Crit",
+      "slot": "weapon",
+      "bases": [
+        "Prophecy Wand",
+        "Imbued Wand"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 70,
+      "enchant": "VillageWeaponSpellDamage3",
+      "synthesisedImplicits": [
+        "SynthesisImplicitWeaponSpellDamage5",
+        "SynthesisImplicitSpellCriticalStrikeChance5_",
+        "SynthesisImplicitCriticalMultiplier5"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "spell_skill_gem_level_+"
+        },
+        {
+          "gen": 1,
+          "stat": "lightning_spell_skill_gem_level_+"
+        },
+        {
+          "gen": 1,
+          "stat": "spell_damage_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_cast_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "spell_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_critical_strike_multiplier_+"
+        }
+      ]
+    },
+    {
+      "id": "ms-fire-dot-sceptre",
+      "title": "Mirror +2 Fire DoT Sceptre",
+      "build": "DoT / Caster",
+      "slot": "weapon",
+      "bases": [
+        "Void Sceptre"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 60,
+      "enchant": "VillageWeaponSpellDamage3",
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "spell_skill_gem_level_+"
+        },
+        {
+          "gen": 1,
+          "stat": "fire_spell_skill_gem_level_+"
+        },
+        {
+          "gen": 1,
+          "stat": "fire_damage_+%"
+        },
+        {
+          "gen": 2,
+          "family": 3424
+        },
+        {
+          "gen": 2,
+          "family": 3718
+        },
+        {
+          "gen": 2,
+          "stat": "base_cast_speed_+%"
+        }
+      ]
+    },
+    {
+      "id": "ms-minion-wand",
+      "title": "Mirror +2 Minion Convoking Wand",
+      "build": "Minion",
+      "slot": "weapon",
+      "bases": [
+        "Convoking Wand"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 55,
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "spell_skill_gem_level_+"
+        },
+        {
+          "gen": 1,
+          "stat": "minion_skill_gem_level_+"
+        },
+        {
+          "gen": 1,
+          "stat": "minion_damage_+%"
+        },
+        {
+          "gen": 2,
+          "statPattern": "minion_.*speed"
+        },
+        {
+          "gen": 2,
+          "statPattern": "minion_critical_strike_chance"
+        },
+        {
+          "gen": 2,
+          "statPattern": "minion_critical_strike_multiplier"
+        }
+      ]
+    },
+    {
+      "id": "ms-int-es-body",
+      "title": "Mirror Crusader+Hunter CI Twilight Regalia",
+      "build": "CI / Int-Stack",
+      "slot": "body",
+      "bases": [
+        "Twilight Regalia"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 100,
+      "influences": [
+        "crusader",
+        "hunter"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 2604,
+          "stat": "local_energy_shield"
+        },
+        {
+          "gen": 1,
+          "family": 1173,
+          "stat": "local_energy_shield_+%"
+        },
+        {
+          "gen": 1,
+          "pool": "hunter",
+          "stat": "number_of_additional_curses_allowed"
+        },
+        {
+          "gen": 2,
+          "pool": "hunter",
+          "stat": "spell_additional_critical_strike_chance_permyriad"
+        },
+        {
+          "gen": 2,
+          "pool": "crusader",
+          "stat": "intelligence_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-explode-armour-body",
+      "title": "Mirror Explode + Attack Crit Royal Plate",
+      "build": "Melee / Attack",
+      "slot": "body",
+      "bases": [
+        "Royal Plate"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 95,
+      "influences": [
+        "crusader",
+        "hunter"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "family": 1173,
+          "stat": "local_physical_damage_reduction_rating_+%"
+        },
+        {
+          "gen": 1,
+          "pool": "crusader",
+          "statPattern": "explode_enemies"
+        },
+        {
+          "gen": 2,
+          "pool": "hunter",
+          "stat": "attack_additional_critical_strike_chance_permyriad"
+        },
+        {
+          "gen": 2,
+          "stat": "base_additional_physical_damage_reduction_%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-suppress-ev-body",
+      "title": "Mirror Suppress + Curse + Crit Necrotic Armour",
+      "build": "Bow / Attack",
+      "slot": "body",
+      "bases": [
+        "Necrotic Armour",
+        "Conquest Lamellar"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 85,
+      "influences": [
+        "hunter",
+        "redeemer"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "family": 1173,
+          "stat": "local_evasion_and_energy_shield_+%"
+        },
+        {
+          "gen": 1,
+          "pool": "hunter",
+          "stat": "number_of_additional_curses_allowed"
+        },
+        {
+          "gen": 2,
+          "stat": "base_spell_suppression_chance_%"
+        },
+        {
+          "gen": 2,
+          "pool": "hunter",
+          "stat": "attack_additional_critical_strike_chance_permyriad"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-es-int-helmet",
+      "title": "Mirror Triple-ES + Reservation Lich's Circlet",
+      "build": "CI / Int-Stack",
+      "slot": "helmet",
+      "bases": [
+        "Lich's Circlet"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 70,
+      "influences": [
+        "redeemer",
+        "hunter"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 2604,
+          "stat": "local_energy_shield"
+        },
+        {
+          "gen": 1,
+          "family": 1173,
+          "stat": "local_energy_shield_+%"
+        },
+        {
+          "gen": 1,
+          "family": 1174,
+          "stat": "local_energy_shield_+%"
+        },
+        {
+          "gen": 2,
+          "pool": "redeemer",
+          "statPattern": "mana_reservation_efficiency"
+        },
+        {
+          "gen": 2,
+          "stat": "additional_intelligence"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-tailwind-elusive-boots",
+      "title": "Mirror Tailwind + Elusive + Suppress Boots",
+      "build": "Endgame Defence",
+      "slot": "boots",
+      "bases": [
+        "Phantom Boots",
+        "Velour Boots"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 75,
+      "influences": [
+        "hunter",
+        "redeemer"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_movement_velocity_+%"
+        },
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "pool": "redeemer",
+          "statPattern": "elusive"
+        },
+        {
+          "gen": 2,
+          "pool": "hunter",
+          "stat": "tailwind_if_have_crit_recently"
+        },
+        {
+          "gen": 2,
+          "stat": "base_spell_suppression_chance_%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-endgame-gloves",
+      "title": "Mirror Suppress + Attack Speed + Culling Gloves",
+      "build": "Endgame Defence",
+      "slot": "gloves",
+      "bases": [
+        "Velour Gloves",
+        "Phantom Mitts"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 65,
+      "influences": [
+        "warlord",
+        "hunter"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "stat": "attack_minimum_added_physical_damage"
+        },
+        {
+          "gen": 1,
+          "family": 1173,
+          "stat": "local_evasion_rating_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_spell_suppression_chance_%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-crit-arrow-quiver",
+      "title": "Mirror +2 Arrow Crit Quiver",
+      "build": "Bow / Attack",
+      "slot": "quiver",
+      "bases": [
+        "Feathered Arrow Quiver",
+        "Broadhead Arrow Quiver"
+      ],
+      "ilvl": 86,
+      "quality": 0,
+      "feeDivines": 70,
+      "synthesisedImplicits": [
+        "SynthesisImplicitAdditionalArrow1",
+        "SynthesisImplicitCriticalMultiplier5"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "stat": "damage_+%_with_bow_skills"
+        },
+        {
+          "gen": 1,
+          "stat": "attack_minimum_added_physical_damage"
+        },
+        {
+          "gen": 2,
+          "stat": "number_of_additional_arrows"
+        },
+        {
+          "gen": 2,
+          "stat": "attack_speed_+%"
+        },
+        {
+          "gen": 2,
+          "statPattern": "critical_strike_multiplier_\\+"
+        }
+      ]
+    },
+    {
+      "id": "ms-es-caster-shield",
+      "title": "Mirror +1 Gems ES-on-Block Spirit Shield",
+      "build": "Spell / Crit",
+      "slot": "shield",
+      "bases": [
+        "Titanium Spirit Shield"
+      ],
+      "ilvl": 86,
+      "quality": 30,
+      "feeDivines": 70,
+      "influences": [
+        "shaper",
+        "crusader"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "family": 2604,
+          "stat": "local_energy_shield"
+        },
+        {
+          "gen": 1,
+          "family": 1173,
+          "stat": "local_energy_shield_+%"
+        },
+        {
+          "gen": 1,
+          "stat": "lightning_spell_skill_gem_level_+"
+        },
+        {
+          "gen": 2,
+          "pool": "shaper",
+          "stat": "energy_shield_%_gained_on_block"
+        },
+        {
+          "gen": 2,
+          "stat": "spell_critical_strike_chance_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-simplex-amulet",
+      "title": "Mirror Simplex +2 Crit Amulet",
+      "build": "Spell / Crit",
+      "slot": "amulet",
+      "bases": [
+        "Simplex Amulet"
+      ],
+      "ilvl": 86,
+      "quality": 20,
+      "feeDivines": 110,
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "all_skill_gem_level_+"
+        },
+        {
+          "gen": 2,
+          "stat": "base_critical_strike_multiplier_+"
+        },
+        {
+          "gen": 2,
+          "stat": "additional_all_attributes"
+        }
+      ]
+    },
+    {
+      "id": "ms-helical-ring",
+      "title": "Mirror Helical Attribute-Stacking Ring",
+      "build": "CI / Int-Stack",
+      "slot": "ring",
+      "bases": [
+        "Helical Ring"
+      ],
+      "ilvl": 86,
+      "quality": 20,
+      "feeDivines": 100,
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_energy_shield"
+        },
+        {
+          "gen": 2,
+          "stat": "additional_all_attributes"
+        },
+        {
+          "gen": 2,
+          "stat": "additional_intelligence"
+        },
+        {
+          "gen": 2,
+          "stat": "additional_strength"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        }
+      ]
+    },
+    {
+      "id": "ms-synth-crit-ring",
+      "title": "Mirror Synthesised Crit & WED Ring",
+      "build": "Bow / Attack",
+      "slot": "ring",
+      "bases": [
+        "Amethyst Ring"
+      ],
+      "ilvl": 86,
+      "quality": 20,
+      "feeDivines": 75,
+      "synthesisedImplicits": [
+        "SynthesisImplicitCriticalMultiplier5",
+        "SynthesisImplicitWeaponElementalDamage5",
+        "SynthesisImplicitAllAttributes3"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "stat": "elemental_damage_with_attack_skills_+%"
+        },
+        {
+          "gen": 1,
+          "stat": "attack_minimum_added_lightning_damage"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_resist_all_elements_%"
+        },
+        {
+          "gen": 2,
+          "stat": "additional_all_attributes"
+        }
+      ]
+    },
+    {
+      "id": "ms-stygian-belt",
+      "title": "Mirror Hunter+Elder %Life Stygian Vise",
+      "build": "Endgame Defence",
+      "slot": "belt",
+      "bases": [
+        "Stygian Vise"
+      ],
+      "ilvl": 86,
+      "quality": 20,
+      "feeDivines": 65,
+      "influences": [
+        "hunter",
+        "elder"
+      ],
+      "mods": [
+        {
+          "gen": 1,
+          "stat": "base_maximum_life"
+        },
+        {
+          "gen": 1,
+          "stat": "elemental_damage_with_attack_skills_+%"
+        },
+        {
+          "gen": 1,
+          "pool": "hunter",
+          "stat": "maximum_life_+%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_chaos_damage_resistance_%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_fire_damage_resistance_%"
+        },
+        {
+          "gen": 2,
+          "stat": "base_cold_damage_resistance_%"
+        }
+      ]
+    }
+  ],
+  "afkChance": 0.15,
+  "lowFeeDivines": 25
+}
