@@ -515,9 +515,12 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
   }
   const implicits = u.implicits.map(r => ranged(r, 'implicit')).filter((m): m is ItemMod => !!m)
   const mods = u.mods.map(r => ranged(r, 'prefix')).filter((m): m is ItemMod => !!m)
+  const ilvl = Math.max(u.level, rng.int(phase.minIlvl, phase.maxIlvl))
+  // A roll group can hold more at a high item level (Watcher's Eye: 2 mods, 3 from item level 86, Uber Elder's).
   for (const g of u.groups ?? []) {
     const left = g.options.slice()
-    for (let i = 0; i < g.count && left.length; i++) {
+    const count = g.highLevel && ilvl >= g.highLevel ? g.highCount ?? g.count : g.count
+    for (let i = 0; i < count && left.length; i++) {
       const o = rng.weighted(left, x => x.weight) ?? rng.pick(left) // weight 0 everywhere: equal chance
       left.splice(left.indexOf(o), 1)
       const m = ranged({ mod: o.mod }, 'prefix')
@@ -530,12 +533,13 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
     variant = v.name
     for (const id of v.mods) { const m = ranged({ mod: id }, 'prefix'); if (m) mods.push(m) }
   }
-  // Forbidden Flame / Flesh: the mod's value is the allocated ascendancy notable's passive hash (one poe.ninja prices).
+  // Forbidden Flame / Flesh: the mod's value is the allocated ascendancy notable's passive hash (one poe.ninja prices);
+  // Flame's stat is ..._part_1, Flesh's ..._part_2 (LocalExile ForbiddenJewels.cs).
   if (u.name === 'Forbidden Flame' || u.name === 'Forbidden Flesh') {
     const priced = new Set(forbiddenNotables(u.name))
     const options = ascendancyNotables.filter(p => priced.has(p.name))
     const n = options.length ? rng.pick(options) : null
-    const i = mods.findIndex(m => catalogMods.get(m.id)?.stats.some(st => st.id === 'unique_jewel_grants_notable_hash_part_1'))
+    const i = mods.findIndex(m => catalogMods.get(m.id)?.stats.some(st => /^unique_jewel_grants_notable_hash_part_[12]$/.test(st.id)))
     if (n && i >= 0) {
       const def = catalogMods.get(mods[i].id)!
       mods[i] = { ...mods[i], values: [n.hash], lines: sectionLines(renderMod(def, [n.hash]), 'prefix') }
@@ -552,7 +556,6 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
   }
   // Unique mods are neither prefix nor suffix; 'prefix' only marks them explicit.
   const base = baseByName.get(u.base)
-  const ilvl = Math.max(u.level, rng.int(phase.minIlvl, phase.maxIlvl))
   const item: Item = {
     id: randomUUID(), name: mutated ? `Foulborn ${u.name}` : u.name, baseType: u.base, class: base?.class, slot: 'unique', rarity: 'unique', category: u.category,
     variant, ilvl, w: u.w, h: u.h, meta: false, icon: u.icon, implicits, mods,

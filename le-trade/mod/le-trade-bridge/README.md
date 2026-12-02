@@ -25,7 +25,6 @@ The market, listings and database stay in `data\mods\le-trade-bridge` and `data\
 | `lan` | false | listen on every address instead of 127.0.0.1 (advanced) |
 | `overlay` | true | starts the price-check overlay (Ctrl+D over an item in game) with the market |
 | `performance` | normal | Low end / Normal / High end / Custom: sets max offers, market size, tick, living market round, server memory limit and price history days (table below) |
-| `pricingModel` | hybrid | how Normal, Magic and Rare items are priced: `hybrid` or `c2r` (Cost-to-Recreate, experimental, slower) (`LE_RARE_MODEL`); a change builds the market again |
 | `maxOffers` | 100000 | caps the generated offers of every League Phase on top of the Performance profile (the lower value wins; Custom uses it as is) (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
 | `maxRestock` | 0 | most new listings a minute (`LE_MAX_RESTOCK`); 0 = the League Phase's pace |
 | `marketSize` | 4 | Custom only (advanced): how many players list (`LE_STOCK_SCALE`) |

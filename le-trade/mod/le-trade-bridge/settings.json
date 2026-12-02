@@ -75,25 +75,6 @@
         "autostart": true
       }
     },
-    "pricingModel": {
-      "type": "choice",
-      "default": "hybrid",
-      "options": [
-        {
-          "value": "hybrid",
-          "label": "Hybrid (default)"
-        },
-        {
-          "value": "c2r",
-          "label": "Cost-to-Recreate (experimental)"
-        }
-      ],
-      "label": "Pricing model (rares, magics, bases)",
-      "description": "How LE.trade prices Normal, Magic and Rare items (crafting bases, jewels, flasks, clusters): Hybrid weighs each mod by what builds want; Cost-to-Recreate (experimental) prices an item by the cheapest real 3.29 way to craft it again at the league day's currency prices, then by how many buyers want exactly that. Cost-to-Recreate is slower: a market takes about twice as long to build and the market tick does more work. Uniques and gems keep poe.ninja's prices either way. Takes effect when the server next starts (the mod restarts it); the market is then built again for the new prices.",
-      "when": {
-        "autostart": true
-      }
-    },
     "maxOffers": {
       "type": "integer",
       "default": 100000,

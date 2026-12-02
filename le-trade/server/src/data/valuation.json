@@ -1,8 +1,43 @@
 {
-  "_note": "Fair Value of non-unique items is the hybrid model (domain/valuation-hybrid.ts, data/rare-matrix.json); this file keeps what the rest needs. minPriceChaos: the least any item is worth. metaBases: base types buyers pay more for. influenceFactor / fracturedFactor / veiledFactor: the hybrid model's item-wide factors for influences (per influence), a fractured chase mod and an unrevealed Veiled affix. unidRareFactor: an unidentified rare = its poe.ninja base price x factor. Gems: poe.ninja price of their variant. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), uniqueLinks (chaos a 5 or 6 link adds, x the phase's price scale), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice). uniqueRangesDiv: chase uniques stay inside their typical league range (divines at the league day); uniqueSmoothingDays: days of poe.ninja smoothing; unpricedUniqueCapChaos: cap for a unique poe.ninja does not list. awakenedGems: Awakened supports poe.ninja has no rows for (all but Empower/Enhance/Enlighten) get the template gem's price series x a factor per gem, log-uniform in factor [min, max] by the gem's name (gems.ts variantsOf; an estimate).",
-  "_rareModel": "Which model prices Normal, Magic and Rare items (crafting bases, jewels, flasks, clusters): hybrid (domain/valuation-hybrid.ts, rare-matrix.json) or c2r (Cost-to-Recreate, domain/valuation-c2r.ts, items/craft-db.json). LE_RARE_MODEL overrides it.",
-  "rareModel": "hybrid",
+  "_note": "Fair Value of non-unique items is Cost-to-Recreate (domain/valuation-c2r.ts, items/craft-db.json; data/rare-matrix.json holds the build archetypes and mod profiles); this file keeps what the rest needs. minPriceChaos: the least any item is worth. metaBases: base types buyers pay more for. influenceFactor / fracturedFactor / veiledFactor: item-wide factors for influences (per influence), a fractured chase mod and an unrevealed Veiled affix. unidRareFactor: an unidentified rare = its poe.ninja base price x factor. Gems: poe.ninja price of their variant. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), uniqueLinks (chaos a 5 or 6 link adds, x the phase's price scale), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice). uniqueRangesDiv: chase uniques stay inside their typical league range (divines at the league day); uniqueSmoothingDays: days of poe.ninja smoothing; unpricedUniqueCapChaos: cap for a unique poe.ninja does not list. awakenedGems: Awakened supports poe.ninja has no rows for (all but Empower/Enhance/Enlighten) get the template gem's price series x a factor per gem, log-uniform in factor [min, max] by the gem's name (gems.ts variantsOf; an estimate).",
   "minPriceChaos": 1,
+  "baseCaps": {
+    "_note": "Fun first (Neon 2026-12-02 0725, part 1 #2): live meta spikes of a 200k-player league (Crude Bow i86 620c, Focused Amulet 34000c, Simplex 13000c at day 27) make experimenting with bases unaffordable in a solo game. Plain bases at most plainDiv Div (43 of 866 plain bases were above 150c), influenced and premium bases at most specialDiv Div.",
+    "plainDiv": 0.75,
+    "specialDiv": 25,
+    "premium": ["Focused Amulet", "Simplex Amulet", "Astrolabe Amulet", "Helical Ring", "Gloam Ring", "Dusk Ring", "Penumbra Ring", "Tenebrous Ring", "Cogwork Ring", "Geodesic Ring", "Formless Ring", "Manifold Ring", "Shadowed Ring", "Ornate Quiver"]
+  },
+  "c2r": {
+    "_note": "Cost-to-Recreate (domain/valuation-c2r.ts). localExile: craft steps the pinned LocalExile build can do. false = the step costs unplayableSurcharge times more: the market's 3.29 crafters can still do it (prices stay sane where LocalExile has no cheap path), but a path the player can repeat in LocalExile wins whenever it comes close (fun first: the player can beat the market with the tools they have). The price-check formula names the unplayable steps. Checked in LocalExile main 167e6166c (2026-12-02): fossils have no apply handler (ItemCatalog IsFossil only); Veiled Chaos and Awakener's Orb only drop; Harvest Augment refuses items with a metamod (HarvestCrafting.cs: only ReforgeTag takes metamods); Eldritch Chaos/Exalt/Annul act as the plain orbs (no prefix/suffix side by dominance, CurrencyEffects.cs). Set true when LocalExile adds the step.",
+    "localExile": {
+      "fossils": false,
+      "veiledChaos": false,
+      "harvestAugmentAfterMetamod": false,
+      "eldritchSides": false,
+      "awakenerOrb": false
+    },
+    "unplayableSurcharge": 1.5,
+    "cluster": {
+      "_note": "Cluster jewels (valuation-c2r.ts estimateClusterC2R, 2026-12-02): craft cost from the theme's own mod pool, the wanted notables (meta ones; with none, the others) one after another, Alteration spam for the rarest, then Regal and Exalted slams, each step paying for the failed tries of the next. altSide: share of Alteration rolls with a mod on the wanted side. wrongPassives: factor for a passive count buyers do not want (rare-matrix.json clusterRules). regularFactor: clusters without meta notables sell for this share of the craft cost. Stackers (35% effect) keep the Alteration/Fossil estimate (whole set at once). searchW: exact chain cost ^ searchW, as rares (buyers take similar notables; the exact chain put a 2-notable medium at 28d).",
+      "altSide": 0.75,
+      "wrongPassives": 0.25,
+      "regularFactor": 0.2,
+      "searchW": 0.8
+    },
+    "fracture": {
+      "_note": "Fractured bases from drops (fracturedBaseCostChaos): marketFactor on the drop-market term. Neon 2026-12-02 (talk 0705, section 4): the term was 1.5-2.2x under the week-4 ranges (T1 %phys 4.8d vs 7-13d, +1 gems 4.2d vs 6-11d, T1 suppress 1.6d vs 2-5d); self-fracturing (4 x base + Fracturing Orb + prep) stays the upper bound.",
+      "marketFactor": 1.8
+    },
+    "payoff": {
+      "_note": "Fun first (2026-12-02): a finished coherent item (3+ strong mods, search share >= minSearchShare, open base) sells for at least premium[3, 4, 5+ strong] x the cost of crafting its searched mods, damped softly (knee kneeDiv Div, ^exp), but at most maxLift x the market price (the craft estimate is rough; buying upgrades is the other half of the progression), and that lift fades to none between fadeDiv[0] and fadeDiv[1] Div of search cost (such items come from luck, not targeted crafts). Measured before: such items sold for 0.67-0.99x their craft cost (median), so buying always beat crafting.",
+      "premium": [1.2, 1.28, 1.35],
+      "kneeDiv": 12,
+      "exp": 0.75,
+      "maxLift": 1.25,
+      "fadeDiv": [40, 200],
+      "minSearchShare": 0.6
+    }
+  },
   "metaBases": [
     "Two-Toned Boots",
     "Spiked Gloves",

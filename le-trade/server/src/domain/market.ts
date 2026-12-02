@@ -2,12 +2,11 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { currencyTable, envInt, generation, phaseTable, selling } from './data.ts'
-import { generateGem } from './gems.ts'
 import { League, league, poisson, setLeague } from './league.ts'
 
 const randomSeed = () => (Math.random() * 0x7fffffff) | 0
-import { addMovementSpeed, generateItem, generateUnique, rollUnique, setGenerationBias } from './generator.ts'
-import { baseByName, catalogUniques } from './catalog.ts'
+import { rollUnique, setGenerationBias } from './generator.ts'
+import { catalogUniques } from './catalog.ts'
 import type { InventoryBridge } from './bridge.ts'
 import type { ItemGiver } from './localexile.ts'
 import type { RateSource } from './rates.ts'
@@ -20,10 +19,9 @@ import { fairValueChaos } from './valuation.ts'
 import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/buyers.ts'
 import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
-import { farmerLabel, farmItem, farmerTable } from './farmers.ts'
-import { applySpecials, floorDivines } from './specials.ts'
-import { curation, needsMovementSpeed, prepareForSale, reasonFloorDivines, wouldList } from './reasons.ts'
+import { farmerLabel } from './farmers.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
+import { buildListings, fairValueIn, makeListing, type GenCtx, type Made } from './listing-gen.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
 import { fromGameItem, GameItemError, type GameItem } from './game-item.ts'
@@ -215,6 +213,7 @@ export class Market {
 
   /** Writes what changed since the last save in one transaction; called every tick and after every purchase. */
   save(now = Date.now()): void {
+    this.history.flush()
     if (!this.store) return
     const named = !this.clock && phaseTable.phases.some(p => p.id === this.phase.id)
     const day = this.dayNow(now)
@@ -241,12 +240,18 @@ export class Market {
   toChaos(p: Price): number { return p.amount * this.rates.chaosPer(p.currency) }
 
   /** Fair Value with the supply feedback's scarcity factor (ADR 0008), as of the market's time (the last tick). */
-  fairValue(item: Item): number {
-    const v = fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now)
-    // Floors in divines (specials.json): premium bases, Delve-only mods, alternate art and bugged items.
-    const floor = Math.max(floorDivines(item), reasonFloorDivines(item))
-    return floor > 0 ? Math.max(v, floor * this.rates.chaosPer('divine')) : v
+  fairValue(item: Item): number { return fairValueIn(this.genCtx(), item) }
+
+  /** An offer's Fair Value now: the model's value is kept on the offer for its league day (it moves only with the day's
+   *  prices), so revaluing it costs no valuation until the day changes; scarcity, events and floors apply anew. */
+  private offerFair(o: Offer): number {
+    const day = this.phase.leagueDay
+    if (o.baseFair === undefined || o.baseFairDay !== day) { o.baseFair = fairValueChaos(o.item, this.phase); o.baseFairDay = day }
+    return fairValueIn(this.genCtx(), o.item, o.baseFair)
   }
+
+  /** What valuing a new listing reads from this market (listing-gen.ts; worker threads get a copy). */
+  private genCtx(): GenCtx { return { phase: this.phase, now: this.now, divChaos: this.rates.chaosPer('divine'), feedback: this.feedback, events: this.events } }
 
   /** Starts a market event now (dev, or forced by kind); null when no target fits. */
   startEvent(kind?: string, now = Date.now()): MarketEvent | null {
@@ -313,22 +318,12 @@ export class Market {
 
   /** `initial`: part of a freshly filled market, so already listed for a while (spread over the offer lifetime). */
   private addGenerated(now: number, forced?: Item, initial = false): void {
-    // Farmers (farmers.json): a share of what is listed comes from players who run one kind of content, or craft.
-    const farmed = forced || this.rng.next() >= farmerTable.share ? null : farmItem(this.rng, this.phase, initial ? 0.33 : 1)
-    const unique = forced ?? farmed?.item ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
-    // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
-    const gem = unique ? null : this.rng.next() < (generation.gemShare ?? 0) ? generateGem(this.rng, this.phase) : null
-    // A seller lists what has a reason to sell (reasons.ts): most junk asking real money, and boots without movement
-    // speed, never reach the market; another item is drawn in their place.
-    let item = unique ?? gem ?? generateItem(this.rng, this.phase)
-    for (let t = 0; t < 6 && !unique && !gem && !wouldList(this.rng, item, fairValueChaos(item, this.phase)); t++) item = generateItem(this.rng, this.phase)
-    // Boots that still have no movement speed: most sellers would have rolled or crafted it first (curation.json bootsAddMs).
-    if (!unique && !gem && needsMovementSpeed(item) && this.rng.next() < (curation.bootsAddMs ?? 0)) addMovementSpeed(this.rng, item)
-    // Rare finds (specials.json): alternate art, Reflecting Mist halves, bugged items.
-    if (!forced) applySpecials(this.rng, item)
-    let fair = this.fairValue(item)
-    // Dear items come ready for sale (curation.json forSale): linked, qualitied, coloured sockets.
-    if (!forced && this.readyForSale(item, fair)) fair = this.fairValue(item)
+    this.listMade(now, makeListing(this.rng, this.genCtx(), initial, forced), initial)
+  }
+
+  /** Lists a made listing (listing-gen.ts): seller, asking price, merchant, age. */
+  private listMade(now: number, made: Made, initial: boolean): void {
+    const { item, fair, farmed } = made
     // Seller Types (ADR 0008) price around Fair Value: undercutters, fair, greedy and clueless sellers.
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
@@ -338,26 +333,19 @@ export class Market {
     // Ages skew young (most items sell or get repriced soon), with a tail up to the lifetime.
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
     const o: Offer = {
-      id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, seller: null,
+      id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, baseFair: made.base, baseFairDay: this.phase.leagueDay, seller: null,
       indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
       ...(st.reprice ? { repriceAt: now + st.reprice.afterHours * HOUR * (initial ? this.rng.next() : 1) } : {}),
     }
     this.scheduleSale(o, now)
     this.offers.set(item.id, o)
     // Bulk (a farmer's unidentified gambles): the same seller lists more copies at the same price.
-    for (const x of farmed?.extra ?? []) {
-      const b: Offer = { ...o, id: x.id, item: x, fairValueChaos: this.fairValue(x) }
+    for (const x of made.extra ?? []) {
+      const b: Offer = { ...o, id: x.item.id, item: x.item, fairValueChaos: x.fair, baseFair: x.base }
       delete b.sellAt
       this.scheduleSale(b, now)
-      this.offers.set(x.id, b)
+      this.offers.set(x.item.id, b)
     }
-  }
-
-  /** curation.json forSale for one listing; true when it changed the item. */
-  private readyForSale(item: Item, fairChaos: number): boolean {
-    const base = baseByName.get(item.baseType)
-    const max = base?.sockets ? Math.min(base.sockets, base.w * base.h, 6) : 0
-    return prepareForSale(this.rng, item, fairChaos / this.rates.chaosPer('divine'), max, base?.req ?? { str: 0, dex: 0, int: 0 })
   }
 
   /** A mirror-tier crafter's least asking price: minDivines, toward upToMirrors Mirrors of Kalandra by `towardTop`. */
@@ -424,7 +412,10 @@ export class Market {
   }
 
   fillStock(now = Date.now()): void {
-    for (let n = this.generatedCount(), target = this.stockTarget(); n < target; n++) this.addGenerated(now, undefined, true)
+    // The listings are made in chunks of their own random stream (listing-gen.ts), on worker threads when the fill is big,
+    // and listed here in chunk order: the same market however many threads made it.
+    const n = this.stockTarget() - this.generatedCount()
+    if (n > 0) for (const made of buildListings(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!)) this.listMade(now, made, true)
     this.listUniques(now)
   }
 
@@ -553,7 +544,7 @@ export class Market {
       if (o.seller || o.game || !this.offers.has(o.id) || this.reservation(o.id, now)) continue
       n--
       this.living.revalued++
-      const fair = this.fairValue(o.item)
+      const fair = this.offerFair(o)
       const r = fair / o.fairValueChaos
       if (!(Number.isFinite(r) && r > 0) || Math.abs(Math.log(r)) < Math.log(1 + cfg.threshold)) continue
       o.fairValueChaos = fair

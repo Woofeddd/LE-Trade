@@ -14,7 +14,7 @@ sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan
     int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
     int AltArtOneIn = 3333, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100,
     int MarketSpeed = 1, int ReasonMinChaos = 10, string Performance = "normal", int MemoryLimitMb = 0, int HistoryDays = 7,
-    bool ClientRateLimitOff = true, bool Overlay = true, bool OverlayClipboardWatch = false, string PricingModel = "hybrid",
+    bool ClientRateLimitOff = true, bool Overlay = true, bool OverlayClipboardWatch = false,
     int MaxRestock = 0)
 {
     /// <summary>What the Performance profile sets; Custom takes the advanced values as they are. "Max market offers" caps
@@ -27,8 +27,6 @@ sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan
         _ => new Tuned(MaxOffers: 40000, MarketSize: 2, TickSeconds: 5, RevalueMinutes: 15, MemoryLimitMb: 0, HistoryDays: 7),
     }) is var t && MaxOffers > 0 && MaxOffers < t.MaxOffers ? t with { MaxOffers = MaxOffers } : t;
 
-    /// <summary>The model that prices Normal, Magic and Rare items: "hybrid" (the default) or "c2r" (Cost-to-Recreate).</summary>
-    public string RareModel => PricingModel.Equals("c2r", StringComparison.OrdinalIgnoreCase) ? "c2r" : "hybrid";
 
     /// <summary>The performance settings as one value: a running server with other ones is restarted (LeTradeServer.Ensure).</summary>
     public string Tuning
@@ -37,7 +35,7 @@ sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan
         {
             var t = Effective;
             return FormattableString.Invariant(
-                $"{t.MaxOffers}/{t.TickSeconds}/{t.RevalueMinutes}/{t.MarketSize}/{t.MemoryLimitMb}/{t.HistoryDays}/{AltArtOneIn}/{ReflectedOneIn}/{BuggedOneIn}/{FarmerPercent}/{CrafterPercent}/{MarketSpeed}/{ReasonMinChaos}/{RareModel}/{MaxRestock}");
+                $"{t.MaxOffers}/{t.TickSeconds}/{t.RevalueMinutes}/{t.MarketSize}/{t.MemoryLimitMb}/{t.HistoryDays}/{AltArtOneIn}/{ReflectedOneIn}/{BuggedOneIn}/{FarmerPercent}/{CrafterPercent}/{MarketSpeed}/{ReasonMinChaos}/c2r/{MaxRestock}");
         }
     }
 }
@@ -145,8 +143,7 @@ sealed class LeTradeServer
         info.Environment["LE_CLOCK_SPEED"] = _choices.MarketSpeed.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_REASON_MIN_CHAOS"] = _choices.ReasonMinChaos.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_REVALUE_MINUTES"] = tuned.RevalueMinutes.ToString(CultureInfo.InvariantCulture);
-        // Pricing model of Normal/Magic/Rare items (valuation.ts rareModel) and the cap on new listings a minute (market.ts).
-        info.Environment["LE_RARE_MODEL"] = _choices.RareModel;
+        // The cap on new listings a minute (market.ts). Normal/Magic/Rare items are priced by Cost-to-Recreate only.
         info.Environment["LE_MAX_RESTOCK"] = Math.Max(0, _choices.MaxRestock).ToString(CultureInfo.InvariantCulture);
         // The rates liveeconomy publishes to the Gateway (ExchangeRateStore.File); without them LE.trade uses poe.ninja's.
         string rates = Path.GetFullPath(Path.Combine("data", "currency-exchange-rates.json"));

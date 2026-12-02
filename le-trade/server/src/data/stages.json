@@ -1,0 +1,29 @@
+{
+  "_note": "Tiered generation (domain/stage-gen.ts, 2026-12-02, Neon talk 0705 section 7 and 0725): the market lists rares, magic items, crafting bases, fractured bases and clusters as a player of one progression stage would sell them, the stage drawn by league day (byDay: [day, [early, earlyEnd, midEnd, lateEnd, endgame] shares], linear between). floorShare of the generated items stay unfiltered floor drops (the old generator with the seller's reason to list), so the market keeps some noise. Crafters (farmers.json crafting.<skill>.stage) make the items of their stage instead of the best of hundreds of random rares. Per stage: ilvl range; coherence = chance an affix fits the item's build archetype; tierWin = tier window of those mods as rank (0 = T1, 1 = lowest); rareMods / jewelMods = mod count; rollLo = lowest roll position; chances for a bench craft, a metamod, influence (and a second one), a fractured mod, Eldritch implicits, synthesis; mix = what kind of item; clusterK = best of k clusters; baseBudget = most a white base may cost (chaos at item level 82). Fractured bases come from Early Endgame on (fun first: the most fun craft system should not wait for day 27).",
+  "floorShare": 0.15,
+  "byDay": [
+    [1, [0.55, 0.35, 0.09, 0.01, 0]],
+    [3, [0.25, 0.4, 0.28, 0.065, 0.005]],
+    [7, [0.12, 0.28, 0.38, 0.19, 0.03]],
+    [14, [0.08, 0.2, 0.34, 0.28, 0.1]],
+    [27, [0.05, 0.14, 0.28, 0.35, 0.18]],
+    [60, [0.03, 0.1, 0.22, 0.37, 0.28]]
+  ],
+  "stages": [
+    { "id": "early", "label": "Early Game", "ilvl": [30, 67], "coherence": 0.5, "tierWin": [0.45, 1], "rareMods": [4, 5], "jewelMods": [3, 3], "rollLo": 0,
+      "crafted": 0, "meta": 0, "influence": 0, "doubleInf": 0, "fractured": 0, "eldritch": 0, "synth": 0,
+      "mix": { "rare": 0.78, "magic": 0.2, "craftBase": 0, "fracturedBase": 0, "cluster": 0.02 }, "clusterK": 1, "baseBudget": 3 },
+    { "id": "earlyEnd", "label": "Early Endgame", "ilvl": [68, 77], "coherence": 0.65, "tierWin": [0.25, 0.65], "rareMods": [4, 5], "jewelMods": [3, 4], "rollLo": 0.1,
+      "crafted": 0.15, "meta": 0, "influence": 0.03, "doubleInf": 0, "fractured": 0.02, "eldritch": 0.03, "synth": 0,
+      "mix": { "rare": 0.74, "magic": 0.15, "craftBase": 0.04, "fracturedBase": 0.03, "cluster": 0.05 }, "clusterK": 2, "baseBudget": 15 },
+    { "id": "midEnd", "label": "Mid Endgame", "ilvl": [75, 83], "coherence": 0.8, "tierWin": [0.1, 0.4], "rareMods": [5, 6], "jewelMods": [3, 4], "rollLo": 0.25,
+      "crafted": 0.3, "meta": 0.03, "influence": 0.12, "doubleInf": 0.1, "fractured": 0.06, "eldritch": 0.12, "synth": 0.01,
+      "mix": { "rare": 0.7, "magic": 0.12, "craftBase": 0.06, "fracturedBase": 0.06, "cluster": 0.06 }, "clusterK": 4, "baseBudget": 150 },
+    { "id": "lateEnd", "label": "Late Endgame", "ilvl": [82, 86], "coherence": 0.9, "tierWin": [0, 0.2], "rareMods": [5, 6], "jewelMods": [4, 4], "rollLo": 0.45,
+      "crafted": 0.35, "meta": 0.08, "influence": 0.25, "doubleInf": 0.25, "fractured": 0.12, "eldritch": 0.25, "synth": 0.04,
+      "mix": { "rare": 0.7, "magic": 0.1, "craftBase": 0.08, "fracturedBase": 0.06, "cluster": 0.06 }, "clusterK": 8, "baseBudget": 2000 },
+    { "id": "endgame", "label": "ENDGAME", "ilvl": [84, 86], "coherence": 1, "tierWin": [0, 0.08], "rareMods": [6, 6], "jewelMods": [4, 4], "rollLo": 0.7,
+      "crafted": 0.25, "meta": 0.1, "influence": 0.4, "doubleInf": 0.5, "fractured": 0.15, "eldritch": 0.35, "synth": 0.1,
+      "mix": { "rare": 0.74, "magic": 0.08, "craftBase": 0.08, "fracturedBase": 0.05, "cluster": 0.05 }, "clusterK": 16, "baseBudget": null }
+  ]
+}

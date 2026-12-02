@@ -1,5 +1,5 @@
 // Rare & Magic valuation on the whole market, not on hand-picked items: N generated rares per League Phase (seed fixed).
-// 1. Distribution per phase and slot (fairValueChaos and the raw hybrid value before reasons and league factors).
+// 1. Distribution per phase and slot (fairValueChaos and the raw Cost-to-Recreate value before reasons).
 // 2. Metamorphic checks on the week-4 items: each item is changed in one way whose price direction is known
 //    (better tier, better rolls, a useful mod swapped for junk, a junk mod removed, higher item level, other league day),
 //    and the price must move that way. No reference prices are needed, so every generated item is a test case.
@@ -7,7 +7,7 @@
 import { generateItem, perfectRolls, poolOf, refresh, rollMod, rulesOf, type PoolEntry } from '../src/domain/generator.ts'
 import { fairValueChaos } from '../src/domain/valuation.ts'
 import { isModUseful } from '../src/domain/mod-profile.ts'
-import { hybridBaseFairValue } from '../src/domain/valuation-hybrid.ts'
+import { estimateCostToRecreate } from '../src/domain/valuation-c2r.ts'
 import { baseByName, catalogMods } from '../src/domain/catalog.ts'
 import { phaseTable } from '../src/domain/data.ts'
 import { Rng } from '../src/domain/rng.ts'
@@ -28,7 +28,7 @@ const explicitMods = (it: Item) => (it.mods ?? []).filter(m => (m.kind === 'pref
 const changeable = (m: ItemMod) => !m.fractured && !m.mutated
 const fam = (id: string) => catalogMods.get(id)?.families ?? []
 const sameFamily = (a: string, b: string) => fam(a).some(f => fam(b).includes(f))
-/** The same stats (a Shaper hybrid "attack speed + double damage" is no tier of plain attack speed, though one family). */
+/** The same stats (a Shaper two-stat mod "attack speed + double damage" is no tier of plain attack speed, though one family). */
 const sameStats = (a: string, b: string) => { const s = (id: string) => (catalogMods.get(id)?.stats ?? []).map(x => x.id).sort().join('|'); return s(a) === s(b) }
 
 function poolsOf(it: Item): PoolEntry[] {
@@ -40,7 +40,7 @@ function poolsOf(it: Item): PoolEntry[] {
 const effectOf = (it: Item, kind: ItemMod['kind']) => { const r = rulesOf(it); return kind === 'prefix' ? r.prefixEffect : r.suffixEffect }
 
 const fairH = (it: Item, p: Phase) => fairValueChaos(it, p)
-const rawH = (it: Item, p: Phase) => hybridBaseFairValue(it, p)
+const rawH = (it: Item, p: Phase) => estimateCostToRecreate(it, p).fairChaos
 
 function generate(p: Phase, n: number, seed: number): { rares: Item[]; magics: Item[] } {
   const rng = new Rng(seed), rares: Item[] = [], magics: Item[] = []
@@ -68,7 +68,7 @@ console.log('--- Verteilung Rares (fairValueChaos) ---')
 console.log(`${pad('Phase', 7)} ${pad('Modell', 8)} ${lpad('<=1c', 6)} ${lpad('p50', 7)} ${lpad('p90', 7)} ${lpad('p99', 7)} ${lpad('max', 8)}  ${lpad('>=1 Div', 8)}`)
 for (const p of PHASES) {
   const { rares } = sets.get(p.id)!, div = divAt(p)
-  for (const [name, f] of [['hybrid', fairH], ['h-roh', rawH]] as const) {
+  for (const [name, f] of [['c2r', fairH], ['c2r-roh', rawH]] as const) {
     const v = rares.map(it => f(it, p))
     const cheap = v.filter(x => x <= 1).length / v.length, rich = v.filter(x => x >= div).length / v.length
     console.log(`${pad(p.id, 7)} ${pad(name, 8)} ${lpad((cheap * 100).toFixed(0) + '%', 6)} ${lpad(fmt(q(v, .5), div), 7)} ${lpad(fmt(q(v, .9), div), 7)} ${lpad(fmt(q(v, .99), div), 7)} ${lpad(fmt(Math.max(...v), div), 8)}  ${lpad((rich * 100).toFixed(1) + '%', 8)}`)
@@ -78,13 +78,13 @@ for (const p of PHASES) {
 console.log('\n--- Verteilung Magics (fairValueChaos, Woche 4) ---')
 {
   const { magics } = sets.get('week4')!, div = divAt(W4)
-  for (const [name, f] of [['hybrid', fairH]] as const) {
+  for (const [name, f] of [['c2r', fairH]] as const) {
     const v = magics.map(it => f(it, W4))
     console.log(`${pad(name, 8)} n=${v.length} <=1c ${(v.filter(x => x <= 1).length / v.length * 100).toFixed(0)}% p50 ${fmt(q(v, .5), div)} p90 ${fmt(q(v, .9), div)} p99 ${fmt(q(v, .99), div)} max ${fmt(Math.max(...v), div)}`)
   }
 }
 
-console.log('\n--- Woche 4 je Slot (hybrid, fairValueChaos) ---')
+console.log('\n--- Woche 4 je Slot (c2r, fairValueChaos) ---')
 {
   const { rares } = sets.get('week4')!, div = divAt(W4)
   const bySlot = new Map<string, number[]>()
@@ -93,14 +93,14 @@ console.log('\n--- Woche 4 je Slot (hybrid, fairValueChaos) ---')
     console.log(`${pad(slot, 8)} n=${lpad(v.length, 4)}  p50 ${lpad(fmt(q(v, .5), div), 6)}  p90 ${lpad(fmt(q(v, .9), div), 6)}  max ${lpad(fmt(Math.max(...v), div), 7)}`)
 }
 
-console.log('\n--- Woche 4: die 10 teuersten Rares (hybrid) ---')
+console.log('\n--- Woche 4: die 10 teuersten Rares (c2r) ---')
 {
   const { rares } = sets.get('week4')!, div = divAt(W4)
   const top = rares.map(it => ({ it, v: fairH(it, W4), r: rawH(it, W4) })).sort((a, b) => b.v - a.v).slice(0, 10)
   for (const t of top) console.log(`${lpad(fmt(t.v, div), 7)} (roh ${fmt(t.r, div)})  ${label(t.it)}  ${explicitMods(t.it).map(m => `${m.id}#T${m.tier}`).join(', ')}`)
 }
 
-console.log('\n--- Woche 4: Wer traegt den Preis, Basis oder Mods? (hybrid roh, Items >= 1 Div) ---')
+console.log('\n--- Woche 4: Wer traegt den Preis, Basis oder Mods? (c2r roh, Items >= 1 Div) ---')
 {
   const { rares } = sets.get('week4')!, div = divAt(W4)
   const asNormal = (it: Item) => refresh(Object.assign(clone(it), { rarity: 'normal' as const, mods: [], name: it.baseType }))
@@ -197,22 +197,22 @@ function runCheck(c: Check, items: Item[], f: (it: Item, p: Phase) => number) {
 }
 
 console.log(`\n=== Metamorphe Checks, Woche 4 (${N} Rares, Toleranz ${TOL * 100}%) ===`)
-console.log(`${pad('Check', 42)} ${pad('Richtung', 9)} ${lpad('n', 5)}  ${lpad('hybrid', 14)}  ${lpad('h-roh', 14)}`)
+console.log(`${pad('Check', 42)} ${pad('Richtung', 9)} ${lpad('n', 5)}  ${lpad('c2r', 14)}  ${lpad('c2r-roh', 14)}`)
 const w4 = sets.get('week4')!.rares
 const examples: string[] = []
 for (const c of checks) {
   const rh = runCheck(c, w4, fairH), rr = runCheck(c, w4, rawH)
   const cell = (r: { n: number; bad: number }) => `${r.bad} (${(r.bad / Math.max(1, r.n) * 100).toFixed(1)}%)`
   console.log(`${pad(c.name, 42)} ${pad(c.expect === 'up' ? 'steigt' : 'faellt', 9)} ${lpad(rh.n, 5)}  ${lpad(cell(rh), 14)}  ${lpad(cell(rr), 14)}`)
-  gates.push({ name: `Metamorph: ${c.name} (hybrid, falsch)`, value: rh.bad / Math.max(1, rh.n), limit: 0.01, share: true })
-  for (const w of rr.worst) examples.push(`  [${c.name}] h-roh ${fmt(w.before, divAt(W4))} -> ${fmt(w.after, divAt(W4))}  ${label(w.it)}`)
+  gates.push({ name: `Metamorph: ${c.name} (c2r, falsch)`, value: rh.bad / Math.max(1, rh.n), limit: 0.01, share: true })
+  for (const w of rr.worst) examples.push(`  [${c.name}] c2r-roh ${fmt(w.before, divAt(W4))} -> ${fmt(w.after, divAt(W4))}  ${label(w.it)}`)
 }
 if (examples.length) { console.log('\nSchlimmste Faelle (Hybrid-Rohwert):'); for (const e of examples) console.log(e) }
 
 // League curve: the same item on every phase's day. Starter rares (< 30c in week 4) should not get dearer later;
 // endgame rares (> 2 Div in week 4) should stay within 1.5x in divines.
 console.log('\n=== Liga-Kurve (dieselben Woche-4-Items an jedem Phasen-Tag) ===')
-for (const [model, f] of [['hybrid', fairH], ['h-roh', rawH]] as const) {
+for (const [model, f] of [['c2r', fairH], ['c2r-roh', rawH]] as const) {
   console.log(`[${model}]`)
   let starters = 0, starterUp = 0, endgame = 0, endgameDrift = 0
   const ex: string[] = []

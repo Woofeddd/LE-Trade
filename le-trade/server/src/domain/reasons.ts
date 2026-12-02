@@ -36,7 +36,7 @@ export type Reason = 'tier1' | 'goodMods' | 'keyMod' | 'fractured' | 'synthesise
   | 'recombined' | 'influenced' | 'doubleInfluenced' | 'veiled' | 'craftBase' | 'premiumBase' | 'special' | 'combo' | 'elevated'
 
 const explicit = (it: Item) => (it.mods ?? []).filter(m => !m.crafted && !m.veiled)
-/** Explicit mods with real utility (valuation-hybrid.ts): tier-1 junk (Rarity, Light Radius, Thorns) is no reason to list. */
+/** Explicit mods with real utility (mod-profile.ts): tier-1 junk (Rarity, Light Radius, Thorns) is no reason to list. */
 const usefulExplicit = (it: Item) => explicit(it).filter(m => isModUseful(m.id))
 const tierAtMost = (m: ItemMod, t: number) => m.tier > 0 && m.tier <= t
 const isMs = (m: ItemMod) => m.id.startsWith('MovementVelocity') || (catalogMods.get(m.id)?.stats.some(s => s.id === 'base_movement_velocity_+%') ?? false)
@@ -97,9 +97,9 @@ export function valueWithReasons(it: Item, value: number): number {
     if (it.influences && Object.keys(it.influences).length) f *= it.influencedFactor ?? 1
     return value * f
   }
-  // The hybrid model prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes,
+  // The pricing model (Cost-to-Recreate) prices the mods itself: tier-1 and good mods, fractures, influences, combos, the open affixes,
   // boots without movement speed, implicits, corruption, synthesis, enchants and Veiled mods. Reasons decide only whether
-  // an item is listed (wouldList), not its price; what hybrid does not see stays: Recombinator and Elevated mods.
+  // an item is listed (wouldList), not its price; what it does not see stays: Recombinator and Elevated mods.
   const r = reasonsOf(it)
   let f = 1
   if (r.includes('recombined')) f *= V.recombined

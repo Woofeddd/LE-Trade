@@ -1,6 +1,5 @@
 // Fair Value of an item in chaos at a League Phase.
-// Normal, magic and rare items: valuation.json rareModel, the hybrid model (valuation-hybrid.ts, rare-matrix.json) or
-// Cost-to-Recreate (valuation-c2r.ts, items/craft-db.json). Uniques: real poe.ninja price at the phase's league day.
+// Normal, magic and rare items: Cost-to-Recreate (valuation-c2r.ts, items/craft-db.json). Uniques: real poe.ninja price at the phase's league day.
 // Gems: poe.ninja price of their variant.
 import { valuation as V } from './data.ts'
 import { basePriceAt, findUnique, forbiddenPriceAt, ninja, seriesAt, smoothedAt, uniquePriceAt } from './ninja.ts'
@@ -9,15 +8,8 @@ import { league } from './league.ts'
 import { catalogMods, catalogUniques, uniqueByName } from './catalog.ts'
 import type { Item, Phase } from './types.ts'
 import { curation, valueWithReasons } from './reasons.ts'
-import { hybridBaseFairValue } from './valuation-hybrid.ts'
 import { estimateCostToRecreate } from './valuation-c2r.ts'
 
-const envModel = process.env.LE_RARE_MODEL
-let model: 'hybrid' | 'c2r' = envModel === 'c2r' || envModel === 'hybrid' ? envModel : V.rareModel ?? 'hybrid'
-/** The model that prices Normal, Magic and Rare items: valuation.json rareModel, or LE_RARE_MODEL (dev, checks). */
-export const rareModel = (): 'hybrid' | 'c2r' => model
-/** Switches the model (scripts that compare both, tests). */
-export function setRareModel(m: 'hybrid' | 'c2r'): void { model = m }
 
 const X = V as any
 
@@ -49,8 +41,8 @@ export function fairValueChaos(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(baseFairValue({ ...item, rarity: 'normal', mods: [] }, phase) * (X.unidRareFactor ?? 1)))
   }
   // Uniques carry real market prices already; the phase's category scale is for generated rares and bases.
-  // Rares scale by the league day in their model itself (Hybrid: phaseScaling; C2R: currency prices of the day); this
-  // league's category factor (league.ts) applies.
+  // Rares scale by the league day in Cost-to-Recreate itself (currency prices of the day); this league's category factor
+  // (league.ts) applies.
   const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) * early
     : league().categoryFactor(item.category)
   const base = baseFairValue(item, phase) * scale
@@ -161,6 +153,6 @@ function baseFairValue(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(Math.min(X.unpricedUniqueCapChaos ?? 300, 1.5 / Math.pow(w, 1.1)) * phase.priceScale))
   }
   if (item.slot === 'unique') return V.minPriceChaos
-  // Normal, magic and rare items (crafting bases, jewels, flasks, clusters included): Hybrid or Cost-to-Recreate.
-  return rareModel() === 'c2r' ? estimateCostToRecreate(item, phase).fairChaos : hybridBaseFairValue(item, phase)
+  // Normal, magic and rare items (crafting bases, jewels, flasks, clusters included): Cost-to-Recreate.
+  return estimateCostToRecreate(item, phase).fairChaos
 }

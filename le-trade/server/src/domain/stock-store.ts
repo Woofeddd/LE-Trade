@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url'
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { BUNDLED, DATA_DIR } from '../paths.ts'
 import type { Offer } from './types.ts'
-import { rareModel } from './valuation.ts'
 import type { SaleLogEntry } from './market.ts'
 
 /** Raise when the stored shape of an Offer or of MarketState changes in a way older rows cannot be read with. */
@@ -53,8 +52,6 @@ export function buildKey(): string {
   const here = fileURLToPath(import.meta.url)
   if (BUNDLED) h.update(readFileSync(here)); else add(dirname(here))
   try { add(DATA_DIR) } catch { /* no data folder: the code alone */ }
-  // The pricing model (LE_RARE_MODEL, the mod's "Pricing model"): another model prices every offer anew, so its market too.
-  h.update('rareModel=' + rareModel())
   return (key = h.digest('hex').slice(0, 16))
 }
 

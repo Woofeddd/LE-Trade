@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
+import { valuation } from './data.ts'
 
 export interface NinjaUnique {
   name: string; base: string; variant: string; category: string; icon: string; w: number; h: number
@@ -186,7 +187,18 @@ export function basePriceAt(base: string, influences: string[], ilvl: number, da
   const b = baseByKey.get(`${base}|${inf}`)
   const lo = seriesAt(b?.low, day), hi = seriesAt(b?.high, day)
   if (lo == null || hi == null) return null
-  return lo + (hi - lo) * Math.min(1, (ilvl - 82) / 4)
+  return capBase(base, influences.length > 0, lo + (hi - lo) * Math.min(1, (ilvl - 82) / 4), day)
+}
+
+/** Fun first (valuation.json baseCaps, 2026-12-02): live meta spikes of a 200k-player league (Crude Bow i86 620c, Focused
+ *  Amulet 170d) make bases unaffordable to experiment with in a solo game. Plain bases cost at most plainDiv Div,
+ *  influenced and premium bases (premium list) at most specialDiv Div. */
+function capBase(base: string, influenced: boolean, chaos: number, day: number): number {
+  const caps = valuation.baseCaps
+  if (!caps) return chaos
+  const div = seriesAt(ninja?.currency.divine, day) ?? 199
+  const capDiv = influenced || caps.premium.includes(base) ? caps.specialDiv : caps.plainDiv
+  return Math.min(chaos, capDiv * div)
 }
 
 const forbiddenByKey = new Map((ninja?.forbidden ?? []).map(f => [`${f.jewel}|${f.notable}`, f]))

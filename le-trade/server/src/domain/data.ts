@@ -11,9 +11,21 @@ export interface ValuationTable {
   /** Base types buyers pay more for (best defences / implicit). */
   metaBases: string[]
   minPriceChaos: number
-  /** Which model prices Normal, Magic and Rare items: Hybrid (valuation-hybrid.ts) or Cost-to-Recreate (valuation-c2r.ts).
-   *  LE_RARE_MODEL overrides it (dev, checks). */
-  rareModel?: 'hybrid' | 'c2r'
+  /** Cost-to-Recreate settings (valuation-c2r.ts). */
+  c2r?: {
+    /** Craft steps LocalExile can do (true) or not yet (false). */
+    localExile?: Partial<Record<'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'eldritchSides' | 'awakenerOrb', boolean>>
+    /** Cost factor on a step LocalExile cannot do yet (default 1.5): the path stays priced, a playable one wins when close. */
+    unplayableSurcharge?: number
+    /** Fractured bases from drops: factor on their market term (self-fracturing stays the upper bound). */
+    cluster?: { altSide?: number; wrongPassives?: number; regularFactor?: number; searchW?: number }
+    fracture?: { marketFactor?: number }
+    /** Craft payoff floor: premium for 3 / 4 / 5+ strong mods on the softly damped search cost (knee, exp), at most maxLift x the market price,
+     *  fading to no lift between fadeDiv[0] and fadeDiv[1] Div of search cost. */
+    payoff?: { premium?: number[]; kneeDiv?: number; exp?: number; maxLift?: number; fadeDiv?: number[]; minSearchShare?: number }
+  }
+  /** Price caps for bases (ninja.ts basePriceAt): plain bases plainDiv, influenced and premium bases specialDiv. */
+  baseCaps?: { plainDiv: number; specialDiv: number; premium: string[] }
   /** Awakened supports poe.ninja has no rows for: the template gem's series x a factor per gem (gems.ts). */
   awakenedGems?: { template: string; factor: [number, number] }
 }
@@ -102,7 +114,7 @@ export interface BuyerTypeDef {
 }
 export interface BuyerTable { baseRatePerMinute: number; resaleMinutes?: number; types: BuyerTypeDef[] }
 export interface SellerTypeDef {
-  id: string; label: string; share: DayCurve; factor: { mu: number; sigma: number }
+  id: string; label: string; share: DayCurve; factor: { mu: number; sigma: number; max?: number; maxNormal?: number }
   reprice: { afterHours: number; step: number; floor: number } | null
 }
 export interface SellerTable {

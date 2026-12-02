@@ -1,5 +1,5 @@
 // The mod's /letrade rebuild and /letrade reset confirm (api/le.ts PUT /api/le/time), its "Max new listings per minute"
-// (LE_MAX_RESTOCK) and its "Pricing model" (LE_RARE_MODEL, valuation.ts rareModel).
+// (LE_MAX_RESTOCK); rares are priced by Cost-to-Recreate only.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,7 +8,9 @@ import { Market } from '../src/domain/market.ts'
 import { RateSource } from '../src/domain/rates.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { generateForced } from '../src/domain/generator.ts'
-import { fairValueChaos, rareModel, setRareModel } from '../src/domain/valuation.ts'
+import { fairValueChaos } from '../src/domain/valuation.ts'
+import { estimateCostToRecreate } from '../src/domain/valuation-c2r.ts'
+import { league } from '../src/domain/league.ts'
 
 process.env.LE_MAX_OFFERS = '1500'
 const open = (db = new DatabaseSync(':memory:')) => new Market(db, new SimulatedInventory(db), new RateSource(), 3)
@@ -55,16 +57,14 @@ test('max new listings per minute caps the restock; 0 is the phase pace', () => 
   try { assert.equal(m.restockPerMinute(), pace) } finally { delete process.env.LE_MAX_RESTOCK }
 })
 
-test('pricing model: Cost-to-Recreate prices rares by its own model, hybrid stays the default', () => {
-  assert.equal(rareModel(), process.env.LE_RARE_MODEL === 'c2r' ? 'c2r' : 'hybrid')
-  const was = rareModel()
+test('pricing model: Normal, Magic and Rare items are priced by Cost-to-Recreate only', () => {
   const m = open()
   const rng = new Rng(9)
   const items = Array.from({ length: 40 }, () => generateForced(rng, m.phase, { category: 'armour.chest', ilvl: 84, normal: false, magic: false }))
-  try {
-    setRareModel('hybrid'); const h = items.map(i => fairValueChaos(i, m.phase))
-    setRareModel('c2r'); const c = items.map(i => fairValueChaos(i, m.phase))
-    assert.ok(c.every(v => v >= 1) && h.every(v => v >= 1))
-    assert.ok(c.some((v, i) => v !== h[i]), 'the two models differ somewhere')
-  } finally { setRareModel(was) }
+  // Identified rares without Recombinator or Elevated mods (the only reasons that add value) and no collector's factor:
+  // the price is Cost-to-Recreate's, times this league's category factor.
+  const plain = items.filter(it => it.identified !== false && !it.special && !it.recombined && !(it.mods ?? []).some(x => x.elevated))
+  assert.ok(plain.length >= 20)
+  const f = league().categoryFactor('armour.chest')
+  for (const it of plain) assert.equal(fairValueChaos(it, m.phase), Math.max(1, Math.round(estimateCostToRecreate(it, m.phase).fairChaos * f)), it.name)
 })

@@ -1,6 +1,6 @@
 // Mod profiles from data/rare-matrix.json: what each catalog mod is worth to which build archetype (stat classes,
 // utility vector), used by every pricing model and by reasons.ts / agents/tags.ts / price-check.ts; and the crafting-base
-// floor value of a white base. Split out of valuation-hybrid.ts so Cost-to-Recreate (valuation-c2r.ts) and Hybrid share it.
+// floor value of a white base. Used by Cost-to-Recreate (valuation-c2r.ts), the listing reasons and the stage generator.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
@@ -153,9 +153,6 @@ export interface RareMatrix {
     endgameThresholdDivines: number
     starterScaleByPhase: Record<string, number>
   }
-  /** High-end lift for rares (user 2026-12-02 "highend anpassen"): above kneeDivines (Week-4 Divines) the value is
-   *  multiplied by (value / knee)^exponent, at most maxFactor. enabled: false switches it off. */
-  highEnd?: { enabled: boolean; kneeDivines: number; exponent: number; maxFactor: number }
   /** Mirror-tier rares (mirrorTierChaos): Mirrors of Kalandra for all tier 1 / one mod short. */
   mirrorTier?: {
     allTier1Mirrors: number

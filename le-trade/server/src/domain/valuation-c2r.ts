@@ -16,6 +16,9 @@
 //   9. Fractured Base + Essence/Fossil/Harvest/Eldritch Finish
 //  10. Awakener's Orb (Double-Influenced items)
 //  11. Kingsmarch Recombinator (3.29 2-base recombination for 4–6 mod non-double-influenced items)
+// Steps the pinned LocalExile build cannot do yet (valuation.json c2r.localExile: fossils, Veiled Chaos, Harvest Augment
+// after a metamod, side-wise Eldritch currency, Awakener's Orb) cost c2r.unplayableSurcharge more, so a path a player can
+// repeat in game wins when it comes close; the result names the cheapest path's unplayable steps (localExileSteps).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
@@ -28,6 +31,35 @@ import { valuation as V } from './data.ts'
 import type { Item, ItemMod, Phase, Slot } from './types.ts'
 
 const DB = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'craft-db.json'), 'utf8')) as CostDb
+
+/** Craft steps the pinned LocalExile build can do (valuation.json c2r.localExile; a missing step counts as available).
+ *  A step it cannot do yet stays a priced path (the market's 3.29 crafters can), but dearer by c2r.unplayableSurcharge,
+ *  so a path a player can repeat in LocalExile wins whenever it comes close. LXF.<step> is that step's cost factor. */
+type LxStep = 'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'eldritchSides' | 'awakenerOrb'
+const LX_STEPS: LxStep[] = ['fossils', 'veiledChaos', 'harvestAugmentAfterMetamod', 'eldritchSides', 'awakenerOrb']
+const LX = Object.fromEntries(LX_STEPS.map(k => [k, V.c2r?.localExile?.[k] ?? true])) as Record<LxStep, boolean>
+const LX_SURCHARGE = V.c2r?.unplayableSurcharge ?? 1.5
+/** Craft payoff (valuation.json c2r.payoff): a finished coherent item sells above what crafting it costs. */
+/** Fractured bases bought from drops: their market term x marketFactor (valuation.json c2r.fracture). */
+const FRACTURE = { marketFactor: 1.8, ...V.c2r?.fracture }
+// Cluster jewels (estimateClusterC2R): the share of Alteration rolls with the wanted mod's side, the factor for a
+// cluster of the wrong passive count (not 8 / 12 passives ...), for one with notables buyers do not search for, and the
+// search share exponent on the exact chain's cost.
+const CLUSTER = { altSide: 0.75, wrongPassives: 0.25, regularFactor: 0.2, searchW: 0.8, ...V.c2r?.cluster }
+const PAYOFF = { premium: [1.2, 1.28, 1.35], kneeDiv: 12, exp: 0.75, maxLift: 1.25, fadeDiv: [40, 200], minSearchShare: 0.6, ...V.c2r?.payoff }
+const LXF = Object.fromEntries(LX_STEPS.map(k => [k, LX[k] ? 1 : LX_SURCHARGE])) as Record<LxStep, number>
+/** Markers in a path name for each step (the path names below keep them unique). */
+const LX_MARKERS: Record<LxStep, string[]> = {
+  fossils: ['Fossil ('],
+  veiledChaos: ['Veiled'],
+  harvestAugmentAfterMetamod: ['Harvest Aug ', '-> Aug ', '+ Aug ', 'Aug 3rd'],
+  eldritchSides: ['Eldritch Exalt', 'Eldritch Chaos', 'Eldritch 3-Mod', 'Eldritch ['],
+  awakenerOrb: ["Awakener's Orb"],
+}
+/** The steps of a path (by its name) that LocalExile cannot do yet; empty: a player can craft it in game. */
+export function offLocalExileSteps(pathName: string): LxStep[] {
+  return LX_STEPS.filter(k => !LX[k] && LX_MARKERS[k].some(m => pathName.includes(m)))
+}
 
 /** The (fractional) league day prices are taken at. */
 type PriceDay = number
@@ -113,6 +145,8 @@ export interface C2RResult {
   demandFactor: number
   bestPath: string
   bestDetail: string
+  /** Steps of the cheapest path the pinned LocalExile build cannot do yet (c2r.localExile); empty or absent: craftable in game. */
+  localExileSteps?: string[]
   topPaths: CraftPathQuote[]
   archetype: string
   archetypePop: number
@@ -268,21 +302,37 @@ function entryMaxVal(def: CatalogMod): number {
   return s ? Math.max(Math.abs(s.min), Math.abs(s.max)) : 0
 }
 
-/** Exact CoE fossil weight multiplier for a mod given 1 or 2 fossils. */
-function fossilModMultiplier(def: CatalogMod, fossils: FossilDef[]): number {
+/** Each fossil's tag rules, parsed once ("a+b" = the mod has both tags), and its index in a mod's multiplier table. */
+const FOSSIL_RULES = new Map<FossilDef, { idx: number; rules: [string[], number][] }>()
+Object.values(DB.fossils).forEach((f, idx) => FOSSIL_RULES.set(f, { idx, rules: Object.entries(f.tagMultipliers).map(([k, v]) => [k.split('+'), v]) }))
+/** Per mod: its weight multiplier under each single fossil (profile: the hottest spot of C2R was re-parsing the tag rules
+ *  for every mod x fossil pair of every item; the table is built once per mod on first use). */
+const fossilMultTable = new WeakMap<CatalogMod, Float64Array>()
+
+function singleFossilMultiplier(tags: string[], rules: [string[], number][]): number {
   let mult = 1
-  const tags = def.tags ?? []
+  for (let r = 0; r < rules.length; r++) {
+    const [parts, factor] = rules[r]
+    if (parts.every(p => tags.includes(p))) mult *= factor
+    if (mult === 0) return 0
+  }
+  return mult
+}
+
+/** Exact CoE fossil weight multiplier for a mod given 1 or 2 fossils (the product of the single-fossil multipliers). */
+function fossilModMultiplier(def: CatalogMod, fossils: FossilDef[]): number {
+  let table = fossilMultTable.get(def)
+  if (!table) {
+    table = new Float64Array(FOSSIL_RULES.size)
+    const tags = def.tags ?? []
+    for (const { idx, rules } of FOSSIL_RULES.values()) table[idx] = singleFossilMultiplier(tags, rules)
+    fossilMultTable.set(def, table)
+  }
+  let mult = 1
   for (let i = 0; i < fossils.length; i++) {
-    const tm = fossils[i].tagMultipliers
-    for (const [tagKey, factor] of Object.entries(tm)) {
-      if (tagKey.includes('+')) {
-        const parts = tagKey.split('+')
-        if (parts.every(p => tags.includes(p))) mult *= factor
-      } else {
-        if (tags.includes(tagKey)) mult *= factor
-      }
-      if (mult === 0) return 0
-    }
+    const fr = FOSSIL_RULES.get(fossils[i])
+    mult *= fr ? table[fr.idx] : singleFossilMultiplier(def.tags ?? [], Object.entries(fossils[i].tagMultipliers).map(([k, v]) => [k.split('+'), v]))
+    if (mult === 0) return 0
   }
   return mult
 }
@@ -566,7 +616,7 @@ function solveDirectSpam(
   }
   if (bestEss) quotes.push(bestEss)
 
-  // 4) 1-Socket & 2-Socket Fossil Craft
+  // 4) 1-Socket & 2-Socket Fossil Craft (LXF.fossils: LocalExile has no fossil handler yet)
   const usefulFossils: [string, FossilDef][] = []
   for (let i = 0; i < ALL_FOSSILS.length; i++) {
     const [fName, fDef] = ALL_FOSSILS[i]
@@ -627,7 +677,7 @@ function solveDirectSpam(
       }
     }
   }
-  if (bestFossil) quotes.push(bestFossil)
+  if (bestFossil) quotes.push({ ...bestFossil, costChaos: bestFossil.costChaos * LXF.fossils })
 
   // 5) Harvest Reforge Spam
   let bestHarvest: CraftPathQuote | null = null
@@ -678,6 +728,7 @@ function solvePlus2GemCraft(
   divChaos: number,
   benchFee: number,
 ): CraftPathQuote | null {
+  // Needs Harvest Augment on an item with the "Cannot Roll Attack Modifiers" metamod, which LocalExile refuses (LXF).
   const allGem = preT.find(t => t.primaryClass === 'gem_spell_global')
   const typedGem = preT.find(t => t.primaryClass === 'gem_typed')
   if (!allGem || !typedGem) return null
@@ -717,7 +768,7 @@ function solvePlus2GemCraft(
     sufCost = Math.min(sf?.costChaos ?? Infinity, multimodAlt * 1.45)
   }
 
-  const total = costPlus2Prefixes + remPreCost + sufCost
+  const total = (costPlus2Prefixes + remPreCost + sufCost) * LXF.harvestAugmentAfterMetamod
   return {
     name: `Deterministic +2 Gem (Alt + Cannot Roll Attack + Aug ${elemTag})`,
     costChaos: total,
@@ -748,7 +799,8 @@ function solveMetamodFinishSide(
       const refCost = metaCost + hDef.reforgeCost * curPrice(hDef.color, day)
       const refEv = (refCost / pHit) * 1.15
       if (!best || refEv < best.ev) best = { costPerTry: refCost, pHit, tag: hTag, isAug: false, ev: refEv }
-      const augCost = metaCost + hDef.augmentCost * curPrice(hDef.color, day) + hDef.augmentSacred * pSacred
+      // LocalExile: Augment refuses an item with a metamod (LXF)
+      const augCost = (metaCost + hDef.augmentCost * curPrice(hDef.color, day) + hDef.augmentSacred * pSacred) * LXF.harvestAugmentAfterMetamod
       const augEv = augCost / pHit
       if (augEv < best.ev) best = { costPerTry: augCost, pHit, tag: hTag, isAug: true, ev: augEv }
     }
@@ -770,11 +822,12 @@ function solveMetamodFinishSide(
     const rPlain = sideHitProbability(side, [m], 1.8)
     if (rPlain.prob > 0) {
       const tries = Math.max(1, 1 / rPlain.prob)
-      const cost = tries * (metaCost + pVeiledChaos) + benchFee + rPlain.swapCost
+      const cost = tries * (metaCost + pVeiledChaos) * LXF.veiledChaos + benchFee + rPlain.swapCost
       if (!best || cost < best.costChaos) {
         best = { name: 'Lock 2d + Veiled Chaos', costChaos: cost, detail: `~${tries.toFixed(1)}x (2d + Veiled)` }
       }
-      if (rPlain.prob >= 0.02) {
+      // The open slot slammed: Lock, Exalt, and on a miss Lock + Scour back (playable in LocalExile).
+      if (rPlain.prob >= 0.02 || !LX.veiledChaos) {
         const cEx = tries * (metaCost + 1.6 * pExalt) + benchFee + rPlain.swapCost
         if (!best || cEx < best.costChaos) {
           best = { name: 'Lock 2d + Exalt Slam', costChaos: cEx, detail: `~${tries.toFixed(1)}x (2d + Exalt)` }
@@ -809,7 +862,7 @@ function solveMetamodFinishSide(
       if (h1 && h2) {
         const c1 = (1 / h1.pHit) * h1.costPerTry
         const augDef = DB.harvest[h2.tag]
-        const augPerTry = metaCost + augDef.augmentCost * curPrice(augDef.color, day) + augDef.augmentSacred * pSacred
+        const augPerTry = (metaCost + augDef.augmentCost * curPrice(augDef.color, day) + augDef.augmentSacred * pSacred) * LXF.harvestAugmentAfterMetamod
         const pAugWin = h2.pHit * 0.5
         const total = (c1 + augPerTry) / Math.max(1e-6, pAugWin) + benchFee
         if (!best || total < best.costChaos) {
@@ -820,9 +873,14 @@ function solveMetamodFinishSide(
     const rBoth = sideHitProbability(side, remMods, 2.0)
     if (rBoth.prob > 0) {
       const tries = Math.max(1, 1 / rBoth.prob)
-      const cost = tries * (metaCost + pVeiledChaos) + benchFee + rBoth.swapCost
-      if (!best || cost < best.costChaos) {
-        best = { name: 'Lock 2d + Veiled/Reforge', costChaos: cost, detail: `~${tries.toFixed(1)}x (2d + Veiled)` }
+      const cVeiled = tries * (metaCost + pVeiledChaos) * LXF.veiledChaos + benchFee + rBoth.swapCost
+      if (!best || cVeiled < best.costChaos) {
+        best = { name: 'Lock 2d + Veiled/Reforge', costChaos: cVeiled, detail: `~${tries.toFixed(1)}x (2d + Veiled)` }
+      }
+      // Playable in LocalExile: Lock, Scour the open side, two Exalts per try.
+      const cSlam = tries * (metaCost + curPrice('scour', day) + 2 * pExalt) + benchFee + rBoth.swapCost
+      if (cSlam < best.costChaos) {
+        best = { name: 'Lock 2d + Scour + 2 Exalts', costChaos: cSlam, detail: `~${tries.toFixed(1)}x (2d + Scour + 2 Exalts)` }
       }
     }
     return best
@@ -838,14 +896,16 @@ function solveMetamodFinishSide(
     if (!step1) continue
     const rLast = sideHitProbability(side, [lastMod], 1.0)
     const hLast = bestSideHarvest(lastMod)
-    let step2Cost = Infinity
+    let step2Cost = Infinity, step2Name = 'Exalt'
     if (hLast) {
       const augDef = DB.harvest[hLast.tag]
-      const augPerTry = metaCost + augDef.augmentCost * curPrice(augDef.color, day) + augDef.augmentSacred * pSacred
-      step2Cost = Math.min(step2Cost, (step1.costChaos * 0.67 + augPerTry) / Math.max(1e-6, hLast.pHit * 0.33))
+      const augPerTry = (metaCost + augDef.augmentCost * curPrice(augDef.color, day) + augDef.augmentSacred * pSacred) * LXF.harvestAugmentAfterMetamod
+      step2Cost = (step1.costChaos * 0.67 + augPerTry) / Math.max(1e-6, hLast.pHit * 0.33)
+      step2Name = 'Aug'
     }
     if (rLast.prob > 0) {
-      step2Cost = Math.min(step2Cost, (step1.costChaos + pExalt) / Math.max(1e-6, rLast.prob))
+      const ex = (step1.costChaos + pExalt) / Math.max(1e-6, rLast.prob)
+      if (ex < step2Cost) { step2Cost = ex; step2Name = 'Exalt' }
     }
     // If 4th mod (Helical Ring 4th suffix), multiply cleanly by its 1-mod Harvest/Exalt odds
     let extra4 = 0
@@ -856,7 +916,7 @@ function solveMetamodFinishSide(
     }
     const total = step1.costChaos + step2Cost + extra4 + benchFee
     if (!best3 || total < best3.costChaos) {
-      best3 = { name: `Lock 2d + 2-Mod -> Aug/Exalt 3rd`, costChaos: total, detail: `${step1.name} -> finish 3rd` }
+      best3 = { name: `Lock 2d + 2-Mod -> ${step2Name} 3rd`, costChaos: total, detail: `${step1.name} -> finish 3rd` }
     }
   }
   return best3
@@ -869,9 +929,10 @@ function solveEldritchFinishSide(
   benchFee = 0,
 ): CraftPathQuote | null {
   if (remMods.length === 0) return { name: 'Eldritch Done', costChaos: benchFee, detail: 'Open' }
-  const pEChaos = curPrice('eldritchChaos', day)
-  const pEExalt = curPrice('eldritchExalt', day)
-  const pEAnnul = curPrice('eldritchAnnul', day)
+  // LocalExile's Eldritch orbs act as plain orbs, not on one side (LXF).
+  const pEChaos = curPrice('eldritchChaos', day) * LXF.eldritchSides
+  const pEExalt = curPrice('eldritchExalt', day) * LXF.eldritchSides
+  const pEAnnul = curPrice('eldritchAnnul', day) * LXF.eldritchSides
 
   if (remMods.length === 1) {
     const r = sideHitProbability(side, remMods, 1.8)
@@ -1058,9 +1119,11 @@ function fracturedBaseCostChaos(
   const utilityFactor = m.primaryTier === 'chase' ? 2.2 : m.primaryTier === 'core' ? 0.95 : 0.35
   const ilvlFactor = item.ilvl >= 86 ? 1.6 : item.ilvl >= 84 ? 1.2 : item.ilvl >= 82 ? 0.85 : 0.45
 
+  // Drop market (x FRACTURE.marketFactor: Neon 2026-12-02 found it 1.5-2.2x under the week-4 ranges, e.g. T1 %phys 4.8d
+  // vs 7-13d, +1 gems 4.2d vs 6-11d); self-fracturing (4 tries of base + Fracturing Orb + prep) stays the upper bound.
   const dropFractureMarket =
     baseFloor +
-    18 * Math.pow(1.52, Math.max(0, rarityScore - 4)) * tierFactor * utilityFactor * ilvlFactor * (isTopBase ? 1.45 : 0.70) * (divChaos / 199)
+    FRACTURE.marketFactor * 18 * Math.pow(1.52, Math.max(0, rarityScore - 4)) * tierFactor * utilityFactor * ilvlFactor * (isTopBase ? 1.45 : 0.70) * (divChaos / 199)
 
   return Math.min(selfFractureCost, dropFractureMarket)
 }
@@ -1241,25 +1304,62 @@ function estimateClusterC2R(item: Item, phase: Phase, day: PriceDay, divChaos: n
     } else if (m.tier <= 2 && def.families.some(f => goodSmallFams.has(f))) goodSmall++
   }
 
-  const pAlt = curPrice('alt', day) + 0.05
-  const pFossil = curPrice('res1', day) + priceOf(DB.fossils.Fundamental, day)
-  let craftCost = 0
-  let bestPath = 'Cluster Base Floor'
+  // Craft cost from the theme's own mod pool (generator.ts: a cluster's mods come from its theme's pool), as Craft of
+  // Exile counts it: the wanted mods one after another, the rarest first by Alteration spam, then a Regal and Exalted
+  // slams; each step's failed tries waste the steps before it. Wanted: the meta notables, or, with none, the other notables (they
+  // sell for less: x regularFactor).
+  // The theme by its lines or its name (items from the game or a paste carry no row), else by the generator's row.
+  const themes = baseByName.get(item.baseType)?.cluster?.themes ?? []
+  const lines = new Set(pn?.lines.map(l => l.text) ?? [])
+  const theme = themes.find(t => t.lines.length > 0 && t.lines.every(l => lines.has(l))) ?? themes.find(t => !!themeLine?.endsWith(': ' + t.name))
+    ?? (pn && pn.values.length > 1 ? themes.find(t => t.row === pn.values[0]) : undefined)
+  const pool = theme ? poolOf(theme.pool, item.ilvl).filter(e => e.weight > 0 && (e.def.generation === 1 || e.def.generation === 2)) : []
+  const inPool = (m: ItemMod) => pool.find(e => e.def.id === m.id)
+  const isStack = has35 && item.ilvl >= 84 && ((size === 'Large' && cr.large.stackerPassives.includes(passives))
+    || (size === 'Medium' && cr.medium.stackerPassives.includes(passives)) || (size === 'Small' && cr.small.stackerPassives.includes(passives)))
+  const isGoodPassives = (size === 'Large' && cr.large.notablePassives.includes(passives))
+    || (size === 'Medium' && cr.medium.notablePassives.includes(passives)) || (size === 'Small' && cr.small.notablePassives.includes(passives))
+  const notable = (m: ItemMod) => m.id.startsWith('AfflictionNotable')
+  const isMeta = (m: ItemMod) => !!catalogMods.get(m.id)?.families.some(f => metaNotableFams.has(f))
+  let wantedMods: ItemMod[], factor = 1, what = ''
+  // Stackers (35% effect and good small stats) are made by Alteration or Fossil spam on the whole set at once, not one
+  // mod after another (the chained odds of small stats are far too low): the bench-checked estimate stays.
+  let stackCost = 0
   if (has35 && item.ilvl >= 84) {
-    const isStack = (size === 'Large' && cr.large.stackerPassives.includes(passives))
-      || (size === 'Medium' && cr.medium.stackerPassives.includes(passives))
-      || (size === 'Small' && cr.small.stackerPassives.includes(passives))
-    const tries35 = 220 * Math.pow(6.5, goodSmall)
-    const raw = Math.min(tries35 * pAlt, 18 * Math.pow(4.2, goodSmall) * pFossil)
-    craftCost = raw * (isStack ? 1.0 : 0.25)
-    bestPath = `Cluster 35% Effect + ${goodSmall}x T1/T2 Small (Alt/Fossil)`
-  } else if (metaNot + regNot >= 1) {
-    const isGoodPassives = (size === 'Large' && cr.large.notablePassives.includes(passives))
-      || (size === 'Medium' && cr.medium.notablePassives.includes(passives))
-      || (size === 'Small' && cr.small.notablePassives.includes(passives))
-    const raw = 6 * Math.pow(6.5, metaNot) * Math.pow(2.8, regNot) * (divChaos / 199)
-    craftCost = raw * (isGoodPassives ? 1.0 : 0.20)
-    bestPath = `Cluster ${metaNot} Meta + ${regNot} Reg Notables (Harvest/Fossil)`
+    const pAlt = curPrice('alt', day) + 0.05
+    const pFossil = curPrice('res1', day) + priceOf(DB.fossils.Fundamental, day)
+    stackCost = Math.min(220 * Math.pow(6.5, goodSmall) * pAlt, 18 * Math.pow(4.2, goodSmall) * pFossil) * (isStack ? 1 : CLUSTER.wrongPassives)
+    wantedMods = []
+    what = `Cluster 35% Effect + ${goodSmall}x T1/T2 Small (Alt/Fossil)`
+  } else if (metaNot > 0) {
+    wantedMods = mods.filter(m => notable(m) && isMeta(m))
+    factor = isGoodPassives ? 1 : CLUSTER.wrongPassives
+    what = `Cluster ${metaNot} Meta Notable${metaNot > 1 ? 's' : ''}${regNot ? ` (+${regNot} other)` : ''}`
+  } else {
+    wantedMods = mods.filter(m => notable(m))
+    factor = CLUSTER.regularFactor * (isGoodPassives ? 1 : CLUSTER.wrongPassives)
+    what = `Cluster ${regNot} Notable${regNot > 1 ? 's' : ''}`
+  }
+  const wanted = wantedMods.map(inPool).filter((e): e is PoolEntry => !!e).sort((a, b) => a.weight - b.weight)
+  let craftCost = stackCost
+  let bestPath = stackCost ? what : 'Cluster Base Floor'
+  if (wanted.length) {
+    const steps = [curPrice('alt', day) + 0.05, curPrice('regal', day), curPrice('exalt', day)]
+    const taken = new Set<number>()
+    let cost = 0
+    wanted.forEach((e, k) => {
+      // Alteration: a magic cluster has its mod on this side about CLUSTER.altSide of the time; later steps draw from
+      // every mod whose family is still open.
+      const open = pool.filter(x => !x.def.families.some(f => taken.has(f)))
+      const side = open.filter(x => x.def.generation === e.def.generation).reduce((a, x) => a + x.weight, 0)
+      const all = open.reduce((a, x) => a + x.weight, 0)
+      const p = k === 0 ? CLUSTER.altSide * e.weight / Math.max(1, side) : e.weight / Math.max(1, all)
+      cost = (cost + steps[Math.min(2, k)]) / Math.max(1e-6, p)
+      e.def.families.forEach(f => taken.add(f))
+    })
+    // Search share (as for rares, exact^W): buyers take a cluster with similar notables, so the exact chain overprices.
+    craftCost = Math.pow(cost, CLUSTER.searchW) * factor
+    bestPath = `${what} (Alt + Regal/Exalt)`
   }
 
   const total = Math.max(V.minPriceChaos, Math.round(baseFloor + craftCost))
@@ -1414,6 +1514,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
 
   // 3) Classify each explicit mod: ONLY craft-worthy mods (T1–T3 + high utility, OR Chase Donor/Fracture) enter RNG craft targets!
   const targetMods: TargetModInfo[] = []
+  const elevatedMods: TargetModInfo[] = []
   const deadMods: string[] = []
   let lowUsefulFillerScore = 0
   let preCount = 0, sufCount = 0
@@ -1495,8 +1596,12 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
       text: m.lines[0]?.text ?? m.id,
       archUtility: uArch,
     }
-    const rSingle = sideHitProbability(side, [info], 1.0, [], false, false)
+    // An elevated mod (Maven) is made as the influence mod it elevates, then Orb of Dominance (elevationAddon below).
+    const elevBase = (def.tags ?? []).includes('elevated') ? catalogMods.get((def as CatalogMod & { elevates?: string[] }).elevates?.[0] ?? '') : undefined
+    const probeInfo = elevBase ? { ...info, statIds: elevBase.stats.map(s => s.id), maxStatValue: entryMaxVal(elevBase), tier: elevBase.tier } : info
+    const rSingle = sideHitProbability(side, [probeInfo], 1.0, [], false, false)
     info.pSingle = rSingle.prob > 0 ? rSingle.prob : 0.002
+    if (elevBase) elevatedMods.push(info)
 
     targetMods.push(info)
     sumRollPct += rPct
@@ -1682,7 +1787,14 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   }
 
   const allQuotes: CraftPathQuote[] = []
-  const doubleInfAddon = infCount >= 2 ? curPrice('awakener', day) + 60 : 0
+  // Orb of Dominance (Neon research 2026-12-02): it elevates one influence mod half the time and takes one away the other
+  // half, so an elevated mod costs about 2 x (Orb of Dominance + making the lost influence mod again), each.
+  const elevationAddon = elevatedMods.reduce((a, t) => a + 2 * (curPrice('dominance', day) + curPrice('exalt', day) / Math.max(0.02, t.pSingle)), 0)
+  // An unrevealed Veiled mod is a Veiled Exalted Orb on top (the buyer unveils it, Jun's choice of three): recreating the
+  // item costs that orb once per veiled mod (LocalExile has no Veiled Orbs yet: the unplayable surcharge).
+  const veiledCount = (item.mods ?? []).filter(m => m.veiled).length
+  const veiledAddon = veiledCount * curPrice('veiledExalt', day) * LXF.veiledChaos
+  const doubleInfAddon = (infCount >= 2 ? curPrice('awakener', day) + 60 : 0) + elevationAddon + veiledAddon
 
   for (const dec of decompositions) {
     const tAll = dec.targets
@@ -1816,7 +1928,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
     // Path 10: Awakener's Orb (Double-Influenced Items — e.g. Tailwind+Elusive Boots, Explode+Frenzy Mirror Body!)
     if (infCount >= 2 && tAll.filter(t => t.isInfluence).length >= 2) {
       const infMods = tAll.filter(t => t.isInfluence).slice(0, 2)
-      const pAwak = curPrice('awakener', day)
+      const pAwak = curPrice('awakener', day) * LXF.awakenerOrb // drop-only in LocalExile
       const pAltClick = curPrice('alt', day) + 0.45 * curPrice('aug', day) + 0.06
       const donor1Cost = Math.min(4 * divChaos, (1 / Math.max(1e-4, infMods[0].pSingle * 0.72)) * pAltClick) + 30
       const donor2Cost = Math.min(4 * divChaos, (1 / Math.max(1e-4, infMods[1].pSingle * 0.72)) * pAltClick) + baseFloor
@@ -1840,7 +1952,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
         // If 2 remaining prefixes on Boots (MS + Life): Lock 2d + Veiled Chaos (MS ~35%) + Bench Life is ~6 Div!
         const bootsVeilLife =
           slot === 'boots' && remPre.length === 2 && remPre.some(m => m.primaryClass === 'boots_ms') && remPre.some(m => m.primaryClass === 'life_flat')
-            ? 3.2 * (2 * divChaos + curPrice('veiledChaos', day)) + 4
+            ? 3.2 * (2 * divChaos + curPrice('veiledChaos', day)) * LXF.veiledChaos + 4
             : Infinity
         const finCost = Math.min(fin?.costChaos ?? Infinity, bootsVeilLife)
         if (Number.isFinite(finCost)) {
@@ -1889,7 +2001,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   // demand weight w in [0,1]; the exact cost is reduced in log space by the rarity share of the non-demanded mods:
   //   searchCost = exactCost ^ W,  W = sum(w_i * s_i) / sum(s_i),  s_i = -ln(pSingle_i)
   // Crafted and fractured mods keep w = 1 (their cost is not rarity). All demanded -> W = 1 -> unchanged.
-  const DEM = { tier: [1, 1, 1, 1] as number[], coreTier: [1, 1, 0.8, 0.65, 0.5] as number[], interchangeable: 0.85, support: 0.5, fitLo: 0.40, fitSpan: 0.35, jewelSearch: 3, jewelTail: 0.5 }
+  const DEM = { tier: [1, 1, 1, 1] as number[], coreTier: [1, 1, 0.8, 0.65, 0.5] as number[], interchangeable: 0.85, support: 0.5, fitLo: 0.40, fitSpan: 0.35, jewelSearch: 3, jewelTail: 0.5, gearSearch: 5, gearTail: 0.5 }
   let sumS = 0, sumWS = 0
   // Jewel coherence: crit multis and DoT multis serve different builds (DoT does not crit). The smaller group of the
   // two counts 0.3; a jewel without %life / %ES (non-abyss) counts 0.8 overall.
@@ -1926,14 +2038,22 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   // (e.g. life + matching crit multi + res). Beyond the 3 most demanded mods each further mod counts DEM.jewelTail^rank.
   // Rank by what a buyer filters on first (weight x utility), then by rarity (keeps the dearer mod in the search).
   const ranked = [...targetMods].sort((a, b) => ((b as any).demandWeight * b.utility - (a as any).demandWeight * a.utility) || ((b as any).__s - (a as any).__s))
+  // Gear (2026-12-02): a buyer searches at most gearSearch mods besides chase mods; each further non-chase mod counts
+  // gearTail^k on items with at most one chase mod (6xT1 quivers without a chase mod reached the 0.85 Mirror soft cap;
+  // a 3-chase mirror body is searched by all its mods). The mirror check uses the share
+  // before this tail (a mirror buyer wants every mod).
+  let sumWSFull = 0
   ranked.forEach((t, rank) => {
     const tt = t as TargetModInfo & { demandWeight: number; __s: number }
     if (isJewel && rank >= DEM.jewelSearch && !tt.crafted && !tt.fractured) tt.demandWeight *= Math.pow(DEM.jewelTail, rank - DEM.jewelSearch + 1)
+    sumWSFull += tt.demandWeight * tt.__s
+    if (!isJewel && chaseCount <= 1 && rank >= DEM.gearSearch && !tt.crafted && !tt.fractured && tt.primaryTier !== 'chase') tt.demandWeight *= Math.pow(DEM.gearTail, rank - DEM.gearSearch + 1)
     tt.demandWeight = +tt.demandWeight.toFixed(2)
     sumS += tt.__s; sumWS += tt.demandWeight * tt.__s
   })
   const searchShare = sumS > 0 ? sumWS / sumS : 1
-  const rawCraftChaos = exactCraftChaos > 1 ? Math.exp(Math.log(exactCraftChaos) * searchShare) : exactCraftChaos
+  const searchShareFull = sumS > 0 ? sumWSFull / sumS : 1
+  let rawCraftChaos = exactCraftChaos > 1 ? Math.exp(Math.log(exactCraftChaos) * searchShare) : exactCraftChaos
 
   // ---------- Demand / Ground-Drop Supply Curve (Strictly Monotonic in sumUtility!) ----------
   // Using sumUtility (NOT avgUtility) guarantees swapping a useful mod for junk ALWAYS decreases price!
@@ -1961,14 +2081,20 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   demandFactor *= 0.72 + 0.36 * Math.pow(Math.min(1, archPop), 0.35)
 
   // Dead-mod / full-side brick penalty (any non-target/low-tier filler occupying the 3rd slot blocks bench/metamod!)
-  let brickFactor = 1.0
-  if (preCount >= maxPre && nonTargetPre >= 1) {
-    brickFactor *= isEldritchEligible ? (nonTargetPre >= 2 ? 0.52 : 0.72) : (nonTargetPre >= 2 ? 0.42 : 0.62)
-  }
-  if (sufCount >= maxSuf && nonTargetSuf >= 1) {
-    brickFactor *= isEldritchEligible ? (nonTargetSuf >= 2 ? 0.52 : 0.72) : (nonTargetSuf >= 2 ? 0.42 : 0.62)
-  }
-  if (deadMods.length > 0) brickFactor *= Math.pow(0.95, deadMods.length)
+  const sideBrick = (full: boolean, nonTarget: number) =>
+    full && nonTarget >= 1 ? (isEldritchEligible ? (nonTarget >= 2 ? 0.52 : 0.72) : (nonTarget >= 2 ? 0.42 : 0.62)) : 1
+  const brickPre = sideBrick(preCount >= maxPre, nonTargetPre) * Math.pow(0.95, deadPre)
+  const brickSuf = sideBrick(sufCount >= maxSuf, nonTargetSuf) * Math.pow(0.95, deadSuf)
+  // Craft half (Neon 2026-12-02 Q5): all target mods on one side, only filler on the other. The good side is worth its
+  // clean price less the clean-up (Prefixes/Suffixes Cannot Be Changed + Scour, ~2.1 Div): straight when the other side has
+  // an open slot or takes Eldritch Annuls, half of it when both sides are full (one Annul, 50% to hit filler). The
+  // percent brick stays as the floor (cheap halves are worn, not cleaned) and for mixed sides.
+  const tgtPreN = targetMods.filter(t => t.kind === 'prefix').length, tgtSufN = targetMods.filter(t => t.kind === 'suffix').length
+  const halfSide: 'prefix' | 'suffix' | null = isJewel || item.corrupted || item.mirrored ? null
+    : tgtPreN >= 2 && tgtSufN === 0 && nonTargetSuf >= 1 ? 'prefix'
+      : tgtSufN >= 2 && tgtPreN === 0 && nonTargetPre >= 1 ? 'suffix' : null
+  const brickOther = halfSide === 'prefix' ? brickSuf : halfSide === 'suffix' ? brickPre : 1
+  const brickFactor = halfSide ? brickPre * brickSuf / brickOther : brickPre * brickSuf
 
   // Base desirability & monotonic iLvl craftability bonus
   const isTopBase = TOP_BASES.has(item.baseType) || (base ? base.dropLevel >= 73 : false)
@@ -1985,19 +2111,23 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
     strongCount >= maxPre + maxSuf &&
     t1Count >= maxPre + maxSuf - 1 &&
     chaseCount >= 2 &&
-    searchShare >= 0.95 &&
+    searchShareFull >= 0.95 &&
     deadMods.length === 0 &&
     !isEldritchEligible &&
     !isJewel &&
     (slot === 'weapon' || infCount >= 1 || !!item.synthesised)
+  // A mirror buyer wants every mod: no search tail.
+  if (isTrueMirrorCandidate && exactCraftChaos > 1) rawCraftChaos = Math.exp(Math.log(exactCraftChaos) * searchShareFull)
 
   // Craft-Byproduct Subsidization (real PoE crafting economics):
   // When crafting a non-Mirror 4-5 mod item whose strict all-T1 Craft-of-Exile cost exceeds ~5 Div,
   // crafters sell near-miss T1/T2 outcomes along the way, pulling net market price below strict single-target EV!
   let netCraftChaos = rawCraftChaos
   if (!isTrueMirrorCandidate) {
-    const knee = isJewel ? 2.5 * divChaos : 5.0 * divChaos
-    const exp = isJewel ? 0.48 : 0.60
+    // Jewels (2026-12-02: 2.5d ^0.48 -> 1.5d ^0.42): 4-mod crit/life jewels sat at 26-40d (corridor 5-15d). Their exact
+    // craft cost (thousands of Div, Chaos/Harvest only: no bench, no metamods) is far from what they trade at.
+    const knee = isJewel ? 1.5 * divChaos : 5.0 * divChaos
+    const exp = isJewel ? 0.42 : 0.60
     if (netCraftChaos > knee) {
       netCraftChaos = knee * Math.pow(netCraftChaos / knee, exp)
     }
@@ -2005,14 +2135,48 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
 
   let craftMarketChaos = netCraftChaos * demandFactor * brickFactor * baseDesirability * ilvlBonus * rollFactor
 
+  // Craft payoff (fun first, 2026-12-02): crafting must pay. A finished item with 3+ strong mods that a buyer searches for
+  // (search share >= minSearchShare), on an open (unbricked) base, sells for at least premium x what crafting the
+  // searched mods costs, damped softly (knee 12d, ^0.75: the byproduct damping above is the live market, where buying
+  // beats crafting), but at most maxLift x the market price: the craft estimate is rough, and buying upgrades is the other
+  // half of the progression (a flat ceiling instead squeezed +2 amulets onto +1 amulets). The lift fades from maxLift at
+  // a search cost of fadeDiv[0] to none at fadeDiv[1] (log scale): such items come from luck, not from targeted crafts.
+  let payoffFloor = 0
+  if (!isJewel && strongCount >= 3 && searchShare >= PAYOFF.minSearchShare && brickFactor >= 0.95 && rawCraftChaos > 0) {
+    const knee = PAYOFF.kneeDiv * divChaos
+    const soft = rawCraftChaos > knee ? knee * Math.pow(rawCraftChaos / knee, PAYOFF.exp) : rawCraftChaos
+    const premium = PAYOFF.premium[Math.min(2, strongCount - 3)]
+    const [f0, f1] = PAYOFF.fadeDiv.map(d => d * divChaos)
+    const fade = rawCraftChaos <= f0 ? 0 : rawCraftChaos >= f1 ? 1 : Math.log(rawCraftChaos / f0) / Math.log(f1 / f0)
+    payoffFloor = Math.min(premium * soft * rollFactor, (PAYOFF.maxLift - (PAYOFF.maxLift - 1) * fade) * craftMarketChaos)
+  }
+
   const __f: string[] = []
   const __c = (x: number) => (x >= divChaos ? `${(x / divChaos).toFixed(2)}d` : `${Math.round(x)}c`)
+  if (veiledCount) __f.push(`unrevealed veiled ${veiledCount}: Veiled Exalted Orb, + ${__c(veiledAddon)} on every path`)
+  if (elevatedMods.length) __f.push(`elevated ${elevatedMods.length}: Orb of Dominance 50/50, + ${__c(elevationAddon)} on every path`)
   __f.push(`exact craft = ${__c(exactCraftChaos)} (cheapest of ${allQuotes.length} paths: ${bestQuote.name})`)
+  const __lx = offLocalExileSteps(bestQuote.name)
+  if (__lx.length) __f.push(`not craftable in LocalExile yet: ${__lx.join(', ')} (priced x${LX_SURCHARGE})`)
   __f.push(`buyer search share W = ${searchShare.toFixed(3)} (mod weights ${targetMods.map(t => (t as TargetModInfo & { demandWeight?: number }).demandWeight).join(', ')}) -> search cost = exact^W = ${__c(rawCraftChaos)}`)
-  if (netCraftChaos !== rawCraftChaos) __f.push(`byproduct damping: knee ${__c(isJewel ? 2.5 * divChaos : 5 * divChaos)} * (raw/knee)^${isJewel ? 0.48 : 0.60} = ${__c(netCraftChaos)}`)
+  if (netCraftChaos !== rawCraftChaos) __f.push(`byproduct damping: knee ${__c(isJewel ? 1.5 * divChaos : 5 * divChaos)} * (raw/knee)^${isJewel ? 0.42 : 0.60} = ${__c(netCraftChaos)}`)
   else if (isTrueMirrorCandidate) __f.push('mirror candidate: no byproduct damping')
   __f.push(`demand = ${demandFactor.toFixed(3)} (strong ${strongCount}, chase ${chaseCount}, sumUtility ${sumUtility.toFixed(2)}, archetype "${archName}" pop ${archPop.toFixed(2)})`)
   __f.push(`market = ${__c(netCraftChaos)} * demand ${demandFactor.toFixed(3)} * brick ${brickFactor.toFixed(3)} * base ${baseDesirability.toFixed(2)} * ilvl ${ilvlBonus.toFixed(2)} * rolls ${rollFactor.toFixed(3)} = ${__c(craftMarketChaos)}`)
+  if (payoffFloor > craftMarketChaos) {
+    __f.push(`craft payoff: min(${PAYOFF.premium[Math.min(2, strongCount - 3)]} * soft(search ${__c(rawCraftChaos)}, knee ${PAYOFF.kneeDiv}d ^${PAYOFF.exp}) * rolls, lift up to ${PAYOFF.maxLift} fading ${PAYOFF.fadeDiv.join('-')}d * market) = ${__c(payoffFloor)}`)
+    craftMarketChaos = payoffFloor
+  }
+  if (halfSide) {
+    const otherFull = halfSide === 'prefix' ? sufCount >= maxSuf : preCount >= maxPre
+    const cleanUp = 2.1 * divChaos * (otherFull && isEldritchEligible ? LXF.eldritchSides : 1)
+    const clean = Math.max(0, craftMarketChaos - cleanUp)
+    const halfValue = otherFull && !isEldritchEligible ? 0.5 * clean : clean
+    const brickValue = craftMarketChaos * brickOther
+    const v = Math.max(halfValue, brickValue)
+    __f.push(`craft half (${halfSide}es): clean ${__c(craftMarketChaos)} - clean-up ${__c(cleanUp)}${otherFull && !isEldritchEligible ? ' x 0.5 (both sides full)' : ''} = ${__c(halfValue)}, brick ${brickOther.toFixed(3)} = ${__c(brickValue)} -> ${__c(v)}`)
+    craftMarketChaos = v
+  }
   // Ready-to-wear floor (2026-12-02, replaces the starter fallback): nobody crafts T3-T6 life/res gear, it is bought for
   // the time it saves (poe-ninja-329-macro-analysis.md: starter items 5-30c, chaos-anchored). readiness = sum over the
   // archetype's mods of utility * (1 - 0.85 * tier rank). Floor = 1.7 * readiness^2.31, at most 60c; not jewels/flasks.
@@ -2077,6 +2241,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
     demandFactor: +demandFactor.toFixed(3),
     bestPath: bestQuote.name,
     bestDetail: bestQuote.detail,
+    localExileSteps: offLocalExileSteps(bestQuote.name),
     topPaths: allQuotes.slice(0, 3).map(q => ({ ...q, costChaos: Math.round(q.costChaos) })),
     archetype: archName,
     archetypePop: archPop,

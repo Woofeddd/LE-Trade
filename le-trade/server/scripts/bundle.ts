@@ -1,4 +1,5 @@
-// Bundles the server for the le-trade-bridge mod (ADR 0007): dist/le-trade-server.mjs, with data/ and web/dist beside it,
+// Bundles the server for the le-trade-bridge mod (ADR 0007): dist/le-trade-server.mjs and its fill worker
+// dist/le-trade-worker.mjs, with data/ and web/dist beside it,
 // run by LocalExile's own Node (Tools\node\node.exe). No node_modules at the player's: fastify is inside the bundle,
 // SQLite is Node's own. Usage: npm run bundle -w server (builds the web UI first when web/dist is missing).
 import { cpSync, existsSync, rmSync, statSync } from 'node:fs'
@@ -14,8 +15,10 @@ if (!existsSync(join(webDist, 'trade.html'))) throw new Error('web/dist is missi
 rmSync(out, { recursive: true, force: true })
 const started = Date.now()
 await build({
-  entryPoints: [join(server, 'src', 'index.ts')],
-  outfile: join(out, 'le-trade-server.mjs'),
+  // The server, and the worker threads of a market fill (domain/listing-worker.ts), which the server starts beside it.
+  entryPoints: { 'le-trade-server': join(server, 'src', 'index.ts'), 'le-trade-worker': join(server, 'src', 'domain', 'listing-worker.ts') },
+  outdir: out,
+  outExtension: { '.js': '.mjs' },
   bundle: true,
   platform: 'node',
   format: 'esm',
@@ -33,4 +36,4 @@ await build({
 cpSync(join(server, 'src', 'data'), join(out, 'data'), { recursive: true })
 cpSync(webDist, join(out, 'web', 'dist'), { recursive: true })
 const size = statSync(join(out, 'le-trade-server.mjs')).size
-console.log(`bundled in ${Date.now() - started} ms: dist/le-trade-server.mjs (${(size / 1024).toFixed(0)} KB), data/, web/dist/`)
+console.log(`bundled in ${Date.now() - started} ms: dist/le-trade-server.mjs (${(size / 1024).toFixed(0)} KB), dist/le-trade-worker.mjs, data/, web/dist/`)

@@ -18,7 +18,7 @@ interface Listings { searchId: string; total: number; rows: ListingRow[] }
 interface PriceCheck {
   kind: 'item' | 'gem' | 'currency' | 'map' | 'unknown'
   title: string; fairValueChaos: number | null; rates: { divine: number; mirror: number }; leagueDay: number
-  breakdown?: { archetype: string | null; strong: number; strongT1: number; dead: number }
+  breakdown?: { archetype: string | null; strong: number; strongT1: number; dead: number; path?: string; notInLocalExile?: string[]; formula?: string[] }
   item?: ApiItem; historyKey?: string; filters: FilterRow[]
   query?: { query: { stats?: { type: string; filters: { id: string; value?: { min?: number } }[] }[] } & Record<string, unknown>; sort: Record<string, string> }
   listings?: Listings; warnings: { line: string; label: string; level: string }[]; unmatched: string[]
@@ -200,6 +200,14 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
           <span v-if="result.breakdown.dead" class="dead">{{ result.breakdown.dead }} dead</span>
           <span v-if="result.approximate" class="approx" title="Plain Ctrl+C: summed lines, prefix and suffix not told apart. Ctrl+Alt+C is exact.">approx.</span>
         </div>
+        <div v-if="result.breakdown?.path" class="craft-path">
+          <span class="dim">Cheapest craft:</span> {{ result.breakdown.path }}
+          <span v-if="result.breakdown.notInLocalExile?.length" class="not-lx" :title="'Not in LocalExile yet: ' + result.breakdown.notInLocalExile.join(', ')">not craftable in LocalExile yet</span>
+        </div>
+        <details v-if="result.breakdown?.formula?.length" class="formula">
+          <summary>Price formula</summary>
+          <div v-for="(l, i) in result.breakdown.formula" :key="i">{{ l }}</div>
+        </details>
 
         <div v-if="result.warnings.length || result.kind === 'map'" class="warnings">
           <div v-for="w in result.warnings" :key="w.line" :class="['warn', w.level]"><b>{{ w.label }}</b> {{ w.line }}</div>
@@ -280,6 +288,11 @@ html:has(.overlay.hosted), html:has(.overlay.hosted) body { overflow: hidden; mi
 .breakdown { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
 .breakdown .arch { color: var(--text-light); }
 .breakdown .dead { color: #c55; }
+.craft-path { margin: 0 0 6px; font-size: 12px; }
+.craft-path .not-lx { margin-left: 6px; color: #d9a441; border-bottom: 1px dotted; cursor: help; }
+.formula { margin: 0 0 6px; font-size: 11px; color: var(--text-light); }
+.formula summary { cursor: pointer; }
+.formula div { font-family: monospace; white-space: pre-wrap; padding-left: 8px; }
 .breakdown .approx { color: #d9a441; border-bottom: 1px dotted; cursor: help; }
 
 .warnings { margin: 6px 0; }

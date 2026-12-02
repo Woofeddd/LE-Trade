@@ -44,7 +44,8 @@ export interface CatalogUnique {
   corrupted: boolean
   implicits: { mod: string; ranges?: Record<string, [number, number]> }[]
   mods: { mod: string; ranges?: Record<string, [number, number]> }[]
-  groups?: { count: number; options: { mod: string; weight: number }[] }[]
+  /** Random roll groups: `count` of the options; highCount from item level highLevel (world.db unique_item_roll_groups). */
+  groups?: { count: number; highLevel?: number; highCount?: number; options: { mod: string; weight: number }[] }[]
   variants?: { name: string; weight: number; mods: string[] }[]
   /** Mutated mods its Foulborn version can carry. */
   foulborn?: string[]

@@ -422,14 +422,17 @@ for (const u of wq('SELECT * FROM unique_items WHERE enabled = 1')) {
   const roll = (r: Line) => {
     const out: Line = { mod: r.mod }
     const own = ranges.filter(x => x.ord === r.ord && x.mod === r.mod && !!x.implicit === !!r.implicit)
-    if (own.length) out.ranges = Object.fromEntries(own.map(x => [x.stat, [x.min, x.max]]))
+    // Timeless jewels: world.db counts the seed as stat 0 (the tree version is fixed); in the mod it is stat 1 (Brutal
+    // Restraint had its tree version rolled 500-8000 and rendered only "Historic").
+    const at = (x: Line) => (String(r.mod).startsWith('UniqueJewelAlternateTree') && x.stat === 0 ? 1 : x.stat)
+    if (own.length) out.ranges = Object.fromEntries(own.map(x => [at(x), [x.min, x.max]]))
     return out
   }
   const implicits = u.own_implicits ? rows.filter(r => r.implicit).filter(r => useMod(r.mod, true)).map(roll)
     : (catBase?.implicits ?? []).filter((m: string) => useMod(m, true)).map((m: string) => ({ mod: m }))
   const mods = rows.filter(r => !r.implicit).filter(r => useMod(r.mod, false)).map(roll)
   const groups = (uGroups.get(key(u)) ?? []).map(g => ({
-    count: g.count,
+    count: g.count, ...(g.high_level ? { highLevel: g.high_level, highCount: g.high_level_count } : {}),
     options: (uOptions.get(key(u)) ?? []).filter(o => o.grp === g.grp && useMod(o.mod, false)).map(o => ({ mod: o.mod, weight: o.weight })),
   })).filter(g => g.options.length)
   const variants = (uVariants.get(key(u)) ?? []).map(v => ({

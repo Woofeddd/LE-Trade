@@ -1,5 +1,5 @@
 // PLAN-OVERLAY.md phase 1: POST /api/le/price-check. The game's item text -> what LE.trade makes of it: Fair Value (the
-// hybrid model for normal, magic and rare items, poe.ninja day prices for uniques and gems, Faustus's exchange for
+// Cost-to-Recreate model for normal, magic and rare items, poe.ninja day prices for uniques and gems, Faustus's exchange for
 // currency), the rare's archetype, its mods as search filters, and the cheapest comparable offers on the market now.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,7 +14,7 @@ import { league } from './league.ts'
 import { historyKey, historyLabel, type HistoryPoint } from './history.ts'
 import { fairValueChaos } from './valuation.ts'
 import { getModProfile, isModUseful } from './mod-profile.ts'
-import { hybridExplain } from './valuation-hybrid.ts'
+import { estimateCostToRecreate } from './valuation-c2r.ts'
 import type { Market } from './market.ts'
 import type { Item, ItemMod } from './types.ts'
 
@@ -49,8 +49,9 @@ export interface PriceCheck {
   fairValueChaos: number | null
   rates: { divine: number; mirror: number }
   leagueDay: number
-  /** Normal, magic and rare items: the hybrid model's view. */
-  breakdown?: { archetype: string | null; strong: number; strongT1: number; dead: number }
+  /** Normal, magic and rare items: Cost-to-Recreate's view (build archetype, the mods a buyer searches for, the cheapest
+   *  craft path, its steps LocalExile cannot do yet, the price formula step by step). */
+  breakdown?: { archetype: string | null; strong: number; strongT1: number; dead: number; path?: string; notInLocalExile?: string[]; formula?: string[] }
   item?: ReturnType<typeof itemJson>
   historyKey?: string
   filters: FilterRow[]
@@ -189,7 +190,7 @@ function checkItem(p: ParsedText, market: Market, blank: Pick<PriceCheck, 'rates
     if (e instanceof GameItemError) return { ...blank, kind: 'unknown', title, fairValueChaos: null, message: e.message }
     throw e
   }
-  const explain = item.rarity !== 'unique' && item.identified !== false ? hybridExplain(item, market.phase) : null
+  const explain = item.rarity !== 'unique' && item.identified !== false ? estimateCostToRecreate(item, market.phase) : null
   const fair = fairValueChaos(item, market.phase)
   const filters = item.identified === false ? [] : filtersOf(item)
   const { query, listings, relaxed } = relaxedSearch(item, filters, market)
@@ -197,7 +198,11 @@ function checkItem(p: ParsedText, market: Market, blank: Pick<PriceCheck, 'rates
   return {
     ...blank, kind: 'item', title, fairValueChaos: fair, item: itemJson(item, LEAGUE), historyKey: key, history: historyOf(market, key),
     ...(relaxed.length ? { relaxed } : {}),
-    ...(explain ? { breakdown: { archetype: explain.archetype, strong: explain.strong, strongT1: explain.strongT1, dead: explain.dead } } : {}),
+    ...(explain ? { breakdown: {
+      archetype: explain.archetype || null, strong: explain.targetMods.length, strongT1: explain.targetMods.filter(t => t.tier === 1).length,
+      dead: explain.deadMods.length, ...(explain.bestPath ? { path: explain.bestPath } : {}),
+      ...(explain.localExileSteps?.length ? { notInLocalExile: explain.localExileSteps } : {}), ...(explain.formula?.length ? { formula: explain.formula } : {}),
+    } } : {}),
     filters, query, listings, unmatched: m.unmatched,
     approximate: !p.advanced || m.mods.some(x => !x.exact),
   }

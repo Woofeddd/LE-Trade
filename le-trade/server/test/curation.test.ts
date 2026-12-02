@@ -17,7 +17,7 @@ const phase = phaseTable.phases.find(p => p.id === 'week4')!
 const rare = (rng: Rng, category: string) => generateForced(rng, phase, { category, ilvl: 84, normal: false, magic: false })
 
 test('boots without movement speed are worth little, or what their white base is worth', () => {
-  // Rares are priced without the reasons' cap (reasons only decide what is listed); the boots rule is the hybrid model's.
+  // Rares are priced without the reasons' cap (reasons only decide what is listed); the boots rule is the pricing model's.
   const rng = new Rng(21)
   let boots = 0
   for (let i = 0; i < 600; i++) {
@@ -25,7 +25,7 @@ test('boots without movement speed are worth little, or what their white base is
     if (it.identified === false) continue // bought as a base (its price is the base's)
     const r = reasonsOf(it)
     const ms = (it.mods ?? []).some(m => catalogMods.get(m.id)?.stats.some(x => x.id === 'base_movement_velocity_+%')) // crafted MS too
-    // The hybrid boots rule leaves influenced, fractured, Eldritch and synthesised boots alone (they are crafting bases).
+    // The boots rule leaves influenced, fractured, Eldritch and synthesised boots alone (they are crafting bases).
     if (ms || it.influences || it.fractured || it.eldritch || it.synthesised || r.some(x => ['recombined', 'special'].includes(x))) continue
     const v = fairValueChaos(it, phase)
     // Never below the white base (it could be scoured), so a premium base keeps its price without movement speed.
@@ -105,20 +105,4 @@ test('dear armour comes linked and qualitied, dear gear with coloured sockets', 
   assert.ok(it.sockets[0].length >= 4 && !it.sockets[0].includes('W'), it.sockets.join(' '))
   const q = { ...it, id: it.id + 'q', quality: 30 }, base = { ...it, quality: 20 }
   assert.ok(fairValueChaos(q, phase) >= fairValueChaos(base, phase))
-})
-
-test('high-end lift: 1 up to the knee, then rising smoothly, never above maxFactor (rare-matrix.json highEnd)', async () => {
-  const { highEndFactor } = await import('../src/domain/valuation-hybrid.ts')
-  const h = rareMatrix.highEnd!
-  assert.ok(h, 'rare-matrix.json has highEnd')
-  if (!h.enabled) { assert.equal(highEndFactor(1e9), 1); return }
-  const div = 193
-  assert.equal(highEndFactor(h.kneeDivines * div * 0.9), 1)
-  let last = 1
-  for (const d of [h.kneeDivines * 1.5, h.kneeDivines * 3, h.kneeDivines * 10, h.kneeDivines * 100]) {
-    const f = highEndFactor(d * div)
-    assert.ok(f >= last && f <= h.maxFactor, `${d} div: ${f}`)
-    last = f
-  }
-  assert.equal(highEndFactor(1e9), h.maxFactor)
 })

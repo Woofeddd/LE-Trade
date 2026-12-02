@@ -230,7 +230,7 @@
       {
         "id": "influence_chase",
         "tier": "chase",
-        "note": "High-impact influence-only & stacker mods: Tailwind, Elusive, Additional Curse, Explode, Base Attack/Spell Crit, Cooldown Recovery, Aura Effect, Double Damage, Culling Strike, Curse on Hit, %Attributes.",
+        "note": "True chase influence mods (Neon 2026-12-02 0705 section 6): Tailwind, Elusive, Additional Curse, Explode (body), Base Attack/Spell Crit, Cooldown Recovery, Non-Curse Aura Effect, Double Damage, %Attributes. The rest of the former list is influence_good / influence_support.",
         "match": {
           "families": [
             132,
@@ -257,14 +257,39 @@
             "^(attack|spell)_additional_critical_strike_chance_permyriad$",
             "^base_cooldown_speed_\\+%$",
             "^non_curse_aura_effect_\\+%$",
-            "chance_to_deal_double_damage_%",
-            "^curse_on_hit_level_",
-            "^reduce_enemy_elemental_resistance_%$",
+            "^chance_to_deal_double_damage_%$",
+            "^(intelligence|strength|dexterity|all_attributes)_\\+%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "influence_good",
+        "tier": "core",
+        "note": "Good influence mods, not chase (Neon 0705 section 6): spell double damage, penetration / resistance reduction, mace explode, culling strike, curse on hit (caused 1228d rings as chase), damage per power/frenzy charge.",
+        "match": {
+          "statIdPatterns": [
+            "^spell_chance_to_deal_double_damage_%$",
             "^local_elemental_penetration_%$",
-            "^damage_\\+%_per_(power|frenzy|endurance)_charge$",
+            "^reduce_enemy_elemental_resistance_%$",
+            "^explode_on_kill_%_fire_damage_to_deal$",
+            "^kill_enemy_on_hit_if_under_10%_life$",
+            "^curse_on_hit_level_",
+            "^damage_\\+%_per_(power|frenzy)_charge$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "influence_support",
+        "tier": "support",
+        "note": "Niche influence mods (Neon 0705 section 6): damage per endurance charge, single aura effect on weapons, onslaught on kill, double damage if stunned recently.",
+        "match": {
+          "statIdPatterns": [
+            "^damage_\\+%_per_endurance_charge$",
             "_aura_effect_\\+%$",
             "^chance_to_gain_onslaught_on_kill",
-            "^(intelligence|strength|dexterity|all_attributes)_\\+%$"
+            "^chance_to_deal_double_damage_%_if_have_stunned_an_enemy_recently$"
           ],
           "requirePositive": true
         }
@@ -795,6 +820,26 @@
             "^spell_critical_strike_chance_\\+%$",
             "^spell_(minimum|maximum)_added_(fire|cold|lightning|physical|chaos)_damage",
             "^(fire|cold|lightning|chaos|physical|damage_over_time)_damage_\\+%$"
+          ],
+          "requirePositive": true
+        }
+      },
+      {
+        "id": "minion_support",
+        "tier": "support",
+        "note": "Minion filler (Neon 0705 section 6B): family 5557 is shared by poison (core), bleed and ignite; regen, leech, taunt, blind, hinder, movement speed, life, resistances are support or worse.",
+        "match": {
+          "statIdPatterns": [
+            "^minion_bleed_on_hit_with_attacks_%$",
+            "^minion_chance_to_ignite_%$",
+            "^minion_life_regeneration_rate_per_(second|minute_%)$",
+            "^minion_life_leech_from_any_damage_permyriad$",
+            "^minion_attacks_chance_to_(taunt|blind)_on_hit_%$",
+            "^minion_spells_chance_to_hinder_on_hit_%$",
+            "^minion_movement_speed_\\+%$",
+            "^minion_maximum_life_\\+%$",
+            "^minion_(elemental|chaos)_resistance_%$",
+            "^cast_speed_\\+%_if_player_minion_has_been_killed_recently$"
           ],
           "requirePositive": true
         }
@@ -1565,7 +1610,9 @@
           "defensive_buff_utility": 0.8,
           "enchant_skill_chase": 0.85,
           "enchant_skill_support": 0.42,
-          "niche_utility": 0.05
+          "niche_utility": 0.05,
+          "influence_good": 0.75,
+          "influence_support": 0.35
         }
       },
       {
@@ -1615,7 +1662,9 @@
           "enchant_skill_chase": 0.85,
           "enchant_skill_support": 0.42,
           "niche_utility": 0.05,
-          "attr_stack_chase": 0.98
+          "attr_stack_chase": 0.98,
+          "influence_good": 0.75,
+          "influence_support": 0.35
         }
       },
       {
@@ -1685,7 +1734,9 @@
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
           "niche_utility": 0.05,
-          "attr_stack_chase": 0.98
+          "attr_stack_chase": 0.98,
+          "influence_good": 0.712,
+          "influence_support": 0.332
         }
       },
       {
@@ -1750,7 +1801,9 @@
           "niche_utility": 0.05,
           "attr_stack_chase": 0.98,
           "attr": 0.58,
-          "leech": 0.45
+          "leech": 0.45,
+          "influence_good": 0.712,
+          "influence_support": 0.332
         }
       },
       {
@@ -1817,7 +1870,9 @@
           "niche_utility": 0.05,
           "attr_stack_chase": 0.98,
           "attr": 0.62,
-          "leech": 0.45
+          "leech": 0.45,
+          "influence_good": 0.75,
+          "influence_support": 0.35
         }
       },
       {
@@ -1882,7 +1937,9 @@
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
           "niche_utility": 0.05,
-          "attr": 0.58
+          "attr": 0.58,
+          "influence_good": 0.712,
+          "influence_support": 0.332
         }
       },
       {
@@ -1936,7 +1993,10 @@
           "enchant_skill_support": 0.45,
           "offensive_generic_support": 0.45,
           "niche_utility": 0.05,
-          "attr": 0.55
+          "attr": 0.55,
+          "influence_good": 0.675,
+          "influence_support": 0.315,
+          "minion_support": 0.3
         }
       },
       {
@@ -1978,7 +2038,9 @@
           "ailment_immune_avoid": 0.78,
           "defensive_buff_utility": 0.85,
           "enchant_skill_chase": 0.82,
-          "niche_utility": 0.05
+          "niche_utility": 0.05,
+          "influence_good": 0.712,
+          "influence_support": 0.332
         }
       },
       {
@@ -2018,7 +2080,10 @@
           "ailment_immune_avoid": 0.82,
           "defensive_buff_utility": 0.72,
           "offensive_generic_support": 0.4,
-          "niche_utility": 0.2
+          "niche_utility": 0.2,
+          "influence_good": 0.675,
+          "influence_support": 0.315,
+          "minion_support": 0.285
         }
       },
       {
@@ -4148,13 +4213,6 @@
       "junkFactor": 1,
       "note": "Evaluates Lab Helmet/Boot/Glove Enchants, Heist Tempering/Tailoring Enchants, and Kingsmarch Runesmithing Weapon Enchants (excluding Cluster passive-count enchants)."
     }
-  },
-  "highEnd": {
-    "note": "High-end lift (user 2026-12-02: 'highend anpassen, aber noted falls mir das nicht passt'). Rares above kneeDivines (Week-4 value) are multiplied by (value / knee)^exponent, at most maxFactor, before the league-day scaling. Holdouts #1/#2 had every remaining miss low and in the high end (1.3-1.9x). Switch off with enabled: false (back to the 2026-12-01 prices).",
-    "enabled": true,
-    "kneeDivines": 4,
-    "exponent": 0.25,
-    "maxFactor": 1.5
   },
   "mirrorTier": {
     "_note": "Opus + Neon 2026-12-01 (user decision + Holdout #1 fix): only true Mirror-Service caliber items are priced in Mirrors — 6x T1 (1.0M) or 5x T1 + 1x T2 (0.3M) with all slots strong/core+, 0 dead, >= 3 chase mods, AND restricted to Weapons or Influenced/Synthesised/Heist-Experimental bases. Plain Eldritch-craftable armour stays on the Divine curve.",

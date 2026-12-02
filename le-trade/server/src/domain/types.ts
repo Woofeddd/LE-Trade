@@ -104,6 +104,8 @@ export interface Offer {
   price: Price
   priceChaos: number
   fairValueChaos: number
+  /** The pricing model's value of the item (fairValueChaos) at league day baseFairDay: revaluing the same day reuses it. */
+  baseFair?: number; baseFairDay?: number
   seller: string | null
   indexedAt: number
   expiresAt: number

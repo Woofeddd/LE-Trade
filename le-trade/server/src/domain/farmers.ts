@@ -9,6 +9,7 @@ import { baseByName, catalogUniques } from './catalog.ts'
 import { addInfluence, elevate, generateForced, generateItem, perfectRolls, rollUnique, synthesise, withMod } from './generator.ts'
 import { rollCollectorValue } from './reasons.ts'
 import { overfill } from './specials.ts'
+import { generateStageRare } from './stage-gen.ts'
 import { envInt, listWeight } from './data.ts'
 import { uniquesAt } from './ninja.ts'
 import { league } from './league.ts'
@@ -23,6 +24,8 @@ type Source =
       unid?: boolean; bulk?: [number, number]; overfill?: { chance: number; n: [number, number]; label: string }; weight: number }
   | { kind: 'crafted'; skill: string; weight: number }
 interface Crafting {
+  /** Stage the crafter makes (stages.json) and how many of them it makes per one kept; without: best of `tries` random rares. */
+  stage?: string; stageTries?: number
   tries: number; influenceChance?: number; fracturedChance?: number; ilvl?: [number, number]; perfect?: boolean; markup: [number, number]; minDivines?: [number, number]
   /** Of the influenced ones, how many carry a second influence. */
   doubleInfluenceChance?: number
@@ -102,9 +105,15 @@ export function farmItem(rng: Rng, phase: Phase, effort = 1): FarmedItem | null 
     const first = generateItem(rng, phase)
     const category = first.category ?? ''
     if (!category || first.rarity === 'unique' || category === 'flask' || category === 'jewel.cluster') return null
-    item = bestOf(rng, phase, tries(c.tries), () => generateForced(rng, phase, {
-      category, ilvl: c.ilvl ? rng.int(c.ilvl[0], c.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false,
-    }), c.influenceChance ?? 0, c.fracturedChance ?? 0, c.perfect)
+    // A crafter with a stage (stages.json) makes items of that stage, best of a few (stageTries); else best of `tries`
+    // random rares (the old way: hundreds of valuations for one mirror-tier listing).
+    const make = c.stage
+      ? () => generateStageRare(rng, c.stage!, phase, category) ?? generateForced(rng, phase, { category, ilvl: 84, normal: false, magic: false })
+      : () => generateForced(rng, phase, {
+        category, ilvl: c.ilvl ? rng.int(c.ilvl[0], c.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false,
+      })
+    item = bestOf(rng, phase, c.stage ? Math.max(1, Math.round((c.stageTries ?? 2) * Math.max(effort, 0.5))) : tries(c.tries), make,
+      c.influenceChance ?? 0, c.fracturedChance ?? 0, c.perfect)
     if (item) finish(rng, item, c)
     markup = c.markup[0] + (c.markup[1] - c.markup[0]) * rng.next()
     let towardTop = 0
