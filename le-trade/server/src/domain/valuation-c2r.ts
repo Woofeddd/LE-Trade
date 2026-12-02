@@ -303,7 +303,11 @@ function sideHitProbability(
   isJewel = false,
 ): { prob: number; swapCost: number } {
   if (targets.length === 0) return { prob: 1, swapCost: 0 }
-  if (slotsDrawn < targets.length - 0.5 || side.entries.length === 0) return { prob: 0, swapCost: 0 }
+  // `slotsDrawn` is an average number of affixes on this side (e.g. 2.35, or 1.45 next to a Deafening Essence's mod),
+  // so it may not fit the targets on average and still fit them often: the side is closed only when even the whole
+  // number of slots it can reach is too small. (Comparing the average with `targets - 0.5` closed 3-prefix Chaos/Fossil
+  // spam at 2.35 < 2.5 and 2 prefixes next to an Essence at 1.45 < 1.5; the formulas below expect such averages.)
+  if (Math.ceil(slotsDrawn - 1e-9) < targets.length || side.entries.length === 0) return { prob: 0, swapCost: 0 }
 
   const hasSanctified = fossils.some(f => f.special === 'sanctified')
   const useFossil = fossils.length > 0
@@ -1021,6 +1025,8 @@ function solveKingsmarchRecombinator(
 
 function checkBenchable(m: ItemMod, def: CatalogMod | undefined, slot: Slot): { benchable: boolean; cost: number } {
   if (m.crafted) return { benchable: true, cost: 4 }
+  // Jewels and flasks have no crafting bench recipes: nothing on them can be benched (craft-db.json's "*" means gear).
+  if (slot === 'jewel' || slot === 'flask') return { benchable: false, cost: 0 }
   if (!def || !m.values.length) return { benchable: false, cost: 0 }
   // Use def.stats[0].max (tier ceiling) instead of current rolled value so raising rolls NEVER toggles benchable!
   const tierMax = Math.max(Math.abs(def.stats[0].min), Math.abs(def.stats[0].max))
@@ -2025,14 +2031,18 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   }
 
   // Missing required stat cap (Boots without Movement Speed — ONLY bypassed if item has an actual chase influence/fracture/synth/eldritch mod!)
+  // A chase implicit makes the item a crafting base only while the missing stat can still be added: a corrupted item
+  // never gets it (Vengeance Stride, corrupted +2 Curse / +1 Socketed Gems, no movement speed: was 10 Div).
   const hasRealSpecialMod =
     !!fracturedTarget ||
-    impRes.hasChaseImplicit ||
+    (impRes.hasChaseImplicit && !item.corrupted) ||
     targetMods.some(t => t.isInfluence && t.primaryTier === 'chase')
+  let lockedWithoutReq = false
   if (slotCfg?.requiredStatClasses?.length && !hasRealSpecialMod) {
     const hasReq = targetMods.some(t => slotCfg.requiredStatClasses!.some(rc => getModProfile(t.id)?.classes.includes(rc)))
     if (!hasReq) {
       craftMarketChaos = Math.min(craftMarketChaos, slotCfg.missingRequiredCapChaos ?? 6)
+      lockedWithoutReq = !!item.corrupted
       __f.push(`missing required stat (${slotCfg.requiredStatClasses.join('/')}): capped at ${__c(craftMarketChaos)}`)
     }
   }
@@ -2049,8 +2059,17 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   if (sixLinkAddon || impRes.mult !== 1 || cappedImpAddon) __f.push(`(market ${__c(craftMarketChaos)} + 6L ${__c(sixLinkAddon)}) * implicit ${impRes.mult.toFixed(2)} + implicit addon ${__c(cappedImpAddon)} = ${__c(totalChaos)}`)
   if (totalChaos > softCap) { totalChaos = softCap; __f.push(`soft cap ${isTrueMirrorCandidate ? '1.30 Mirror' : isJewel ? '45 Div (jewel)' : '0.85 Mirror'} = ${__c(softCap)}`) }
 
-  const finalChaos = Math.max(V.minPriceChaos, Math.round(Math.max(totalChaos, baseFloor, fracFloor, impRes.floorChaos)))
-  __f.push(`final = max(${__c(totalChaos)}, base floor ${__c(baseFloor)}, fracture floor ${__c(fracFloor)}, implicit floor ${__c(impRes.floorChaos)}, min ${V.minPriceChaos}c) = ${__c(finalChaos)}`)
+  // Corrupted and missing the slot's required stat: the item is final and nobody's upgrade, its implicits included.
+  let impFloor = impRes.floorChaos
+  if (lockedWithoutReq) {
+    const cap = slotCfg?.missingRequiredCapChaos ?? 6
+    if (totalChaos > cap || impFloor > 0) __f.push(`corrupted without required stat: total capped at ${__c(cap)}, no implicit floor`)
+    totalChaos = Math.min(totalChaos, cap)
+    impFloor = 0
+  }
+
+  const finalChaos = Math.max(V.minPriceChaos, Math.round(Math.max(totalChaos, baseFloor, fracFloor, impFloor)))
+  __f.push(`final = max(${__c(totalChaos)}, base floor ${__c(baseFloor)}, fracture floor ${__c(fracFloor)}, implicit floor ${__c(impFloor)}, min ${V.minPriceChaos}c) = ${__c(finalChaos)}`)
 
   return {
     fairChaos: finalChaos,
