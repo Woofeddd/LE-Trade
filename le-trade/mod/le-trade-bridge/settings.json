@@ -75,18 +75,35 @@
         "autostart": true
       }
     },
+    "pricingModel": {
+      "type": "choice",
+      "default": "hybrid",
+      "options": [
+        {
+          "value": "hybrid",
+          "label": "Hybrid (default)"
+        },
+        {
+          "value": "c2r",
+          "label": "Cost-to-Recreate (experimental)"
+        }
+      ],
+      "label": "Pricing model (rares, magics, bases)",
+      "description": "How LE.trade prices Normal, Magic and Rare items (crafting bases, jewels, flasks, clusters): Hybrid weighs each mod by what builds want; Cost-to-Recreate (experimental) prices an item by the cheapest real 3.29 way to craft it again at the league day's currency prices, then by how many buyers want exactly that. Cost-to-Recreate is slower: a market takes about twice as long to build and the market tick does more work. Uniques and gems keep poe.ninja's prices either way. Takes effect when the server next starts (the mod restarts it); the market is then built again for the new prices.",
+      "when": {
+        "autostart": true
+      }
+    },
     "maxOffers": {
       "type": "integer",
       "default": 100000,
       "min": 1000,
       "max": 200000,
       "label": "Max market offers",
-      "description": "Caps how many generated offers the market keeps listed (at Market size 4 the League Phase asks for 10,000 on day 1 up to 100,000 late in the league). Fewer offers: less RAM and CPU per tick, a faster start, a smaller database, but fewer search results. Restock and unique copies shrink with it. A lower cap drops the surplus at the next server start.",
+      "description": "Caps how many generated offers the market keeps listed, on top of the Performance profile (Low end lists at most 15,000, Normal 40,000, High end 100,000; a lower value here wins). At Market size 4 the League Phase asks for 10,000 on day 1 up to 100,000 late in the league. Fewer offers: less RAM and CPU per tick, a faster start and rebuild, a smaller database, but fewer search results. Restock and unique copies shrink with it. A lower cap drops the surplus at the next server start.",
       "when": {
-        "autostart": true,
-        "performance": "custom"
-      },
-      "advanced": true
+        "autostart": true
+      }
     },
     "marketSize": {
       "type": "integer",
@@ -107,7 +124,18 @@
       "min": 0,
       "max": 1000,
       "label": "Market time speed (x real time)",
-      "description": "How fast the market's league day moves: 1 = a league day per real day, 2 = twice as fast, 0 = stopped. In game: /letrade time, /letrade day <n> [fresh], /letrade speed <x>, /letrade pause, /letrade resume, /letrade time reset. Farmers and crafters show up from their league day (expert crafters day 7, uber bosses 10, mirror-tier 14).",
+      "description": "How fast the market's league day moves: 1 = a league day per real day, 2 = twice as fast, 0 = stopped. In game: /letrade time, /letrade day <n> [fresh], /letrade speed <x>, /letrade pause, /letrade resume, /letrade time reset, /letrade rebuild (the market built again from scratch at today's day), /letrade reset confirm (a new league from day 1; your wallet, inventory and listings stay). Farmers and crafters show up from their league day (expert crafters day 7, uber bosses 10, mirror-tier 14).",
+      "when": {
+        "autostart": true
+      }
+    },
+    "maxRestock": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 10000,
+      "label": "Max new listings per minute",
+      "description": "How many new offers the market lists a minute at most (the League Phase lists 40 to 400 a minute, more with a bigger Market size). Lower: the market's stock changes more slowly and each tick does less work. 0: the League Phase's own pace.",
       "when": {
         "autostart": true
       }

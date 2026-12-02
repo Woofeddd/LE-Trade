@@ -112,10 +112,52 @@ export const poolOf = (key: string | undefined, ilvl: number): PoolEntry[] => {
 /** Prefix/suffix limits of an item: the base's (3/3, Composite Ring 6/0 ...), at most 2/2 on jewels, 1/1 on magic items. */
 type Caps = { pre: number; suf: number }
 /** One affix drawn by weight from `pool`: open prefix/suffix slot, no mod family the item already has. */
+// Generation weights of each pool, with the supply feedback's bias for the slot being rolled (weight x affixWeight), kept
+// per pool array until the bias changes (a feedback cycle). Asking the feedback per entry and pick was more than half of
+// the time a market took to build (crafters roll hundreds of items per listing); the weights and the draws are the same.
+let weightsBias: GenerationBias | null = null, weightsVersion = -1
+const weightsBySlot = new Map<string, WeakMap<PoolEntry[], Float64Array>>()
+function poolWeights(pool: PoolEntry[]): Float64Array {
+  const version = bias ? bias.version : -1
+  if (bias !== weightsBias || version !== weightsVersion) { weightsBySlot.clear(); weightsBias = bias; weightsVersion = version }
+  const slot = bias ? rollingSlot : ''
+  let bySlot = weightsBySlot.get(slot)
+  if (!bySlot) weightsBySlot.set(slot, (bySlot = new WeakMap()))
+  let w = bySlot.get(pool)
+  if (!w) {
+    w = new Float64Array(pool.length)
+    for (let i = 0; i < pool.length; i++) w[i] = bias ? pool[i].weight * bias.affixWeight(rollingSlot, pool[i].def) : pool[i].weight
+    bySlot.set(pool, w)
+  }
+  return w
+}
+let openBuf = new Uint8Array(512)
+
+/** A weighted draw among the pool's entries that still fit (family free, side not full): the same draw as rng.weighted
+ *  over the filtered pool (same sum, same order, one rng.next()), without building the filtered list. */
 function pickAffix(rng: Rng, pool: PoolEntry[], mods: ItemMod[], families: Set<number>, cap: Caps): PoolEntry | undefined {
-  const pre = mods.filter(m => m.kind === 'prefix').length, suf = mods.length - pre
-  const open = pool.filter(e => !e.def.families.some(f => families.has(f)) && (e.def.generation === 1 ? pre < cap.pre : suf < cap.suf))
-  return bias ? rng.weighted(open, e => e.weight * bias!.affixWeight(rollingSlot, e.def)) : rng.weighted(open, e => e.weight)
+  let pre = 0
+  for (const m of mods) if (m.kind === 'prefix') pre++
+  const suf = mods.length - pre
+  const w = poolWeights(pool)
+  if (openBuf.length < pool.length) openBuf = new Uint8Array(pool.length * 2)
+  const open = openBuf
+  let total = 0
+  for (let i = 0; i < pool.length; i++) {
+    const d = pool[i].def
+    const fits = !d.families.some(f => families.has(f)) && (d.generation === 1 ? pre < cap.pre : suf < cap.suf)
+    open[i] = fits ? 1 : 0
+    if (fits) total += w[i]
+  }
+  if (total <= 0) return undefined
+  let r = rng.next() * total, last: PoolEntry | undefined
+  for (let i = 0; i < pool.length; i++) {
+    if (!open[i]) continue
+    last = pool[i]
+    r -= w[i]
+    if (r <= 0) return last
+  }
+  return last
 }
 
 /** Rare affix count as the game rolls it: 4/5/6 at 8:3:1, jewels 3/4 at 13:7. */

@@ -113,7 +113,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         mod.Log(ClientRateLimit.Apply(_choices.ClientRateLimitOff));
         string id = mod.Manifest.Id;
         // Not "/trade": the client keeps that one for itself (it never reaches the server).
-        GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset", OpenTrade);
+        GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset, rebuild, reset confirm", OpenTrade);
         // Faustus offers "Manage Shop" (own hideout) and "Purchase Items" (another's) only with this flag (NPCTalk 3548/3549,
         // QuestFlags 3332). LocalExile never sets it: grant it in every hideout, for the area only (not saved). Not in SSF.
         GameEvents.AreaQuestFlags.Add(id, player => !player.Character.Ssf && HideoutCatalog.ByArea(player.Layout.Hash) is not null ? AsyncTradeFlags : NoFlags);
@@ -159,11 +159,12 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         var me = PlayerOf(player);
         if (!_choices.Autostart) { await me.Tell("LE.trade: the server's autostart is off (Waypoint → Mods → LE.trade Bridge → Settings)."); return; }
         if (!_server.Running()) { await me.Tell("LE.trade: the server is not running; see data/mods/le-trade-bridge/server.log."); return; }
-        // "fresh" rebuilds the whole market stock (up to a minute): awaiting it here would hold this player's Gateway
-        // loop until the client times out. Answer at once and report the result when the server is done.
-        if (args.Length > 0 && args.Any(a => a.Equals("fresh", StringComparison.OrdinalIgnoreCase)))
+        // "fresh", "rebuild" and "reset confirm" build the whole market stock again (a minute or more on a big market):
+        // awaiting it here would hold this player's Gateway loop until the client times out. Answer at once and report the
+        // result when the server is done.
+        if (args.Length > 0 && Rebuilds(args))
         {
-            await me.Tell("LE.trade: rebuilding the market stock, this takes up to a minute ...");
+            await me.Tell("LE.trade: building the market stock again, this takes a minute or more on a big market ...");
             _ = Task.Run(async () =>
             {
                 try { await me.Tell(await MarketTime(args)); }
@@ -187,10 +188,20 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         await me.Tell(local ? $"LE.trade: {_server.LocalUrl}" : $"LE.trade: http://<this server's address>:{_server.Port}/");
     }
 
-    static readonly HttpClient TimeHttp = new() { Timeout = TimeSpan.FromSeconds(300) };
+    static readonly HttpClient TimeHttp = new() { Timeout = TimeSpan.FromSeconds(900) };
 
-    /// <summary>/letrade time | day N [fresh] | speed X | pause | resume | time reset [fresh]: the market's league day and how
-    /// fast it moves (x real time), through the server's /api/le/time.</summary>
+    /// <summary>Whether a /letrade command builds the market stock again (fresh, rebuild, reset confirm).</summary>
+    static bool Rebuilds(string[] args) =>
+        args.Any(a => a.Equals("fresh", StringComparison.OrdinalIgnoreCase))
+        || args[0].Equals("rebuild", StringComparison.OrdinalIgnoreCase)
+        || (args[0].Equals("reset", StringComparison.OrdinalIgnoreCase) && args.Length > 1 && args[1].Equals("confirm", StringComparison.OrdinalIgnoreCase));
+
+    const string TimeHelp = "LE.trade: /letrade time | day <n> [fresh] | speed <x> | pause | resume | time reset [fresh] | rebuild | reset confirm";
+
+    /// <summary>/letrade time | day N [fresh] | speed X | pause | resume | time reset [fresh] | rebuild | reset confirm: the
+    /// market's league day and how fast it moves (x real time), through the server's /api/le/time. rebuild: the market stock
+    /// built again from scratch at today's day. reset confirm: a new league from day 1 (new league roll, market, sales log,
+    /// price history and events); wallets, the site's inventory and own listings stay.</summary>
     async Task<string> MarketTime(string[] args)
     {
         string verb = args[0].ToLowerInvariant();
@@ -203,9 +214,14 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             "speed" when args.Length > 1 && double.TryParse(args[1].TrimEnd('x', 'X'), NumberStyles.Float, CultureInfo.InvariantCulture, out double s) => FormattableString.Invariant($"{{\"speed\":{s}}}"),
             "pause" or "stop" => "{\"speed\":0}",
             "resume" or "start" => FormattableString.Invariant($"{{\"speed\":{Math.Max(1, _choices.MarketSpeed)}}}"),
+            "rebuild" => "{\"rebuild\":true}",
+            "reset" when args.Length > 1 && args[1].Equals("confirm", StringComparison.OrdinalIgnoreCase) => "{\"league\":true}",
+            "reset" => "reset?",
             _ => "?",
         };
-        if (body == "?") return "LE.trade: /letrade time | day <n> [fresh] | speed <x> | pause | resume | time reset [fresh]";
+        if (body == "?") return TimeHelp;
+        if (body == "reset?") return "LE.trade: /letrade reset confirm starts a new league at day 1: a new market, league roll, sales log, price history and events. Your wallet, the site's inventory and your listings stay.";
+        string done = verb switch { "rebuild" => "; the market was built again", "reset" => "; a new league started", _ => fresh ? "; a fresh market was built" : "" };
         string url = $"http://127.0.0.1:{_choices.Port}/api/le/time";
         try
         {
@@ -218,7 +234,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             double day = root.GetProperty("day").GetDouble(), speed = root.GetProperty("speed").GetDouble();
             string label = root.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "";
             string pace = speed <= 0 ? "stopped" : FormattableString.Invariant($"{speed:0.##}x real time");
-            return FormattableString.Invariant($"LE.trade: market day {Math.Floor(day)} ({label}), time {pace}{(fresh ? "; a fresh market was built" : "")}");
+            return FormattableString.Invariant($"LE.trade: market day {Math.Floor(day)} ({label}), time {pace}{done}");
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
         { return $"LE.trade: market time: {e.Message}"; }

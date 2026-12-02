@@ -98,11 +98,15 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
   app.post('/api/le/dev/console', async () => ({ message: openMarketConsole(Number(process.env.PORT ?? 3000)) }))
   // Market time (the mod's /letrade day, speed, pause, time reset): the league day moves on at `speed` x real time.
   app.get('/api/le/time', { logLevel: 'warn' }, async () => market.timeNow())
-  app.put<{ Body: { day?: number; fresh?: boolean; speed?: number; reset?: boolean } }>('/api/le/time', async (req, reply) => {
+  // rebuild: the market built again at today's day (/letrade rebuild); league: a new league from day 1 (/letrade reset),
+  // new roll, market, sales log, price history and events; Profiles' items, wallets and listings stay.
+  app.put<{ Body: { day?: number; fresh?: boolean; speed?: number; reset?: boolean; rebuild?: boolean; league?: boolean } }>('/api/le/time', async (req, reply) => {
     try {
       const b = req.body ?? {}
       if (b.speed !== undefined) market.setSpeed(Number(b.speed))
-      if (b.reset) market.setDay(1, !!b.fresh)
+      if (b.league) market.newLeague(undefined, 1, true)
+      else if (b.rebuild) market.rebuild()
+      else if (b.reset) market.setDay(1, !!b.fresh)
       else if (b.day !== undefined) market.setDay(Number(b.day), !!b.fresh)
       exchange.reset()
       return market.timeNow()

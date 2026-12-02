@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { BUNDLED, DATA_DIR } from '../paths.ts'
 import type { Offer } from './types.ts'
+import { rareModel } from './valuation.ts'
 import type { SaleLogEntry } from './market.ts'
 
 /** Raise when the stored shape of an Offer or of MarketState changes in a way older rows cannot be read with. */
@@ -52,6 +53,8 @@ export function buildKey(): string {
   const here = fileURLToPath(import.meta.url)
   if (BUNDLED) h.update(readFileSync(here)); else add(dirname(here))
   try { add(DATA_DIR) } catch { /* no data folder: the code alone */ }
+  // The pricing model (LE_RARE_MODEL, the mod's "Pricing model"): another model prices every offer anew, so its market too.
+  h.update('rareModel=' + rareModel())
   return (key = h.digest('hex').slice(0, 16))
 }
 
@@ -96,6 +99,8 @@ export class StockStore {
   /** The whole generated stock is replaced (new phase, new league, other build). */
   clear(): void { this.cleared = true; this.put.clear(); this.gone.clear() }
   sale(e: SaleLogEntry): void { this.sales.push(e) }
+  /** Forgets the sales log (a new league). */
+  clearSales(): void { this.sales = []; this.db.exec('DELETE FROM sales_log') }
   get pending(): number { return this.put.size + this.gone.size + this.sales.length + (this.cleared ? 1 : 0) }
 
   /** Writes everything buffered and the state in one transaction; `buyerOf`: the Buyer Type that takes an offer at its

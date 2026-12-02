@@ -41,6 +41,9 @@ export class PriceHistory {
     }
   }
 
+  /** Forgets every point (a new league). */
+  clear(): void { this.db.exec('DELETE FROM price_history') }
+
   /** Hourly points of a key over the last `hours`, oldest first. */
   series(key: string, hours = 168, now = Date.now()): HistoryPoint[] {
     const from = Math.floor(now / HOUR) - hours

@@ -86,6 +86,8 @@ const generated = (o: Offer) => !o.seller && !o.game
 const SALES_CAP = 500
 /** Mod setting "Max market offers" (LE_MAX_OFFERS): caps every phase's Market Stock target; unset: the phase's. */
 const maxOffers = () => envInt('LE_MAX_OFFERS', 500, 1_000_000) ?? Infinity
+/** Mod setting "Max new listings per minute" (LE_MAX_RESTOCK): caps the restock; unset or 0: the phase's. */
+const maxRestock = () => envInt('LE_MAX_RESTOCK', 0, 100_000) ?? 0
 
 export class Market {
   readonly offers: Map<string, Offer> = new OfferMap()
@@ -289,6 +291,14 @@ export class Market {
    *  so a smaller market turns over at the same pace and keeps the phase's mix. */
   private stockRatio(): number { return this.phase.stockSize > 0 ? this.stockTarget() / this.phase.stockSize : 1 }
 
+  /** New generated offers a minute: the phase's, shrunk with a capped market, at most the mod's "Max new listings per
+   *  minute" (LE_MAX_RESTOCK; unset or 0: no limit). Fewer: the market's stock moves more slowly and each tick does less. */
+  restockPerMinute(): number {
+    const r = this.phase.restockPerMinute * this.stockRatio()
+    const cap = maxRestock()
+    return cap > 0 ? Math.min(r, cap) : r
+  }
+
   /** A saved stock above a (newly lowered) cap: the offers that would expire first leave at once, so a lower cap helps
    *  right after the restart instead of after the offers' lifetime. */
   private trimStock(): void {
@@ -435,16 +445,31 @@ export class Market {
     return seed
   }
 
-  /** A new offline league: a new roll (meta, luck, retention, first appearances) and a fresh market at this phase.
-   *  Profiles' items, wallets and own listings stay. */
-  newLeague(seed = randomSeed()): void {
+  /** A new offline league: a new roll (meta, luck, retention, first appearances) and a fresh market at this phase, or at
+   *  `day` (the mod's /letrade reset: day 1, with the market time running on at its speed). `clean` also forgets the old
+   *  league's sales log, price history and market events. Profiles' items, wallets and own listings stay. */
+  newLeague(seed = randomSeed(), day?: number, clean = false): void {
     this.seed = this.storeSeed(seed)
     setLeague(new League(seed))
     this.merchants = new MerchantPool(new Rng(seed ^ 0x5eed), 2500)
     this.feedback.reset()
     this.saveFeedback()
-    this.setPhase(this.phase.id)
+    if (clean) {
+      this.salesLog.length = 0
+      this.store?.clearSales()
+      this.history.clear()
+      this.events.state = { events: [], nextAt: this.events.state.nextAt } // the next event comes when it was due
+      this.floodCarry.clear()
+      this.saveEvents()
+    }
+    if (day === undefined) { this.setPhase(this.phase.id); return }
+    const minutesPerDay = this.clock?.minutesPerDay ?? null
+    this.setPhase(`day:${day}`)
+    this.setClock(minutesPerDay, day, Date.now())
   }
+
+  /** The Market Stock built again from scratch at the current league day (the mod's /letrade rebuild). */
+  rebuild(now = Date.now()): void { this.setDay(Math.max(1, this.leagueDayAt(now)), true, now) }
 
   /** A named phase (phases.json) or any league day ("day:12", "12"): the market is regenerated for it. */
   setPhase(id: string): void {
@@ -584,7 +609,7 @@ export class Market {
       const day = this.clock.day0 + (now - this.clock.t0) / (this.clock.minutesPerDay * 60_000)
       if (day - this.phase.leagueDay >= 0.05) this.advanceTo(day)
     }
-    this.restockCarry += (this.phase.restockPerMinute * this.stockRatio() * elapsedMs) / 60_000
+    this.restockCarry += (this.restockPerMinute() * elapsedMs) / 60_000
     const cap = Math.round(this.stockTarget() * 1.1)
     // Count once per tick (each added offer is one more), not once per restocked offer: O(n) instead of O(n x k).
     let count = this.restockCarry >= 1 ? this.generatedCount() : 0
