@@ -8,7 +8,7 @@ In game, the Trade Market panel searches the same market, and Faustus's Currency
 at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league
 (see Faustus's Currency Exchange below).
 
-Works with LocalExile's development build (`main` at commit `fa30b718b`, after v0.7.1-beta); older builds are not supported. LocalExile is
+Works with LocalExile's development build (`main` at commit `0222d0dac`, after v0.7.1-beta); older builds are not supported. LocalExile is
 not part of LE.trade: get it yourself. The in-game Trade Market framing, "Leave Hideout" and Ctrl + click with a price
 into a merchant tab are LocalExile's own there. The mod turns off the game client's Trade Market rate limit (5 bytes of
 `Client\Game.patched.exe`, setting `clientRateLimitOff`): see [CLIENT-PATCH.md](../../../CLIENT-PATCH.md).
