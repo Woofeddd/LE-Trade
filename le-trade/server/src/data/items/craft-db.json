@@ -1,0 +1,2704 @@
+{
+ "meta": {
+  "patch": "3.29.3 (Curse of the Allflame)",
+  "sources": [
+   "Craft of Exile poec_data.json (v3.29)",
+   "LE.trade allflame-exchange.json"
+  ],
+  "generatedAt": "2026-12-02T01:11:00.101Z",
+  "fossilCount": 21,
+  "essenceCount": 24,
+  "harvestTagCount": 11,
+  "_note": "Cost-to-Recreate crafting rules (PoE 3.29.3), derived from Craft of Exile poec_data.json by rewrite/build-cost-db.mjs: fossil tag multipliers, essence effects per slot, Harvest reforge/augment costs, bench ceilings, Eldritch implicit tries. No prices: currencies, fossils and essences are priced by name from ninja/allflame-exchange.json at the league day (domain/valuation-c2r.ts)."
+ },
+ "currencies": {
+  "alt": {
+   "name": "Orb of Alteration"
+  },
+  "aug": {
+   "name": "Orb of Augmentation"
+  },
+  "regal": {
+   "name": "Regal Orb"
+  },
+  "chaos": {
+   "name": "Chaos Orb"
+  },
+  "exalt": {
+   "name": "Exalted Orb"
+  },
+  "annul": {
+   "name": "Orb of Annulment"
+  },
+  "scour": {
+   "name": "Orb of Scouring"
+  },
+  "alch": {
+   "name": "Orb of Alchemy"
+  },
+  "blessed": {
+   "name": "Blessed Orb"
+  },
+  "divine": {
+   "name": "Divine Orb"
+  },
+  "mirror": {
+   "name": "Mirror of Kalandra"
+  },
+  "fracture": {
+   "name": "Fracturing Orb"
+  },
+  "veiledChaos": {
+   "name": "Veiled Chaos Orb"
+  },
+  "veiledExalt": {
+   "name": "Veiled Exalted Orb"
+  },
+  "awakener": {
+   "name": "Awakener's Orb"
+  },
+  "dominance": {
+   "name": "Orb of Dominance"
+  },
+  "eldritchChaos": {
+   "name": "Eldritch Chaos Orb"
+  },
+  "eldritchExalt": {
+   "name": "Eldritch Exalted Orb"
+  },
+  "eldritchAnnul": {
+   "name": "Eldritch Orb of Annulment"
+  },
+  "conflict": {
+   "name": "Orb of Conflict"
+  },
+  "ichorLesser": {
+   "name": "Lesser Eldritch Ichor"
+  },
+  "ichorGreater": {
+   "name": "Greater Eldritch Ichor"
+  },
+  "ichorGrand": {
+   "name": "Grand Eldritch Ichor"
+  },
+  "ichorExceptional": {
+   "name": "Exceptional Eldritch Ichor"
+  },
+  "emberLesser": {
+   "name": "Lesser Eldritch Ember"
+  },
+  "emberGreater": {
+   "name": "Greater Eldritch Ember"
+  },
+  "emberGrand": {
+   "name": "Grand Eldritch Ember"
+  },
+  "emberExceptional": {
+   "name": "Exceptional Eldritch Ember"
+  },
+  "vaal": {
+   "name": "Vaal Orb"
+  },
+  "lock": {
+   "name": "Hinekora's Lock"
+  },
+  "res1": {
+   "name": "Primitive Chaotic Resonator"
+  },
+  "res2": {
+   "name": "Potent Chaotic Resonator"
+  },
+  "res3": {
+   "name": "Powerful Chaotic Resonator"
+  },
+  "lfWild": {
+   "name": "Wild Crystallised Lifeforce"
+  },
+  "lfVivid": {
+   "name": "Vivid Crystallised Lifeforce"
+  },
+  "lfPrimal": {
+   "name": "Primal Crystallised Lifeforce"
+  },
+  "lfSacred": {
+   "name": "Sacred Crystallised Lifeforce"
+  },
+  "chromatic": {
+   "name": "Chromatic Orb"
+  },
+  "jeweller": {
+   "name": "Jeweller's Orb"
+  },
+  "fusing": {
+   "name": "Orb of Fusing"
+  }
+ },
+ "fossils": {
+  "Aberrant": {
+   "name": "Aberrant Fossil",
+   "tagMultipliers": {
+    "lightning": 0,
+    "chaos": 10
+   },
+   "special": null
+  },
+  "Aetheric": {
+   "name": "Aetheric Fossil",
+   "tagMultipliers": {
+    "attack": 0.15,
+    "caster": 10
+   },
+   "special": null
+  },
+  "Bound": {
+   "name": "Bound Fossil",
+   "tagMultipliers": {
+    "minion": 10,
+    "aura": 10,
+    "curse": 10
+   },
+   "special": null
+  },
+  "Corroded": {
+   "name": "Corroded Fossil",
+   "tagMultipliers": {
+    "elemental": 0,
+    "fire": 0,
+    "cold": 0,
+    "lightning": 0,
+    "ailment+physical": 10,
+    "ailment+chaos": 10
+   },
+   "special": null
+  },
+  "Deft": {
+   "name": "Deft Fossil",
+   "tagMultipliers": {
+    "attribute": 0,
+    "critical": 10
+   },
+   "special": null
+  },
+  "Dense": {
+   "name": "Dense Fossil",
+   "tagMultipliers": {
+    "life": 0,
+    "defences": 10
+   },
+   "special": null
+  },
+  "Faceted": {
+   "name": "Faceted Fossil",
+   "tagMultipliers": {
+    "gem": 10
+   },
+   "special": null
+  },
+  "Frigid": {
+   "name": "Frigid Fossil",
+   "tagMultipliers": {
+    "fire": 0,
+    "cold": 10
+   },
+   "special": null
+  },
+  "Fundamental": {
+   "name": "Fundamental Fossil",
+   "tagMultipliers": {
+    "critical": 0,
+    "attribute": 10
+   },
+   "special": null
+  },
+  "Glyphic": {
+   "name": "Glyphic Fossil",
+   "tagMultipliers": {},
+   "special": "corrupted_essence_mod"
+  },
+  "Hollow": {
+   "name": "Hollow Fossil",
+   "tagMultipliers": {},
+   "special": "abyss_socket"
+  },
+  "Jagged": {
+   "name": "Jagged Fossil",
+   "tagMultipliers": {
+    "chaos": 0,
+    "physical": 10
+   },
+   "special": null
+  },
+  "Lucent": {
+   "name": "Lucent Fossil",
+   "tagMultipliers": {
+    "speed": 0,
+    "mana": 10
+   },
+   "special": null
+  },
+  "Metallic": {
+   "name": "Metallic Fossil",
+   "tagMultipliers": {
+    "physical": 0,
+    "lightning": 10
+   },
+   "special": null
+  },
+  "Opulent": {
+   "name": "Opulent Fossil",
+   "tagMultipliers": {
+    "drop": 10
+   },
+   "special": null
+  },
+  "Prismatic": {
+   "name": "Prismatic Fossil",
+   "tagMultipliers": {
+    "ailment+physical": 0,
+    "ailment+chaos": 0,
+    "elemental": 6
+   },
+   "special": null
+  },
+  "Pristine": {
+   "name": "Pristine Fossil",
+   "tagMultipliers": {
+    "defences": 0,
+    "life": 10
+   },
+   "special": null
+  },
+  "Sanctified": {
+   "name": "Sanctified Fossil",
+   "tagMultipliers": {},
+   "special": "higher_tier_bias"
+  },
+  "Scorched": {
+   "name": "Scorched Fossil",
+   "tagMultipliers": {
+    "cold": 0,
+    "fire": 10
+   },
+   "special": null
+  },
+  "Serrated": {
+   "name": "Serrated Fossil",
+   "tagMultipliers": {
+    "caster": 0.15,
+    "attack": 10
+   },
+   "special": null
+  },
+  "Shuddering": {
+   "name": "Shuddering Fossil",
+   "tagMultipliers": {
+    "mana": 0,
+    "speed": 10
+   },
+   "special": null
+  }
+ },
+ "essences": {
+  "Anger": {
+   "name": "Deafening Essence of Anger",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "fire_damage_+%"
+     ],
+     "tag": "fire"
+    },
+    "belt": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "body": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "boots": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "gloves": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "helmet": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "quiver": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "ring": {
+     "text": "#% increased Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "fire_damage_+%"
+     ],
+     "tag": "fire"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "shield": {
+     "text": "+#% to Fire Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_fire_damage_resistance_%"
+     ],
+     "tag": "fire"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Fire Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    }
+   }
+  },
+  "Anguish": {
+   "name": "Deafening Essence of Anguish",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "Adds # to # Fire Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "gloves": {
+     "text": "Adds # to # Fire Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "quiver": {
+     "text": "Adds # to # Fire Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "ring": {
+     "text": "Adds # to # Fire Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Fire Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_fire_damage"
+     ],
+     "tag": "fire"
+    }
+   }
+  },
+  "Contempt": {
+   "name": "Deafening Essence of Contempt",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "Adds # to # Physical Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "gloves": {
+     "text": "Adds # to # Physical Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "quiver": {
+     "text": "Adds # to # Physical Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "ring": {
+     "text": "Adds # to # Physical Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Physical Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_physical_damage"
+     ],
+     "tag": "physical"
+    }
+   }
+  },
+  "Delirium": {
+   "name": "Essence of Delirium",
+   "corrupted": true,
+   "bySlot": {}
+  },
+  "Doubt": {
+   "name": "Deafening Essence of Doubt",
+   "corrupted": false,
+   "bySlot": {
+    "belt": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "body": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "boots": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "weapon.bow": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "weapon.claw": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "weapon.dagger": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "gloves": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "helmet": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "weapon.1h": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "quiver": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "ring": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "weapon.sceptre": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "shield": {
+     "text": "+# to Evasion Rating",
+     "kind": "prefix",
+     "statIds": [
+      "base_evasion_rating",
+      "local_base_evasion_rating"
+     ],
+     "tag": "defences"
+    },
+    "weapon.2h": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    },
+    "weapon.wand": {
+     "text": "+# to Accuracy Rating",
+     "kind": "suffix",
+     "statIds": [
+      "local_accuracy_rating",
+      "accuracy_rating"
+     ],
+     "tag": "attack"
+    }
+   }
+  },
+  "Dread": {
+   "name": "Deafening Essence of Dread",
+   "corrupted": false,
+   "bySlot": {
+    "belt": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    },
+    "body": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    },
+    "boots": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    },
+    "weapon.bow": {
+     "text": "+# to Level of Socketed Bow Gems",
+     "kind": "prefix",
+     "statIds": [
+      "local_socketed_bow_gem_level_+"
+     ],
+     "tag": "gem"
+    },
+    "gloves": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    },
+    "helmet": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    },
+    "ring": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    },
+    "shield": {
+     "text": "+# to Armour",
+     "kind": "prefix",
+     "statIds": [
+      "base_physical_damage_reduction_rating",
+      "local_base_physical_damage_reduction_rating"
+     ],
+     "tag": "defences"
+    }
+   }
+  },
+  "Envy": {
+   "name": "Deafening Essence of Envy",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "chaos_damage_+%"
+     ],
+     "tag": "chaos"
+    },
+    "belt": {
+     "text": "+#% to Chaos Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_chaos_damage_resistance_%"
+     ],
+     "tag": "chaos"
+    },
+    "body": {
+     "text": "+#% to Chaos Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_chaos_damage_resistance_%"
+     ],
+     "tag": "chaos"
+    },
+    "boots": {
+     "text": "+#% to Chaos Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_chaos_damage_resistance_%"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    },
+    "gloves": {
+     "text": "+#% to Chaos Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_chaos_damage_resistance_%"
+     ],
+     "tag": "chaos"
+    },
+    "helmet": {
+     "text": "+#% to Chaos Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_chaos_damage_resistance_%"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    },
+    "ring": {
+     "text": "#% increased Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "chaos_damage_+%"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    },
+    "shield": {
+     "text": "+#% to Chaos Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_chaos_damage_resistance_%"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Chaos Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_chaos_damage"
+     ],
+     "tag": "chaos"
+    }
+   }
+  },
+  "Fear": {
+   "name": "Deafening Essence of Fear",
+   "corrupted": false,
+   "bySlot": {
+    "belt": {
+     "text": "Minions have #% increased maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "minion_maximum_life_+%"
+     ],
+     "tag": "minion"
+    },
+    "body": {
+     "text": "Minions have #% increased maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "minion_maximum_life_+%"
+     ],
+     "tag": "minion"
+    },
+    "boots": {
+     "text": "Minions have #% increased maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "minion_maximum_life_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.bow": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.claw": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.dagger": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "gloves": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.1h": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.sceptre": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "shield": {
+     "text": "Minions have #% increased maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "minion_maximum_life_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.2h": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    },
+    "weapon.wand": {
+     "text": "Minions deal #% increased Damage",
+     "kind": "prefix",
+     "statIds": [
+      "minion_damage_+%"
+     ],
+     "tag": "minion"
+    }
+   }
+  },
+  "Greed": {
+   "name": "Deafening Essence of Greed",
+   "corrupted": false,
+   "bySlot": {
+    "body": {
+     "text": "+# to maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_life"
+     ],
+     "tag": "life"
+    },
+    "boots": {
+     "text": "+# to maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_life"
+     ],
+     "tag": "life"
+    },
+    "gloves": {
+     "text": "+# to maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_life"
+     ],
+     "tag": "life"
+    },
+    "helmet": {
+     "text": "+# to maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_life"
+     ],
+     "tag": "life"
+    },
+    "shield": {
+     "text": "+# to maximum Life",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_life"
+     ],
+     "tag": "life"
+    }
+   }
+  },
+  "Hatred": {
+   "name": "Deafening Essence of Hatred",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "cold_damage_+%"
+     ],
+     "tag": "cold"
+    },
+    "belt": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "body": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "boots": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "gloves": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "helmet": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "quiver": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "ring": {
+     "text": "#% increased Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "cold_damage_+%"
+     ],
+     "tag": "cold"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "shield": {
+     "text": "+#% to Cold Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_cold_damage_resistance_%"
+     ],
+     "tag": "cold"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Cold Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    }
+   }
+  },
+  "Horror": {
+   "name": "Essence of Horror",
+   "corrupted": true,
+   "bySlot": {}
+  },
+  "Hysteria": {
+   "name": "Essence of Hysteria",
+   "corrupted": true,
+   "bySlot": {}
+  },
+  "Insanity": {
+   "name": "Essence of Insanity",
+   "corrupted": true,
+   "bySlot": {}
+  },
+  "Loathing": {
+   "name": "Deafening Essence of Loathing",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased Global Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "boots": {
+     "text": "#% chance to Avoid Elemental Ailments",
+     "kind": "suffix",
+     "statIds": [
+      "avoid_all_elemental_status_%"
+     ],
+     "tag": "elemental"
+    },
+    "weapon.bow": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.claw": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.dagger": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "gloves": {
+     "text": "#% increased Global Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.1h": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "quiver": {
+     "text": "#% increased Global Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "ring": {
+     "text": "#% increased Global Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.sceptre": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.2h": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.wand": {
+     "text": "#% increased Critical Strike Chance",
+     "kind": "suffix",
+     "statIds": [
+      "local_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    }
+   }
+  },
+  "Misery": {
+   "name": "Deafening Essence of Misery",
+   "corrupted": false,
+   "bySlot": {
+    "body": {
+     "text": "+# to maximum Mana",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_mana"
+     ],
+     "tag": "mana"
+    },
+    "boots": {
+     "text": "+# to maximum Mana",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_mana"
+     ],
+     "tag": "mana"
+    },
+    "weapon.bow": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.claw": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.dagger": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "gloves": {
+     "text": "+# to maximum Mana",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_mana"
+     ],
+     "tag": "mana"
+    },
+    "helmet": {
+     "text": "+# to maximum Mana",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_mana"
+     ],
+     "tag": "mana"
+    },
+    "weapon.1h": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.sceptre": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.2h": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.wand": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    }
+   }
+  },
+  "Rage": {
+   "name": "Deafening Essence of Rage",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "belt": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "body": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "boots": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "gloves": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "helmet": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "quiver": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "ring": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    },
+    "shield": {
+     "text": "+# to Strength",
+     "kind": "suffix",
+     "statIds": [
+      "additional_strength"
+     ],
+     "tag": "attribute"
+    }
+   }
+  },
+  "Scorn": {
+   "name": "Deafening Essence of Scorn",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "+#% to Global Critical Strike Multiplier",
+     "kind": "suffix",
+     "statIds": [
+      "base_critical_strike_multiplier_+"
+     ],
+     "tag": "critical"
+    },
+    "weapon.bow": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.claw": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.dagger": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.1h": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "quiver": {
+     "text": "+#% to Global Critical Strike Multiplier",
+     "kind": "suffix",
+     "statIds": [
+      "base_critical_strike_multiplier_+"
+     ],
+     "tag": "critical"
+    },
+    "ring": {
+     "text": "+#% to Global Critical Strike Multiplier",
+     "kind": "suffix",
+     "statIds": [
+      "base_critical_strike_multiplier_+"
+     ],
+     "tag": "critical"
+    },
+    "weapon.sceptre": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "shield": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.2h": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    },
+    "weapon.wand": {
+     "text": "#% increased Critical Strike Chance for Spells",
+     "kind": "suffix",
+     "statIds": [
+      "spell_critical_strike_chance_+%"
+     ],
+     "tag": "critical"
+    }
+   }
+  },
+  "Sorrow": {
+   "name": "Deafening Essence of Sorrow",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "belt": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "body": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "boots": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "gloves": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "helmet": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "quiver": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "ring": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    },
+    "shield": {
+     "text": "+# to Dexterity",
+     "kind": "suffix",
+     "statIds": [
+      "additional_dexterity"
+     ],
+     "tag": "attribute"
+    }
+   }
+  },
+  "Spite": {
+   "name": "Deafening Essence of Spite",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "belt": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "body": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "boots": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "gloves": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "helmet": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "quiver": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "ring": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    },
+    "shield": {
+     "text": "+# to Intelligence",
+     "kind": "suffix",
+     "statIds": [
+      "additional_intelligence"
+     ],
+     "tag": "attribute"
+    }
+   }
+  },
+  "Suffering": {
+   "name": "Deafening Essence of Suffering",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "Adds # to # Cold Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "gloves": {
+     "text": "Adds # to # Cold Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "quiver": {
+     "text": "Adds # to # Cold Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "ring": {
+     "text": "Adds # to # Cold Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Cold Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_cold_damage"
+     ],
+     "tag": "cold"
+    }
+   }
+  },
+  "Torment": {
+   "name": "Deafening Essence of Torment",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "Adds # to # Lightning Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "gloves": {
+     "text": "Adds # to # Lightning Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "quiver": {
+     "text": "Adds # to # Lightning Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "ring": {
+     "text": "Adds # to # Lightning Damage to Attacks",
+     "kind": "prefix",
+     "statIds": [
+      "attack_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Lightning Damage to Spells",
+     "kind": "prefix",
+     "statIds": [
+      "spell_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    }
+   }
+  },
+  "Woe": {
+   "name": "Deafening Essence of Woe",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "maximum_energy_shield_+%"
+     ],
+     "tag": "defences"
+    },
+    "belt": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "body": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "boots": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "weapon.bow": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    },
+    "weapon.claw": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    },
+    "weapon.dagger": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    },
+    "gloves": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "helmet": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "weapon.1h": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    },
+    "ring": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "weapon.sceptre": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    },
+    "shield": {
+     "text": "+# to maximum Energy Shield",
+     "kind": "prefix",
+     "statIds": [
+      "base_maximum_energy_shield",
+      "local_energy_shield"
+     ],
+     "tag": "defences"
+    },
+    "weapon.2h": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    },
+    "weapon.wand": {
+     "text": "#% increased Spell Damage",
+     "kind": "prefix",
+     "statIds": [
+      "spell_damage_+%"
+     ],
+     "tag": "caster"
+    }
+   }
+  },
+  "Wrath": {
+   "name": "Deafening Essence of Wrath",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "lightning_damage_+%"
+     ],
+     "tag": "lightning"
+    },
+    "belt": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "body": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "boots": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.bow": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.claw": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.dagger": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "gloves": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "helmet": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.1h": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "quiver": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "ring": {
+     "text": "#% increased Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "lightning_damage_+%"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.sceptre": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "shield": {
+     "text": "+#% to Lightning Resistance",
+     "kind": "suffix",
+     "statIds": [
+      "base_lightning_damage_resistance_%"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.2h": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    },
+    "weapon.wand": {
+     "text": "Adds # to # Lightning Damage",
+     "kind": "prefix",
+     "statIds": [
+      "local_minimum_added_lightning_damage"
+     ],
+     "tag": "lightning"
+    }
+   }
+  },
+  "Zeal": {
+   "name": "Deafening Essence of Zeal",
+   "corrupted": false,
+   "bySlot": {
+    "amulet": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "boots": {
+     "text": "#% increased Movement Speed",
+     "kind": "prefix",
+     "statIds": [
+      "base_movement_velocity_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.bow": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.claw": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.dagger": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "gloves": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.1h": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "quiver": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "ring": {
+     "text": "#% increased Cast Speed",
+     "kind": "suffix",
+     "statIds": [
+      "base_cast_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.sceptre": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.2h": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    },
+    "weapon.wand": {
+     "text": "#% increased Attack Speed",
+     "kind": "suffix",
+     "statIds": [
+      "attack_speed_+%",
+      "local_attack_speed_+%"
+     ],
+     "tag": "speed"
+    }
+   }
+  }
+ },
+ "harvest": {
+  "fire": {
+   "color": "lfWild",
+   "reforgeCost": 50,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "cold": {
+   "color": "lfPrimal",
+   "reforgeCost": 50,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "lightning": {
+   "color": "lfPrimal",
+   "reforgeCost": 50,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "chaos": {
+   "color": "lfVivid",
+   "reforgeCost": 100,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "physical": {
+   "color": "lfWild",
+   "reforgeCost": 50,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "life": {
+   "color": "lfWild",
+   "reforgeCost": 75,
+   "augmentCost": 17500,
+   "augmentSacred": 1
+  },
+  "defences": {
+   "color": "lfPrimal",
+   "reforgeCost": 75,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "attack": {
+   "color": "lfWild",
+   "reforgeCost": 75,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "caster": {
+   "color": "lfPrimal",
+   "reforgeCost": 75,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "speed": {
+   "color": "lfVivid",
+   "reforgeCost": 150,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  },
+  "critical": {
+   "color": "lfVivid",
+   "reforgeCost": 150,
+   "augmentCost": 15000,
+   "augmentSacred": 1
+  }
+ },
+ "benchCeilings": [
+  {
+   "id": "life_armour",
+   "statId": "base_maximum_life",
+   "maxVal": 85,
+   "slots": [
+    "body"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "life_other",
+   "statId": "base_maximum_life",
+   "maxVal": 70,
+   "slots": [
+    "helmet",
+    "gloves",
+    "boots",
+    "shield",
+    "belt",
+    "ring",
+    "amulet",
+    "quiver"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "fire_res",
+   "statId": "base_fire_damage_resistance_%",
+   "maxVal": 35,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "cold_res",
+   "statId": "base_cold_damage_resistance_%",
+   "maxVal": 35,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "light_res",
+   "statId": "base_lightning_damage_resistance_%",
+   "maxVal": 35,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "all_res",
+   "statId": "base_resist_all_elements_%",
+   "maxVal": 12,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "chaos_res",
+   "statId": "base_chaos_damage_resistance_%",
+   "maxVal": 20,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "move_speed",
+   "statId": "base_movement_velocity_+% ",
+   "maxVal": 25,
+   "slots": [
+    "boots"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "move_speed_clean",
+   "statId": "base_movement_velocity_+%",
+   "maxVal": 25,
+   "slots": [
+    "boots"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "attr_str",
+   "statId": "additional_strength",
+   "maxVal": 30,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "attr_dex",
+   "statId": "additional_dexterity",
+   "maxVal": 30,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "attr_int",
+   "statId": "additional_intelligence",
+   "maxVal": 30,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "flat_es",
+   "statId": "local_energy_shield",
+   "maxVal": 45,
+   "slots": [
+    "body",
+    "helmet",
+    "gloves",
+    "boots",
+    "shield"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "pct_es",
+   "statId": "local_energy_shield_+%",
+   "maxVal": 74,
+   "slots": [
+    "body",
+    "helmet",
+    "gloves",
+    "boots",
+    "shield"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "pct_phys",
+   "statId": "local_physical_damage_+% ",
+   "maxVal": 129,
+   "slots": [
+    "weapon"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "pct_phys_clean",
+   "statId": "local_physical_damage_+%",
+   "maxVal": 129,
+   "slots": [
+    "weapon"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "atk_spd",
+   "statId": "local_attack_speed_+%",
+   "maxVal": 16,
+   "slots": [
+    "weapon"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "atk_spd_global",
+   "statId": "attack_speed_+%",
+   "maxVal": 12,
+   "slots": [
+    "gloves",
+    "ring",
+    "amulet",
+    "quiver"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "cast_spd",
+   "statId": "base_cast_speed_+%",
+   "maxVal": 13,
+   "slots": [
+    "weapon",
+    "ring",
+    "amulet"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "crit_chance_local",
+   "statId": "local_critical_strike_chance_+%",
+   "maxVal": 27,
+   "slots": [
+    "weapon"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "crit_multi",
+   "statId": "base_critical_strike_multiplier_+",
+   "maxVal": 25,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "spell_dmg",
+   "statId": "spell_damage_+%",
+   "maxVal": 64,
+   "slots": [
+    "weapon",
+    "shield"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "wed",
+   "statId": "attack_skills_elemental_damage_+%",
+   "maxVal": 30,
+   "slots": [
+    "belt",
+    "ring",
+    "amulet",
+    "quiver",
+    "weapon"
+   ],
+   "costChaos": 4
+  },
+  {
+   "id": "mana",
+   "statId": "base_maximum_mana",
+   "maxVal": 55,
+   "slots": [
+    "*"
+   ],
+   "costChaos": 4
+  }
+ ],
+ "eldritchImplicitCosts": {
+  "1": {
+   "tierCurrency": "lesser",
+   "tries": 18,
+   "conflicts": 0
+  },
+  "2": {
+   "tierCurrency": "greater",
+   "tries": 20,
+   "conflicts": 0
+  },
+  "3": {
+   "tierCurrency": "grand",
+   "tries": 22,
+   "conflicts": 0
+  },
+  "4": {
+   "tierCurrency": "exceptional",
+   "tries": 22,
+   "conflicts": 0
+  },
+  "5": {
+   "tierCurrency": "exceptional",
+   "tries": 24,
+   "conflicts": 3.5
+  },
+  "6": {
+   "tierCurrency": "exceptional",
+   "tries": 32,
+   "conflicts": 11.5
+  }
+ }
+}

@@ -81,6 +81,14 @@ export function exchangeChaos(id: string, day: number, seed: number, data = exch
   return series ? at(series, clampDay(day, data)) * launchPremium(day) * rollFactor(seed, rollKey(id, item), day) : null
 }
 
+/** poe.ninja's chaos price of an exchange item on a fractional league day, without the league roll and the launch
+ *  premium (Cost-to-Recreate prices its crafting currency with it); null for an item without any price. */
+export function ninjaExchangeChaos(item: ExchangeItem, day: number, data = exchangeData): number | null {
+  if (!data) return null
+  const series = filledSeries(item.price)
+  return series ? at(series, clampDay(day, data)) : null
+}
+
 /** Chaos an hour the item trades at on that day: poe.ninja's, at least THIN_SHARE of its usual volume. */
 export function hourlyVolume(item: ExchangeItem, day: number, data: ExchangeData): number {
   if (item.src !== 'ninja') return Math.max(item.median, 1)

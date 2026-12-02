@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { phaseTable } from '../src/domain/data.ts'
-import { rareMatrix } from '../src/domain/valuation-hybrid.ts'
+import { rareMatrix } from '../src/domain/mod-profile.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { catalogMods } from '../src/domain/catalog.ts'
 import { addInfluence, elevate, generateForced } from '../src/domain/generator.ts'
@@ -108,7 +108,7 @@ test('dear armour comes linked and qualitied, dear gear with coloured sockets', 
 })
 
 test('high-end lift: 1 up to the knee, then rising smoothly, never above maxFactor (rare-matrix.json highEnd)', async () => {
-  const { highEndFactor, rareMatrix } = await import('../src/domain/valuation-hybrid.ts')
+  const { highEndFactor } = await import('../src/domain/valuation-hybrid.ts')
   const h = rareMatrix.highEnd!
   assert.ok(h, 'rare-matrix.json has highEnd')
   if (!h.enabled) { assert.equal(highEndFactor(1e9), 1); return }

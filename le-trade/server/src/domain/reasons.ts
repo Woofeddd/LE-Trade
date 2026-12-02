@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { catalogMods } from './catalog.ts'
 import { specialsTable } from './data.ts'
-import { isModUseful } from './valuation-hybrid.ts'
+import { isModUseful } from './mod-profile.ts'
 import type { Rng } from './rng.ts'
 import type { Item, ItemMod } from './types.ts'
 

@@ -11,6 +11,9 @@ export interface ValuationTable {
   /** Base types buyers pay more for (best defences / implicit). */
   metaBases: string[]
   minPriceChaos: number
+  /** Which model prices Normal, Magic and Rare items: Hybrid (valuation-hybrid.ts) or Cost-to-Recreate (valuation-c2r.ts).
+   *  LE_RARE_MODEL overrides it (dev, checks). */
+  rareModel?: 'hybrid' | 'c2r'
   /** Awakened supports poe.ninja has no rows for: the template gem's series x a factor per gem (gems.ts). */
   awakenedGems?: { template: string; factor: [number, number] }
 }

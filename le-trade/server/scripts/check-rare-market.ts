@@ -6,7 +6,8 @@
 // Run (le-trade/server): npx tsx scripts/check-rare-market.ts [n=1000] [seed=1]
 import { generateItem, perfectRolls, poolOf, refresh, rollMod, rulesOf, type PoolEntry } from '../src/domain/generator.ts'
 import { fairValueChaos } from '../src/domain/valuation.ts'
-import { hybridBaseFairValue, isModUseful } from '../src/domain/valuation-hybrid.ts'
+import { isModUseful } from '../src/domain/mod-profile.ts'
+import { hybridBaseFairValue } from '../src/domain/valuation-hybrid.ts'
 import { baseByName, catalogMods } from '../src/domain/catalog.ts'
 import { phaseTable } from '../src/domain/data.ts'
 import { Rng } from '../src/domain/rng.ts'

@@ -2,7 +2,7 @@
 // (LocalExile); a mod the catalog has no tags for (e.g. from a Content Pack) gets tags derived from its stat text and is
 // reported by the simulation. Item-level tags describe the item itself (rarity:*, slot:*, influenced, ...).
 import { catalogMods, catalogUniques } from '../catalog.ts'
-import { hasStrongMod } from '../valuation-hybrid.ts'
+import { hasStrongMod } from '../mod-profile.ts'
 import type { Item, ItemMod } from '../types.ts'
 
 /** Stat text -> tags, for mods without catalog tags. Order does not matter; every match adds its tags. */
