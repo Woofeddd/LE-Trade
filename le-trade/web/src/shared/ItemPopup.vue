@@ -59,19 +59,43 @@ const requirementParts = computed<Part[]>(() => {
   return out
 })
 
-interface ModLine { text: string; cls: string; section: string; sort?: SortDir }
+/** A line's affix tier label ("P1", "S3"; "P1+S2" for a line two mods add up to) and its hover text, from
+ *  extended.hashes (one entry per line, in line order) and extended.mods of the same section. */
+interface TierTag { label: string; title: string; top: boolean }
+function tierOf(section: string, line: number): TierTag | undefined {
+  const ext = props.item.extended
+  const idx = ext?.hashes?.[section]?.[line]?.[1]
+  const mods = ext?.mods?.[section]
+  if (!idx || !mods) return undefined
+  const tiered = idx.map(i => mods[i]).filter(m => m?.tier)
+  if (!tiered.length) return undefined
+  // Bench crafts have no pool tier (their number is the bench rank): only the side, as the game's "Master Crafted" line.
+  if (section === 'crafted') {
+    const sides = [...new Set(tiered.map(m => m.tier[0]))]
+    return { label: sides.join('+'), title: sides.map(s => `Master Crafted ${s === 'P' ? 'Prefix' : 'Suffix'} Modifier`).join('\n'), top: false }
+  }
+  return {
+    label: tiered.map(m => m.tier).join('+'),
+    title: tiered.map(m => `${m.tier[0] === 'P' ? 'Prefix' : 'Suffix'} Modifier${m.name ? ` "${m.name}"` : ''} (Tier: ${m.tier.slice(1)}), Level ${m.level}`).join('\n'),
+    top: tiered.every(m => m.tier.slice(1) === '1'),
+  }
+}
+
+interface ModLine { text: string; cls: string; section: string; sort?: SortDir; tier?: TierTag }
 const explicitBlock = computed<ModLine[]>(() => {
   const it = props.item
   const lines: ModLine[] = [
-    ...(it.fracturedMods ?? []).map(text => ({ text, cls: 'mod-fractured', section: 'fractured' })),
-    ...(it.explicitMods ?? []).map(text => ({ text, cls: 'mod-explicit', section: 'explicit' })),
+    ...(it.fracturedMods ?? []).map((text, i) => ({ text, cls: 'mod-fractured', section: 'fractured', tier: tierOf('fractured', i) })),
+    ...(it.explicitMods ?? []).map((text, i) => ({ text, cls: 'mod-explicit', section: 'explicit', tier: tierOf('explicit', i) })),
     ...(it.mutatedMods ?? []).map(text => ({ text, cls: 'mod-mutated', section: 'explicit' })),
-    ...(it.craftedMods ?? []).map(text => ({ text, cls: 'mod-crafted', section: 'crafted' })),
+    ...(it.craftedMods ?? []).map((text, i) => ({ text, cls: 'mod-crafted', section: 'crafted', tier: tierOf('crafted', i) })),
     ...(it.veiledMods ?? []).map(text => ({ text, cls: 'mod-veiled', section: 'veiled' })),
   ]
   if (props.sortOf) for (const l of lines) if (l.section !== 'veiled') l.sort = modSort(l.section, l.text)
   return lines
 })
+/** Mod lines make room for the tier labels on both sides (text stays centred) when any line has one. */
+const hasTiers = computed(() => explicitBlock.value.some(l => l.tier))
 
 const PROP_SORT = new Set([6, 9, 10, 12, 13, 15, 16, 17, 18, 54])
 const canSortProp = (p: Property) => props.sortable && p.type !== undefined && PROP_SORT.has(p.type)
@@ -137,8 +161,9 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       </template>
       <template v-else-if="explicitBlock.length">
         <div v-for="(m, i) in explicitBlock" :key="'x' + i" class="ip-line"
-          :class="[m.cls, { clickable: sortable && m.section !== 'veiled', sorted: m.sort }]" :title="m.sort ? sortTitle(m.sort) : undefined"
-          @click="sortable && m.section !== 'veiled' && emit('sortMod', m.section, m.text)">{{ m.text }}<span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
+          :class="[m.cls, { clickable: sortable && m.section !== 'veiled', sorted: m.sort, 'ip-tiered': hasTiers }]" :title="m.sort ? sortTitle(m.sort) : undefined"
+          @click="sortable && m.section !== 'veiled' && emit('sortMod', m.section, m.text)"><span v-if="m.tier" class="ip-tier"
+          :class="{ 'ip-tier-top': m.tier.top }" :title="m.tier.title">{{ m.tier.label }}</span>{{ m.text }}<span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
         <div class="ip-sep" />
       </template>
 
@@ -211,6 +236,14 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
   box-shadow: inset 0 1px 0 rgba(200, 166, 90, 0.35), inset 0 -1px 0 rgba(200, 166, 90, 0.35);
 }
 .ip-line.sorted.clickable:hover { background: linear-gradient(90deg, transparent, rgba(200, 166, 90, 0.32) 15%, rgba(200, 166, 90, 0.32) 85%, transparent); }
+/* affix tier label (P1, S3) at the line's left edge; the line keeps equal room on both sides so its text stays centred */
+.ip-line.ip-tiered { position: relative; padding: 0 40px; }
+.ip-tier {
+  position: absolute; left: 0; top: 1px; min-width: 22px; padding: 0 3px;
+  font: 11px/15px var(--font-body, sans-serif); color: #9a9a9a; text-align: center; white-space: nowrap;
+  border: 1px solid #3a3a3a; background: rgba(255, 255, 255, 0.04); cursor: help;
+}
+.ip-tier-top { color: #e8c86a; border-color: #6a5a2a; }
 .ip-sort { margin-left: 6px; color: var(--text-light); font-size: 11px; vertical-align: 1px; }
 .ip-sep {
   height: 1px; margin: 5px auto; width: 82%;

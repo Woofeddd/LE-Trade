@@ -46,7 +46,12 @@ export interface ApiItem {
   x?: number
   y?: number
   inventoryId?: string
-  extended?: { hashes?: Record<string, [string, number[]][]> } & Record<string, unknown>
+  extended?: {
+    /** Per section, one entry per tooltip line (same order as explicitMods/craftedMods/…): stat id and mod indexes. */
+    hashes?: Record<string, [string | null, number[]][]>
+    /** Per section, the mods behind the lines: tier is "P1"/"S3" ("" for implicits and untiered mods). */
+    mods?: Record<string, { name: string; tier: string; level: number }[]>
+  } & Record<string, unknown>
 }
 
 export interface Listing {

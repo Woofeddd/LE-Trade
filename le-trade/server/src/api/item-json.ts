@@ -63,11 +63,10 @@ function extendedMods(mods: ItemMod[]) {
   }))
 }
 /** One entry per tooltip line, in the line order of explicitMods/craftedMods/… (displayLines): its stat id and the
- *  indexes of the mods behind it in extended.mods. Clients put a line's tier label (P6, S2) by this. */
+ *  indexes of the mods behind it in extended.mods. Clients put a line's tier label (P6, S2) by this, by line index,
+ *  so a line without a trade stat ("Prefixes Cannot Be Changed", Heist lures) keeps its entry with id null. */
 function hashes(mods: ItemMod[], baseType: string) {
-  const out: [string, number[]][] = []
-  for (const l of displayLines(mods, baseType)) if (l.trade) out.push([l.trade, l.mods])
-  return out
+  return displayLines(mods, baseType).map(l => [l.trade ?? null, l.mods] as [string | null, number[]])
 }
 /** Enchants and implicits keep their order (no tier labels): one entry per line with a stat id. */
 function plainHashes(mods: ItemMod[]) {

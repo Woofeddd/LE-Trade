@@ -190,7 +190,7 @@ export function displayLines(mods: ItemMod[], baseType?: string): DisplayLine[] 
     else for (const l of rendered) out.push({ order: desc, text: l.text, ...(l.trade ? { trade: l.trade } : {}), mods: g.mods })
   }
   // A line the import left without a stat id: the trade site's stat with the same text ("Socketed Gems are Supported by
-  // Level # Chance to Poison"), so `hashes` keeps one entry per line wherever the site has the stat.
+  // Level # Chance to Poison"), so `hashes` carries the stat id wherever the site has the stat.
   for (const l of out) if (!l.trade) { const id = tradeByTemplate().get(l.text.replace(/\d+(\.\d+)?/g, '#').toLowerCase()); if (id) l.trade = id }
   return [...out, ...rest].sort((a, b) => a.order - b.order).map(({ order, ...l }) => { void order; return l })
 }
