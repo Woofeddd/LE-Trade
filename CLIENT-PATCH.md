@@ -2,7 +2,7 @@
 
 LE.trade ships only its mod (`le-trade-bridge-<version>.zip`). **LocalExile is not part of it**: players get LocalExile
 themselves, and LE.trade changes none of LocalExile's own files (no DLL, no module, no league). LE.trade needs
-LocalExile's development build (`main` at commit `167e6166c`, after v0.7.1-beta, built as `0.7.2-dev`); older builds are not
+LocalExile's development build (`main` at commit `c23dcebab`, after v0.7.2-beta, built as `0.7.3-dev`); older builds are not
 supported.
 
 **The mod changes one thing outside its own folder: 5 bytes of `Client\Game.patched.exe`**, the copy of the game client
