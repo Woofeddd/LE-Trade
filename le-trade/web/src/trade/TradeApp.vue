@@ -84,7 +84,7 @@ onMounted(async () => {
 </template>
 
 <style>
-.trade-main { min-height: 400px; background: rgba(0, 0, 0, 0.55); }
-.load-error { padding: 10px; text-align: center; color: #e05555; background: rgba(80, 0, 0, 0.4); }
-.loading { padding: 40px; text-align: center; color: #777; font-family: var(--font-caps); font-size: 18px; }
+.trade-main { min-height: 400px; background: rgba(0, 0, 0, 0.4); }
+.load-error { padding: 12px; text-align: center; color: var(--bad); border-bottom: 1px solid var(--hairline); }
+.loading { padding: 40px; text-align: center; color: var(--text-muted); font-family: var(--font-caps); font-size: 18px; }
 </style>

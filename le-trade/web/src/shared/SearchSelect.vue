@@ -111,9 +111,9 @@ function clear() { emit('update:modelValue', null); if (props.free) emit('free',
 </template>
 
 <style>
-.ss { position: relative; min-width: 0; font-family: var(--font-caps); font-size: 15px; }
+.ss { position: relative; min-width: 0; font-family: var(--font-caps); font-size: 16px; }
 .ss-box {
-  position: relative; display: flex; align-items: center; height: 100%; min-height: 30px; padding: 0 28px 0 8px;
+  position: relative; display: flex; align-items: center; height: 100%; min-height: 32px; padding: 0 28px 0 8px;
   color: var(--text-bright); background: var(--input-bg); border: 1px solid var(--input-border); cursor: pointer;
 }
 .ss-centred .ss-box { justify-content: center; }
@@ -126,12 +126,12 @@ function clear() { emit('update:modelValue', null); if (props.free) emit('free',
 .ss-open .ss-caret { transform: rotate(180deg); }
 .ss-clear { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); padding: 0 4px; color: #999; background: none; border: 0; font-size: 18px; line-height: 1; }
 .ss-clear:hover { color: #fff; }
-.ss-drop { position: absolute; left: 0; right: 0; top: 100%; z-index: 200; min-width: 100%; background: #16181a; border: 1px solid #5c5240; border-top: 0; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8); }
+.ss-drop { position: absolute; left: 0; right: 0; top: 100%; z-index: 200; min-width: 100%; background: #16181a; border: 1px solid #5c5240; border-top: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); }
 .ss-hidden-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .ss-list { max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-.ss-option { display: flex; justify-content: space-between; gap: 10px; padding: 5px 10px; color: #d6d6d6; cursor: pointer; text-align: left; }
+.ss-option { display: flex; justify-content: space-between; gap: 12px; padding: 4px 12px; color: #d6d6d6; cursor: pointer; text-align: left; }
 .ss-active { background: #2c2a24; color: #fff; }
 .ss-selected .ss-text { color: var(--text-light); }
-.ss-group { flex: none; color: #6e6e6e; font-size: 13px; }
-.ss-empty { padding: 6px 10px; color: #777; font-style: italic; }
+.ss-group { flex: none; color: var(--text-muted); font-size: 14px; }
+.ss-empty { padding: 8px 12px; color: var(--text-muted); }
 </style>

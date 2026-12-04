@@ -48,10 +48,10 @@ onBeforeUnmount(() => observer?.disconnect())
 </template>
 
 <style>
-.results-head { padding: 8px; text-align: center; background: var(--row-a); font-family: var(--font-caps); font-size: 16px; color: var(--text); }
-.results-note { margin-left: 6px; color: #8b7a5e; font-size: 14px; }
-.results-error { color: #e05555; }
-.resultset { margin-bottom: 10px; }
-.results-more { display: flex; justify-content: center; padding: 10px 0 20px; }
+.results-head { padding: 8px; text-align: center; background: var(--row-a); font-family: var(--font-caps); font-size: 16px; color: var(--text); border-top: 1px solid var(--hairline); }
+.results-note { margin-left: 8px; color: var(--text-muted); font-size: 14px; }
+.results-error { color: var(--bad); }
+.resultset { margin-bottom: 12px; }
+.results-more { display: flex; justify-content: center; padding: 12px 0 24px; }
 .results-more .btn { min-width: 200px; }
 </style>
