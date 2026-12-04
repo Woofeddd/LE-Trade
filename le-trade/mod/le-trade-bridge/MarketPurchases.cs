@@ -284,19 +284,9 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
                 int amount = (int?)price["amount"] ?? 0;
                 string currency = (string?)price["currency"] ?? "";
                 if (amount <= 0 || notes.MetadataOf(currency) is not { } metadata) continue;
-                var give = (JsonObject)spec.DeepClone();
-                string? uniqueName = (string?)give["unique"];
-                give.Remove("unique");
-                var item = ItemCrafter.Build(Program.Items, Rolls, give.ToJsonString(), (int?)spec["itemLevel"] ?? 84, random, out string? error);
+                var item = SpecItems.Build(spec, random, out string? error, out string? warning);
                 if (item is null) { mod.Log($"merchant {visit.Owner}: {(string?)o["name"]} not built: {error}"); continue; }
-                // The crafter knows no unique names: take the unique's name word and art from LocalExile's own unique (the
-                // mods and values stay LE.trade's, so the item is the one listed).
-                if (uniqueName is not null)
-                {
-                    if (global::Game.Uniques.Create(uniqueName, random) is { } unique)
-                        item = item with { Rarity = ItemRarity.Unique, NameWords = unique.NameWords, VisualIdentity = unique.VisualIdentity };
-                    else mod.Log($"merchant {visit.Owner}: no unique \"{uniqueName}\" in LocalExile's data: shown without its name");
-                }
+                if (warning is not null) mod.Log($"merchant {visit.Owner}: {warning}");
                 var priceList = new List<(uint Hash, uint Amount)>();
                 var extraPrices = new List<(int Amount, string Currency)>();
                 if (o["prices"] is JsonArray multiPrices && multiPrices.Count > 0)

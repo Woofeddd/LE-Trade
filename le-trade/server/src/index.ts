@@ -48,7 +48,8 @@ setInterval(() => void rates.refresh(m => app.log.info(m)), 3_600_000).unref()
 
 const started = Date.now()
 // LE_SEED pins the league roll; without it the league seed lives in the database (New League rolls a new one).
-const market = new Market(db, bridge, rates, process.env.LE_SEED ? Number(process.env.LE_SEED) : undefined)
+// background: the server answers at once; a big market fills while it serves (Market.filling, the site shows it).
+const market = new Market(db, bridge, rates, process.env.LE_SEED ? Number(process.env.LE_SEED) : undefined, { background: true })
 // Market time speed (the mod's setting, LE_CLOCK_SPEED: x real time, 0 = stopped). Applied when the setting changes;
 // /letrade speed changes it for this market until the setting is changed again.
 if (process.env.LE_CLOCK_SPEED !== undefined && market.metaGet('clockSetting') !== process.env.LE_CLOCK_SPEED) {
@@ -88,7 +89,7 @@ if (process.env.LE_BRIDGE === 'localexile') {
     return { ok: r.ok, message: r.message, code: r.data?.code ?? (r.message.startsWith('gone') ? 'gone' : undefined) }
   }
 }
-app.log.info(`market stock ready: ${market.offers.size} offers (${market.phase.label}) in ${Date.now() - started} ms`)
+app.log.info(`market stock: ${market.offers.size} offers (${market.phase.label}) in ${Date.now() - started} ms${market.filling ? `, filling ${market.filling.total} more in the background` : ''}`)
 setInterval(() => market.tick(), selling.tickSeconds * 1000).unref()
 setInterval(() => { try { wealth.tick() } catch (e) { app.log.warn(`wealth: ${(e as Error).message}`) } }, 60_000).unref()
 // Ctrl+C / stop: the last seconds of the market are saved too (a killed process loses at most one tick).

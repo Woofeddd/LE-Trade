@@ -21,7 +21,7 @@ import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
 import { farmerLabel } from './farmers.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
-import { buildListings, fairValueIn, makeListing, type GenCtx, type Made } from './listing-gen.ts'
+import { buildListings, buildListingsAsync, fairValueIn, makeListing, type GenCtx, type Made } from './listing-gen.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
 import { fromGameItem, GameItemError, type GameItem } from './game-item.ts'
@@ -95,6 +95,11 @@ export class Market {
   private rng: Rng
   private restockCarry = 0
   private merchants: MerchantPool
+  /** A background fill's progress (listings made of the fill's total); null when the market is filled. */
+  filling: { done: number; total: number } | null = null
+  /** Counts fills: a new fill (setPhase) stops a background fill still running. */
+  private fillJob = 0
+  private readonly background: boolean
   /** Set when purchases go into the game (LE_BRIDGE=localexile, P5 step 2); else into the Simulated Inventory. */
   giver: ItemGiver | null = null
   /** Offers being delivered to the game right now: nobody else can buy them meanwhile. */
@@ -128,8 +133,10 @@ export class Market {
    * `seed`: a fixed league seed (LE_SEED); without one the league seed is kept in the database and rolled on New League.
    * `persist` (default on): after a restart the market goes on where it stopped (stock-store.ts): League Day, League
    * Clock, Market Stock and sales log. Off: every start is a fresh market at the default phase (offline simulation).
+   * `background` (the server): a fill lists the uniques at once and the rest while the server serves (`filling`).
    */
-  constructor(private db: DatabaseSync, private bridge: InventoryBridge, private rates: RateSource, private seed?: number, opts: { persist?: boolean } = {}) {
+  constructor(private db: DatabaseSync, private bridge: InventoryBridge, private rates: RateSource, private seed?: number, opts: { persist?: boolean; background?: boolean } = {}) {
+    this.background = !!opts.background
     this.phase = phaseTable.phases.find(p => p.id === phaseTable.default) ?? phaseTable.phases[0]
     db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
     const stored = db.prepare("SELECT value FROM meta WHERE key = 'leagueSeed'").get() as { value: string } | undefined
@@ -162,8 +169,11 @@ export class Market {
       offers.onDelete = o => { if (generated(o)) store.removed(o.id) }
       this.salesLog.push(...store.loadSales())
     }
-    if (state && this.restoreStock(state, now)) this.trimStock()
-    else {
+    if (state && this.restoreStock(state, now)) {
+      this.trimStock()
+      // Stopped during a background fill: it goes on (its uniques are listed already).
+      if (state.filling) this.fillStock(now, state.filling)
+    } else {
       // No stock of this league and build: a fresh one for the phase (as setPhase makes it).
       if (state) this.rng = new Rng(this.seed ^ Math.imul(this.phase.leagueDay, 0x9e3779b1))
       store?.clear()
@@ -222,6 +232,7 @@ export class Market {
       clock: this.clock ? { minutesPerDay: this.clock.minutesPerDay } : null,
       savedAt: now, rng: this.rng.state, logWait: this.logWait, restockCarry: this.restockCarry,
       reservations: [...this.securedInGame].filter(([, r]) => r.until > now).map(([id, r]) => [id, r.buyer, r.until]),
+      ...(this.filling ? { filling: this.filling.total - this.filling.done } : {}),
     }
     this.store.flush(state, id => this.nextBuyer.get(id))
   }
@@ -411,12 +422,31 @@ export class Market {
     this.db.prepare("INSERT INTO meta (key, value) VALUES ('feedback', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(this.feedback.state))
   }
 
-  fillStock(now = Date.now()): void {
+  /** `resume`: the listings a background fill stopped by a restart still had to make (its uniques are listed). */
+  fillStock(now = Date.now(), resume?: number): void {
     // The listings are made in chunks of their own random stream (listing-gen.ts), on worker threads when the fill is big,
     // and listed here in chunk order: the same market however many threads made it.
-    const n = this.stockTarget() - this.generatedCount()
-    if (n > 0) for (const made of buildListings(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!)) this.listMade(now, made, true)
-    this.listUniques(now)
+    const job = ++this.fillJob
+    this.filling = null
+    const uniques = resume === undefined
+    const n = resume ?? this.stockTarget() - this.generatedCount()
+    if (!this.background) {
+      if (n > 0) for (const made of buildListings(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!)) this.listMade(now, made, true)
+      if (uniques) this.listUniques(now)
+      return
+    }
+    // Background: the uniques at once (quick), the rest while the server serves; the market saves as it fills.
+    if (uniques) this.listUniques(now)
+    if (n <= 0) return
+    const filling = this.filling = { done: 0, total: n }
+    void buildListingsAsync(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!, made => {
+      if (job !== this.fillJob) return false
+      const t = Date.now()
+      for (const m of made) this.listMade(t, m, true)
+      filling.done += made.length
+      return true
+    }).catch(e => console.warn(`[le-trade] market fill: ${(e as Error).message}`))
+      .finally(() => { if (job === this.fillJob) { this.filling = null; this.save() } })
   }
 
   /** Copies of each unique on a freshly filled market: Poisson around the phase's uniqueCopies times the chance it has
@@ -487,8 +517,9 @@ export class Market {
 
   // ---- market time (the League Clock for players: /letrade day, speed, time reset) ----
   /** Market time now: the league day, its phase, and how fast it runs (x real time; 0 = stopped). */
-  timeNow(now = Date.now()): { day: number; phase: string; label: string; speed: number } {
-    return { day: this.leagueDayAt(now), phase: this.phase.id, label: this.phase.label, speed: this.clock ? 1440 / this.clock.minutesPerDay : 0 }
+  timeNow(now = Date.now()): { day: number; phase: string; label: string; speed: number; filling?: number } {
+    return { day: this.leagueDayAt(now), phase: this.phase.id, label: this.phase.label, speed: this.clock ? 1440 / this.clock.minutesPerDay : 0,
+      ...(this.filling ? { filling: this.filling.done / this.filling.total } : {}) }
   }
   /** Market time runs `speed` times real time from the current day (1 = a league day per real day; 0 stops it). */
   setSpeed(speed: number, now = Date.now()): void {

@@ -7,7 +7,7 @@ import { Market } from '../src/domain/market.ts'
 import { RateSource } from '../src/domain/rates.ts'
 import { search } from '../src/api/trade.ts'
 import { computeStats } from '../src/domain/catalog.ts'
-import { gemByName, gemXpRange } from '../src/domain/gems.ts'
+import { gemByName, gemItem, gemPriceAt, gemXpRange } from '../src/domain/gems.ts'
 import type { Offer } from '../src/domain/types.ts'
 
 process.env.LE_MAX_OFFERS = '3000'
@@ -48,10 +48,19 @@ test('Unique (Relic) finds foil uniques only', () => {
 const hits = (block: string, id: string, v: object) => find({ filters: { [block]: { filters: { [id]: v } } } })
 
 test('Awakened Support Gem finds awakened supports, the Maven ones included (estimated from the template)', () => {
-  const a = hits('type_filters', 'category', { option: 'gem.supportgemplus' })
-  assert.ok(a.length > 0)
-  for (const o of a) assert.ok(o.item.name.startsWith('Awakened ') && o.priceChaos > 0)
-  assert.ok(a.some(o => !/Empower|Enhance|Enlighten/.test(o.item.name)))
+  // Two listed here: whether the seeded random market holds one depends on every random draw before it.
+  const template = [...m.offers.values()].find(o => o.item.gem)!
+  const ids = ['Awakened Empower Support', 'Awakened Added Fire Damage Support'].map((name, i) => {
+    const item = gemItem(gemByName.get(name)!, 3, 0, false)
+    m.offers.set(`awakened-${i}`, { ...template, id: `awakened-${i}`, item, priceChaos: gemPriceAt(item, 10) ?? 0 })
+    return `awakened-${i}`
+  })
+  try {
+    const a = hits('type_filters', 'category', { option: 'gem.supportgemplus' })
+    assert.ok(ids.every(id => a.some(o => o.id === id)))
+    for (const o of a) assert.ok(o.item.name.startsWith('Awakened ') && o.priceChaos > 0, `${o.item.name} ${o.priceChaos}`)
+    assert.ok(a.some(o => !/Empower|Enhance|Enlighten/.test(o.item.name)))
+  } finally { ids.forEach(id => m.offers.delete(id)) }
 })
 
 test('Gem Experience % filters by experience towards the next level', () => {

@@ -51,7 +51,12 @@ In game:
 | `/letrade reset confirm` | a new league from day 1: new league roll, market, sales log, price history and events; wallets, the site's inventory and own listings stay |
 
 Building a market takes a while on a big one: 125,000 offers (High end, late league) take about 40 s on a Ryzen 7 9800X3D
-(one core); a weaker CPU takes longer.
+(one core); a weaker CPU takes longer. The market builds in the background: the site and the game answer at once, the
+offers appear as they are made, `/letrade time` and the site's header show "Market building: N%", and a restart in the
+middle carries on where it stopped.
+
+Bought items come into the game through this mod, which builds what LocalExile's `/item_give` cannot: skill and support
+gems (21/20 and corrupted ones too, and Awakened supports, which LocalExile no longer drops) and tinctures. A Valdo Map comes without its reward: LocalExile has no data for it.
 
 | Performance | Max offers | Market size | Tick | Living market | Memory limit | Price history |
 |---|---|---|---|---|---|---|

@@ -55,6 +55,8 @@ try { descs = parseDescriptions(readFileSync(descFile, 'utf8')) } catch { descs 
 // Tinctures word their stats in their own file (`game-pack stat-descriptions metadata/statdescriptions/tincture_stat_descriptions.txt
 // <target>`), placed next to crafter.jsonl as tincture-stat-descriptions.txt; its blocks come first so they win.
 try { descs = [...parseDescriptions(readFileSync(join(dirname(crafterFile), 'tincture-stat-descriptions.txt'), 'utf8')), ...descs] } catch { console.warn('no tincture-stat-descriptions.txt: tincture mods lack text') }
+// Map mods likewise (map_stat_descriptions.txt, as map-stat-descriptions.txt).
+try { descs = [...parseDescriptions(readFileSync(join(dirname(crafterFile), 'map-stat-descriptions.txt'), 'utf8')), ...descs] } catch { console.warn('no map-stat-descriptions.txt: map mods lack text') }
 const descByStat = new Map<string, number>()
 descs.forEach((d, i) => d.stats.forEach(s => { if (!descByStat.has(s)) descByStat.set(s, i) }))
 
@@ -168,6 +170,7 @@ const CATEGORY: Record<string, string> = {
   'One Hand Sword': 'weapon.onesword', 'Thrusting One Hand Sword': 'weapon.onesword', 'One Hand Axe': 'weapon.oneaxe',
   'One Hand Mace': 'weapon.onemace', 'Two Hand Sword': 'weapon.twosword', 'Two Hand Axe': 'weapon.twoaxe', 'Two Hand Mace': 'weapon.twomace',
   Jewel: 'jewel', AbyssJewel: 'jewel.abyss', FishingRod: 'weapon.rod', Tincture: 'tincture', LifeFlask: 'flask', ManaFlask: 'flask', HybridFlask: 'flask', UtilityFlask: 'flask',
+  MapKey: 'map',
 }
 
 const usedMods = new Set<string>()
@@ -190,7 +193,8 @@ const bases: Line[] = []
 const seenNames = new Set<string>()
 for (const b of of('base')) {
   const category = CATEGORY[b.class]
-  const icon = iconOf.get(b.name)
+  // 3.29's generic map keys (Map (Tier N)) have no trade-data icon: the site's own (web/public/map.png).
+  const icon = iconOf.get(b.name) ?? (b.class === 'MapKey' ? '/map.png' : undefined)
   // Only bases the trade site knows (has an icon for) and no dev/duplicate rows.
   if (!category || !icon || /Dev$|Royale|Demigod/.test(b.id) || seenNames.has(b.name)) continue
   const info = bit.get(b.id)
@@ -240,14 +244,21 @@ for (const b of of('base')) {
   base.pool = String(b.pool)
   bases.push(base)
 }
+// The Valdo Map (tier 17, from Valdo's Puzzle Box) is not in the crafter export: the tier 16 key with its name and id.
+const t16 = bases.find(b => b.id === 'Metadata/Items/Maps/MapKeyTier16')
+if (t16 && iconOf.has('Valdo Map')) bases.push({ ...t16, id: 'Metadata/Items/Maps/MapKeyReliquary', name: 'Valdo Map' })
 
-// ---------- Heist trinkets (client.db only: the crafter export has no Trinket base) ----------
-// Thief's Trinket: item class Trinket, mod domain 24 (Heist trinket), always corrupted; its prefixes and suffixes are the
-// domain's generation 1/2 mods, spawn-weighted by the base's tags like every other pool.
-for (const r of q("SELECT b.Id, b.Name, b.Width, b.Height, b.DropLevel, b.ModDomain FROM BaseItemTypes b JOIN ItemClasses c ON c._row = b.ItemClassesKey WHERE c.Id = 'Trinket'")) {
+// ---------- Heist trinkets and tinctures (client.db only: the crafter export has neither) ----------
+// Thief's Trinket: item class Trinket, mod domain 24 (Heist trinket), always corrupted. Tinctures: class Tincture, mod
+// domain 34, with their own implicit (the 3.23 rows; the older rows of the same names have none and come second). Their
+// prefixes and suffixes are the domain's generation 1/2 mods, spawn-weighted by the base's tags like every other pool.
+const modIdOfRow = new Map(q('SELECT _row, Id FROM Mods').map(r => [r._row as number, r.Id as string]))
+for (const r of q(`SELECT b.Id, b.Name, b.Width, b.Height, b.DropLevel, b.ModDomain, b.Implicit_ModsKeys AS imp, c.Id AS cls FROM BaseItemTypes b
+  JOIN ItemClasses c ON c._row = b.ItemClassesKey WHERE c.Id IN ('Trinket', 'Tincture') ORDER BY b.Implicit_ModsKeys = '[]'`)) {
   const icon = iconOf.get(r.Name), info = bit.get(r.Id)
   if (!icon || !info || seenNames.has(r.Name)) continue
   seenNames.add(r.Name)
+  const tincture = r.cls === 'Tincture'
   const k = `domain:${r.ModDomain}`
   if (!pools.has(k)) {
     const ids = q(`SELECT Id FROM Mods WHERE Domain = ${r.ModDomain} AND GenerationType IN (1, 2)`).map(m => m.Id as string)
@@ -259,8 +270,10 @@ for (const r of q("SELECT b.Id, b.Name, b.Width, b.Height, b.DropLevel, b.ModDom
     for (const e of entries) { const m = modById.get(e.mod)!; const f = String(m.families[0] ?? m.id); if (!byFamily.has(f)) byFamily.set(f, []); byFamily.get(f)!.push(m) }
     for (const list of byFamily.values()) list.sort((a, b) => b.level - a.level).forEach((m, i) => { m.tier = i + 1; m.tierCount = list.length })
   }
-  bases.push({ id: r.Id, name: r.Name, class: 'Trinket', category: 'accessory.trinket', w: r.Width, h: r.Height, dropLevel: r.DropLevel,
-    req: { str: 0, dex: 0, int: 0 }, sockets: 0, quality: false, implicits: [], pool: k, icon, tags: info.tags, alwaysCorrupted: true })
+  const implicits = (JSON.parse(r.imp) as number[]).map(k => modIdOfRow.get(k)!).filter(id => modById.has(id))
+  implicits.forEach(id => usedMods.add(id))
+  bases.push({ id: r.Id, name: r.Name, class: r.cls, category: tincture ? 'tincture' : 'accessory.trinket', w: r.Width, h: r.Height, dropLevel: r.DropLevel,
+    req: { str: 0, dex: 0, int: 0 }, sockets: 0, quality: tincture, implicits, pool: k, icon, tags: info.tags, ...(tincture ? {} : { alwaysCorrupted: true }) })
 }
 
 // ---------- client.db extras: lab enchants, synthesis implicits, cluster jewels ----------
@@ -455,6 +468,105 @@ for (const j of wq('SELECT * FROM unique_jewels WHERE enabled = 1')) {
     .map(r => ({ mod: r.mod, ...(r.value !== null ? { ranges: { 0: [r.value, r.value] } } : {}) }))
   uniques.push({ name: j.name, base: j.base, baseId: b.id, category: b.category, w: b.w, h: b.h, icon, level: j.level, dropLevel: b.dropLevel, corrupted: !!j.corrupted, implicits: [], mods, weight: dropWeight.get(j.name) ?? null })
 }
+// Timeless jewels (world.db timeless_jewels, LocalExile TimelessJewelCatalog.cs): the faction's alternate-tree mod with
+// its seed range (the seed is the mod's stat 1, the conqueror its stat 2); Militant Faith also rolls two devotion mods.
+const devotion = q("SELECT Id FROM Mods WHERE GenerationType = 3 AND Id LIKE '%PerDevotion%' AND Id != 'ReducedManaCostPerDevotion'").map(r => r.Id as string)
+for (const t of wq('SELECT * FROM timeless_jewels WHERE enabled = 1')) {
+  const u = uniques.find(x => x.name === t.name)
+  if (!u || !useMod(t.mod_id, false)) continue
+  u.mods = [{ mod: t.mod_id, ranges: { 1: [t.min_seed, t.max_seed] } }]
+  if (t.faction === 'Templar') {
+    const options = devotion.filter(id => useMod(id, false)).map(mod => ({ mod, weight: 1 }))
+    if (options.length) u.groups = [{ count: 2, options }]
+  }
+}
+// Radius jewel variants (world.db radius_jewel_variants): The Light of Meaning / The Perandus Pact (what the passives in
+// radius grant), Thread of Hope (the ring); a variant's mod takes the place of the conversion mod unless it keeps it.
+const radiusVariants = group(wq('SELECT * FROM radius_jewel_variants ORDER BY ord'), r => r.name as string, r => r)
+for (const rj of wq('SELECT * FROM radius_jewels WHERE enabled = 1')) {
+  const u = uniques.find(x => x.name === rj.name)
+  const vs = (radiusVariants.get(rj.name) ?? []).filter(v => useMod(v.mod_id, false))
+  if (!u || !vs.length) continue
+  u.mods = u.mods.filter((m: Line) => (rj.variant_keeps_conversion_mod || m.mod !== rj.conversion_mod) && !vs.some(v => v.mod_id === m.mod))
+  u.variants = vs.map(v => ({ name: v.variant, weight: 1, mods: [v.value !== null ? { mod: v.mod_id, ranges: { 0: [v.value, v.value] } } : v.mod_id] }))
+}
+// Blight anoints on amulets (client.db BlightCrafting*): the notable each recipe of three oils grants, as GrantedPassive
+// with the notable's graph id (shown as "Allocates <notable>"); the oils price the anoint (valuation-c2r.ts).
+const oilName = new Map(q('SELECT i._row AS r, b.Name AS n FROM BlightCraftingItems i JOIN BaseItemTypes b ON i.Oil = b._row').map(r => [r.r as number, r.n as string]))
+const anoints = q(`SELECT r.BlightCraftingItemsKeys AS k, p.Name AS n, p.PassiveSkillGraphId AS h FROM BlightCraftingRecipes r
+  JOIN BlightCraftingResults x ON r.BlightCraftingResultsKey = x._row JOIN PassiveSkills p ON x.PassiveSkill = p._row WHERE r.BlightCraftingTypesKey = 0`)
+  .map(r => ({ hash: r.h as number, name: r.n as string, oils: (JSON.parse(r.k) as number[]).map(i => oilName.get(i)) }))
+useMod('GrantedPassive', false)
+// Ring anoints (BlightCraftingTypesKey 1): two oils give a Blight tower enchantment (it only acts in Blight encounters).
+const ringAnoints = q(`SELECT r.BlightCraftingItemsKeys AS k, m.Id AS id FROM BlightCraftingRecipes r
+  JOIN BlightCraftingResults x ON r.BlightCraftingResultsKey = x._row JOIN Mods m ON x.Mod = m._row WHERE r.BlightCraftingTypesKey = 1`)
+  .filter(r => useMod(r.id, false)).map(r => ({ mod: r.id as string, oils: (JSON.parse(r.k) as number[]).map(i => oilName.get(i)) }))
+// ---------- mod sources (mod-sources.json): mods no item rolls on its own (client.db spawn weight 0 on every tag) ----------
+// An essence, a fossil, a Temple room or a Breach base brings them. Per category the mods a source can put there, only
+// those the category's own pool cannot give by their stats (else the plain mod is the craft target). stage-gen.ts adds
+// one to a rare; valuation-c2r.ts prices it by `price` (an exchange item) or, for drop-only kinds, by utility.
+type ModSource = { kind: 'essence' | 'corruptedEssence' | 'fossil' | 'temple' | 'breach'; name: string; price?: string; bases?: string[]; mods: Record<string, string[]> }
+const modSources: ModSource[] = []
+const basesOf = group(bases, b => b.category as string, b => b)
+const statsOf = (id: string) => (modById.get(id)?.stats ?? []).map((s: Line) => s.id as string)
+const poolStats = new Map([...basesOf].map(([c, bs]) => [c, new Set(bs.flatMap(b => (pools.get(b.pool) ?? []).flatMap(e => statsOf(e.mod))))]))
+/** A mod the category's own pool cannot make: at least one of its stats is not in that pool. */
+const exclusive = (c: string, id: string) => { const s = poolStats.get(c); return !!s && statsOf(id).some(x => !s.has(x)) }
+/** Adds a source with the exclusive mods it gives per category (none: left out). */
+function addSource(src: Omit<ModSource, 'mods'>, pairs: [string, string][]) {
+  const mods: Record<string, string[]> = {}
+  for (const [c, id] of pairs) if (exclusive(c, id) && useMod(id, false) && !(mods[c] ??= []).includes(id)) mods[c].push(id)
+  for (const c of Object.keys(mods)) if (!mods[c].length) delete mods[c]
+  if (Object.keys(mods).length) modSources.push({ ...src, mods })
+}
+// Essences (client.db Essences): the mod each gives per item class. The highest tier of every essence (Deafening; Zeal and
+// the like top out there too) and the four corrupted ones (Insanity, Horror, Delirium, Hysteria).
+const essenceSlots: [string, string[]][] = [
+  ['Helmet', ['armour.helmet']], ['BodyArmour', ['armour.chest']], ['Boots', ['armour.boots']], ['Gloves', ['armour.gloves']],
+  ['Shield', ['armour.shield']], ['Belt', ['accessory.belt']], ['Amulet', ['accessory.amulet']], ['Ring', ['accessory.ring']],
+  ['Bow', ['weapon.bow']], ['Wand', ['weapon.wand']], ['Staff', ['weapon.staff', 'weapon.warstaff']], ['Claw', ['weapon.claw']],
+  ['Dagger', ['weapon.dagger', 'weapon.runedagger']], ['OneHandSword', ['weapon.onesword']], ['OneHandAxe', ['weapon.oneaxe']],
+  ['OneHandMace', ['weapon.onemace']], ['Sceptre', ['weapon.sceptre']], ['TwoHandSword', ['weapon.twosword']],
+  ['TwoHandAxe', ['weapon.twoaxe']], ['TwoHandMace', ['weapon.twomace']],
+]
+const CORRUPTED_ESSENCES = ['Essence of Insanity', 'Essence of Horror', 'Essence of Delirium', 'Essence of Hysteria']
+const essenceRows = q('SELECT e.*, b.Name AS name FROM Essences e JOIN BaseItemTypes b ON e.BaseItemTypesKey = b._row ORDER BY b.Name')
+const topEssence = new Map<number, Line>()
+for (const r of essenceRows) {
+  if (CORRUPTED_ESSENCES.includes(r.name)) continue
+  const t = topEssence.get(r.EssenceTypeKey)
+  if (!t || r.Level > t.Level) topEssence.set(r.EssenceTypeKey, r)
+}
+for (const r of [...topEssence.values(), ...essenceRows.filter(r => CORRUPTED_ESSENCES.includes(r.name))]) {
+  const pairs = essenceSlots.flatMap(([col, cats]) => { const id = modIdOfRow.get(r[`${col}_ModsKey`]); return id ? cats.map(c => [c, id] as [string, string]) : [] })
+  addSource({ kind: CORRUPTED_ESSENCES.includes(r.name) ? 'corruptedEssence' : 'essence', name: r.name, price: r.name }, pairs)
+}
+// Fossils (client.db DelveCraftingModifiers.AddedModsKeys): the Delve mods a fossil adds to the item's pool (Tangled,
+// Faceted: socketed gem levels), on the categories whose bases their spawn tags allow.
+for (const f of q("SELECT d.AddedModsKeys AS a, b.Name AS name FROM DelveCraftingModifiers d JOIN BaseItemTypes b ON d.BaseItemTypesKey = b._row WHERE d.AddedModsKeys != '[]'")) {
+  const ids = (JSON.parse(f.a) as number[]).map(k => modIdOfRow.get(k)!).filter(Boolean)
+  addSource({ kind: 'fossil', name: f.name, price: f.name }, [...basesOf].flatMap(([c, bs]) => ids.filter(id => bs.some(b => modWeight(id, b.tags) > 0)).map(id => [c, id] as [string, string])))
+}
+// Breach: Grasping Mail rolls the Breach gods' body armour mods (BreachBody*); no exchange item prices them.
+addSource({ kind: 'breach', name: 'Breach', bases: ['Grasping Mail'] }, modMeta.filter(r => r.Domain === 1 && /^BreachBody/.test(r.Id)).map(r => ['armour.chest', r.Id as string]))
+// Temple of Atzoatl: the gods' "Enhanced" mods (item domain, prefix/suffix). client.db does not say where they spawn (the
+// game picks them by chest), so a mod goes on gear (no jewels) where its first stat rolls; a TwoHand / Body / Ranged mod only on those
+// categories, and its plain twin not there.
+const TEMPLE_GODS = ['Guatelitzi', 'Tacati', 'Matatl', 'Topotante', 'Xopec', 'Puhuarte', 'Citaqualotl']
+const templeIds = q(`SELECT Id, Name FROM Mods WHERE Domain = 1 AND GenerationType IN (1, 2)`).filter(r => TEMPLE_GODS.some(g => r.Name === `${g}'s` || r.Name === `of ${g}`)).map(r => r.Id as string)
+const TEMPLE_ONLY: [string, string[]][] = [
+  ['TwoHand', ['weapon.staff', 'weapon.warstaff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.bow']],
+  ['Body', ['armour.chest']], ['Ranged', ['weapon.bow', 'weapon.wand']],
+]
+const plain = (id: string) => id.replace(/_+$/, '')
+addSource({ kind: 'temple', name: 'Temple of Atzoatl' }, templeIds.flatMap(id => [...basesOf.keys()].filter(c => {
+  if (/^jewel|^weapon\.rod$/.test(c) || !poolStats.get(c)?.has(statsOf(id)[0])) return false
+  for (const [token, cats] of TEMPLE_ONLY) {
+    if (id.includes(token)) return cats.includes(c)
+    if (templeIds.some(o => o.includes(token) && plain(o.replace(token, '')) === plain(id)) && cats.includes(c)) return false
+  }
+  return true
+}).map(c => [c, id] as [string, string])))
 // Foulborn (mutated) uniques: MutatedUnique<art><Mod> mods, where Unique<art> is the unique's ItemVisualIdentity
 // (Words -> UniqueStashLayout -> ItemVisualIdentity). A Foulborn unique has one of its mods replaced by one of these.
 const wordRow = new Map(q('SELECT _row, Text FROM Words WHERE Wordlist = 6').map(r => [r.Text as string, r._row as number]))
@@ -558,6 +670,9 @@ write('pools.json', Object.fromEntries(pools))
 write('uniques.json', uniques)
 write('descs.json', descOut)
 write('stats.json', stats)
+write('anoints.json', anoints)
+write('ring-anoints.json', ringAnoints)
+write('mod-sources.json', modSources)
 write('veiled.json', veiled)
 // Rare name words (Words.dat HASH32 keys) for /item_give's `name`: list 1 prefix, 2 suffix.
 // Lists 1/2 carry spawn weights by item tag (Words.dat): the generator draws a rare's name words by its base's tags.

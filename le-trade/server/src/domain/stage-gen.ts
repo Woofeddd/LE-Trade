@@ -3,13 +3,13 @@
 // build archetype), the higher the tiers and item levels, the more special features (bench crafts, influence, fractured,
 // eldritch, synthesis). The market draws the stage by league day (stageAt); crafters make the items of their stage.
 // Ported from the C2R test page's stage generator (rewrite/c2r-test/stage-gen.ts).
-import { affixRules, catalogBases, catalogMods, effectOf, pools, renderMod, type CatalogBase, type CatalogMod } from './catalog.ts'
+import { affixRules, anoints, ringAnoints, baseByName, catalogBases, catalogMods, effectOf, modSources, pools, renderMod, type CatalogBase, type CatalogMod, type ModSourceKind } from './catalog.ts'
 import { generation, loadData } from './data.ts'
-import { asSection, generateForced, poolOf, refresh, rerender, rollMod, slotOf, synthesise, type PoolEntry } from './generator.ts'
+import { asSection, generateForced, poolOf, refresh, rerender, rollMod, sectionLines, slotOf, synthesise, type PoolEntry } from './generator.ts'
 import type { Rng } from './rng.ts'
 import { basePriceAt, ninja, seriesAt } from './ninja.ts'
 import { getModProfile, rareMatrix } from './mod-profile.ts'
-import { jewelDemand } from './valuation-c2r.ts'
+import { anointCostChaos, jewelDemand, oilsCostChaos } from './valuation-c2r.ts'
 import type { Item, ItemMod, Phase } from './types.ts'
 
 export type StageId = 'early' | 'earlyEnd' | 'midEnd' | 'lateEnd' | 'endgame'
@@ -20,6 +20,11 @@ export interface StageCfg {
   label: string
   ilvl: [number, number]
   coherence: number
+  /** Chance an amulet of this stage carries a Blight anoint. */
+  anoint?: number
+  /** Chance a rare (not a jewel) carries a mod its pool cannot roll, by source (mod-sources.json); breach = chance a body
+   *  armour is a Grasping Mail with a Breach mod. */
+  sources?: Partial<Record<ModSourceKind, number>>
   tierWin: [number, number]
   rareMods: [number, number]
   jewelMods: [number, number]
@@ -31,7 +36,7 @@ export interface StageCfg {
   baseBudget: number | null
 }
 
-interface StageTable { floorShare: number; byDay: [number, number[]][]; stages: StageCfg[] }
+interface StageTable { floorShare: number; ringAnoint?: number; byDay: [number, number[]][]; stages: StageCfg[] }
 export const stageTable = loadData<StageTable>('stages.json')
 export const STAGES = stageTable.stages
 const stageById = new Map(STAGES.map(s => [s.id, s]))
@@ -170,7 +175,9 @@ function bareItem(rng: Rng, base: CatalogBase, ilvl: number, rarity: 'rare' | 'm
 
 function makeRare(rng: Rng, stage: StageCfg, category: string): Item | undefined {
   const ilvl = rng.int(stage.ilvl[0], stage.ilvl[1])
-  const base = pickBase(rng, category, ilvl, stage)
+  // Breach: the body armour is a Grasping Mail, the only base that rolls the Breach gods' mods.
+  const breach = category === 'armour.chest' && !!GRASPING && GRASPING.dropLevel <= ilvl && rng.next() < (stage.sources?.breach ?? 0)
+  const base = breach ? GRASPING : pickBase(rng, category, ilvl, stage)
   if (!base) return undefined
   const slot = slotOf(category)
   const jewel = category.startsWith('jewel')
@@ -196,6 +203,15 @@ function makeRare(rng: Rng, stage: StageCfg, category: string): Item | undefined
     if (!Object.keys(item.influences).length) delete item.influences
   }
 
+  // A source mod (mod-sources.json) comes first; the essence / fossil reforge or the Temple drop rolls the rest around it.
+  let roll = jewel || breach ? 1 : rng.next()
+  const kind = breach ? 'breach' : SOURCE_KINDS.find(k => (roll -= stage.sources?.[k] ?? 0) < 0)
+  if (kind) {
+    const defs = modSources.filter(s => s.kind === kind && (!s.bases || s.bases.includes(base.name))).flatMap(s => s.mods[category] ?? [])
+      .map(id => catalogMods.get(id)).filter((d): d is CatalogMod => !!d && d.level <= ilvl)
+    const def = defs.length ? rng.pick(defs) : undefined
+    if (def && openSide(c, def.generation) && !def.families.some(f => c.fams.has(f))) addAffix(c, { def, weight: 1 }, rules)
+  }
   const target = Math.min(c.cap.pre + c.cap.suf, rng.int(...(jewel ? stage.jewelMods : stage.rareMods)))
   // Bench craft takes the last slot of a finished item.
   const crafted = !jewel && rng.next() < stage.crafted
@@ -231,6 +247,11 @@ function makeRare(rng: Rng, stage: StageCfg, category: string): Item | undefined
   }
   // Synthesised: 1-3 synthesis implicits (not with influence/eldritch/fractured).
   if (!item.influences && !item.eldritch && !item.fractured && rng.next() < stage.synth) synthesise(rng, item, rng.int(1, 3))
+  // Blight anoint on amulets (stages.json anoint): players anoint what their build wants, so dear (popular) notables
+  // more often: weight sqrt(oil cost at the day).
+  if (category === 'accessory.amulet' && rng.next() < (stage.anoint ?? 0)) anoint(rng, item)
+  // Rings: a Blight tower enchantment from two oils, ringAnoint x the stage's anoint chance (Blight farmers only).
+  else if (category === 'accessory.ring' && rng.next() < (stage.anoint ?? 0) * (stageTable.ringAnoint ?? 0)) anointRing(rng, item)
   // Always-corrupted bases (Thief's Trinket) stay corrupted; else mirror service copies and Beastcrafting splits
   // (generation.json mirroredRareChance / splitRareChance), splits from Early Endgame on.
   if (base.alwaysCorrupted) item.corrupted = true
@@ -239,10 +260,32 @@ function makeRare(rng: Rng, stage: StageCfg, category: string): Item | undefined
   return refresh(item)
 }
 
+const GRANTED = catalogMods.get('GrantedPassive')
+const GRASPING = baseByName.get('Grasping Mail')
+const SOURCE_KINDS: ModSourceKind[] = ['corruptedEssence', 'essence', 'fossil', 'temple']
+/** Adds a Blight anoint (GrantedPassive with the notable's hash) to an amulet. */
+function anoint(rng: Rng, item: Item): void {
+  if (!GRANTED || item.enchants?.some(e => e.id.startsWith('GrantedPassive'))) return
+  const a = rng.weighted(anoints, x => Math.sqrt(Math.max(1, anointCostChaos(x.hash, BARE.leagueDay))))
+  if (!a) return
+  const m = rollMod(rng, GRANTED, 'implicit')
+  item.enchants = [...(item.enchants ?? []), { ...m, values: [a.hash], lines: sectionLines(renderMod(GRANTED, [a.hash]), 'implicit') }]
+}
+
+/** Adds a ring anoint (a Blight tower enchantment, ring-anoints.json) to a ring; cheaper oils more often. */
+function anointRing(rng: Rng, item: Item): void {
+  if (item.enchants?.length) return
+  const a = rng.weighted(ringAnoints, x => 1 / Math.sqrt(Math.max(1, oilsCostChaos(x.oils, BARE.leagueDay))))
+  const def = a && catalogMods.get(a.mod)
+  if (!def) return
+  item.enchants = [rollMod(rng, def, 'implicit')]
+}
+
 function makeMagic(rng: Rng, stage: StageCfg): Item | undefined {
-  // Flasks at every stage; donors (amulet/ring/weapon/jewel with one or two top mods) from Mid Endgame on.
+  // Flasks (a fifth of them tinctures) at every stage; donors (amulet/ring/weapon/jewel with one or two top mods) from
+  // Mid Endgame on.
   const donor = stage.id === 'midEnd' || stage.id === 'lateEnd' || stage.id === 'endgame'
-  const category = rng.next() < (donor ? 0.4 : 0.6) ? 'flask'
+  const category = rng.next() < (donor ? 0.4 : 0.6) ? (rng.next() < 0.2 ? 'tincture' : 'flask')
     : donor ? rng.pick(['accessory.amulet', 'accessory.ring', 'jewel', 'jewel', 'jewel.abyss', 'weapon.bow', 'weapon.wand', 'armour.quiver'])
     : rng.pick(CATEGORIES.filter(c => c !== 'flask'))
   const ilvl = category === 'flask' && stage.id === 'endgame' ? rng.int(84, 86) : rng.int(stage.ilvl[0], stage.ilvl[1])

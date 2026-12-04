@@ -4,6 +4,7 @@
 import { valuation as V } from './data.ts'
 import { basePriceAt, findUnique, forbiddenPriceAt, ninja, seriesAt, smoothedAt, uniquePriceAt } from './ninja.ts'
 import { gemPriceAt } from './gems.ts'
+import { mapPrice } from './maps.ts'
 import { league } from './league.ts'
 import { catalogMods, catalogUniques, uniqueByName } from './catalog.ts'
 import type { Item, Phase } from './types.ts'
@@ -24,6 +25,8 @@ export function categoryFactor(table: Record<string, number> | undefined, catego
 export function fairValueChaos(item: Item, phase: Phase): number {
   // Gems: poe.ninja price of their variant (level / quality / corrupted) at the league day.
   // League meta (league.ts): this league's builds make some gems, uniques and item categories dearer than in Allflame.
+  // Maps (maps.ts): a fixed price by tier; a Valdo Map its reward unique's.
+  if (item.map) return Math.max(V.minPriceChaos, mapPrice(item, u => fairValueChaos(u, phase)))
   if (item.rarity === 'gem') return Math.max(V.minPriceChaos, Math.round((gemPriceAt(item, phase.leagueDay) ?? V.minPriceChaos) * league().priceFactor(item.name)))
   // Unidentified uniques: the unique's own art shows (item-json.ts, as in the game), so buyers know which unique it is
   // and pay for its rolls' chance (curation.json gambleFactor x the unique's typical price). Valuing them as the mean of

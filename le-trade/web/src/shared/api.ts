@@ -128,6 +128,8 @@ export interface LeState {
   rates: Record<string, number>
   offers: number
   profiles: string[]
+  /** A background fill's progress (0-1); absent when the market is filled. */
+  filling?: number
 }
 /** A Listing from the character's Merchant Tab in game (ADR 0005). */
 export interface GameListing { account: string; league: string; character: string; itemId: number; tab: number; note: string }

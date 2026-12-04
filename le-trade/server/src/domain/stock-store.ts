@@ -35,6 +35,8 @@ export interface MarketState {
   restockCarry: number
   /** Travel to Hideout reservations: [offer id, buyer, until]. */
   reservations?: [string, string, number][]
+  /** Saved during a background fill: the listings it still has to make (on restart it goes on). */
+  filling?: number
 }
 
 let key: string | undefined

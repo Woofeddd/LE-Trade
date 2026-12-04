@@ -42,6 +42,7 @@ export class WaypointToolsGiver implements ItemGiver {
     let spec
     try { spec = toGiveSpec(item) } catch (e) { if (e instanceof SpecError) return { ok: false, message: e.message }; throw e }
     if (spec.unique) return { ok: false, message: 'uniques can only be delivered by the le-trade-bridge mod (not built yet)' }
+    if (spec.gem) return { ok: false, message: 'gems can only be delivered by the le-trade-bridge mod: buy it in game (Travel to Hideout)' }
     if (!(await this.available())) return { ok: false, message: 'LocalExile is not running (waypoint-tools mod not loaded)' }
 
     const id = randomUUID()

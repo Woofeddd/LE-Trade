@@ -11,6 +11,7 @@ import { baseByName } from './catalog.ts'
 import { generation } from './data.ts'
 import { farmItem, farmerTable, type FarmedItem } from './farmers.ts'
 import { generateGem } from './gems.ts'
+import { generateMap } from './maps.ts'
 import { addMovementSpeed, generateItem, generateUnique } from './generator.ts'
 import { applySpecials, floorDivines } from './specials.ts'
 import { needsMovementSpeed, curation, prepareForSale, reasonFloorDivines, wouldList } from './reasons.ts'
@@ -50,7 +51,9 @@ export function makeListing(rng: Rng, ctx: GenCtx, initial = false, forced?: Ite
   const farmed = forced || rng.next() >= farmerTable.share ? null : farmItem(rng, phase, initial ? 0.33 : 1)
   const unique = forced ?? farmed?.item ?? (rng.next() < phase.uniqueShare ? generateUnique(rng, phase) : null)
   // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
-  const gem = unique ? null : rng.next() < (generation.gemShare ?? 0) ? generateGem(rng, phase) : null
+  // Maps (maps.ts): generation.json mapShare of the rest.
+  const gem = unique ? null : rng.next() < (generation.gemShare ?? 0) ? generateGem(rng, phase)
+    : rng.next() < (generation.mapShare ?? 0) ? generateMap(rng, phase) : null
   // A seller lists what has a reason to sell (reasons.ts): most junk asking real money, and boots without movement
   // speed, never reach the market; another item is drawn in their place.
   // Tiered generation (stages.json): most items come as a player of a progression stage drawn by league day lists them
@@ -130,18 +133,9 @@ export function buildListings(seed: number, n: number, ctx: GenCtx, leagueSeed: 
   const chunks = chunksOf(seed, n)
   const threads = Math.min(opts.threads ?? workerCount(), chunks.length)
   if (threads <= 1 || n < (opts.minForWorkers ?? MIN_FOR_WORKERS)) return chunks.flatMap(c => makeChunk(c, ctx))
-  // shared[0]: chunks finished (a counter to wait on), shared[1]: the next chunk to take.
-  const shared = new SharedArrayBuffer(8), sig = new Int32Array(shared)
+  const { sig, ports, workers } = startWorkers(threads, chunks, ctx, leagueSeed)
   const results: (Made[] | undefined)[] = new Array(chunks.length)
-  const ports: MessagePort[] = [], workers: Worker[] = []
-  const init = { leagueSeed, phase: ctx.phase, now: ctx.now, divChaos: ctx.divChaos, feedback: ctx.feedback.state, events: ctx.events.state, chunks, shared, file: workerFile(),
-    ...(BUNDLED ? {} : { tsx: pathToFileURL(createRequire(import.meta.url).resolve('tsx/esm/api')).href }) }
   try {
-    for (let i = 0; i < threads; i++) {
-      const { port1, port2 } = new MessageChannel()
-      ports.push(port1)
-      workers.push(new Worker(BOOT, { eval: true, workerData: { ...init, port: port2 }, transferList: [port2] }))
-    }
     // A message per chunk ({k, made}, or {k, error} when making it threw) and one {error} for a worker that did not start.
     let done = 0, dead = 0, warned = false
     const drain = () => {
@@ -164,4 +158,65 @@ export function buildListings(seed: number, n: number, ctx: GenCtx, leagueSeed: 
     for (const p of ports) p.close()
   }
   return chunks.flatMap((c, k) => results[k] ?? makeChunk(c, ctx))
+}
+
+/** Worker threads taking `chunks` off a shared counter (listing-worker.ts); `sig[0]` counts the chunks finished. */
+function startWorkers(threads: number, chunks: Chunk[], ctx: GenCtx, leagueSeed: number): { sig: Int32Array; ports: MessagePort[]; workers: Worker[] } {
+  // shared[0]: chunks finished (a counter to wait on), shared[1]: the next chunk to take.
+  const shared = new SharedArrayBuffer(8)
+  const ports: MessagePort[] = [], workers: Worker[] = []
+  const init = { leagueSeed, phase: ctx.phase, now: ctx.now, divChaos: ctx.divChaos, feedback: ctx.feedback.state, events: ctx.events.state, chunks, shared, file: workerFile(),
+    ...(BUNDLED ? {} : { tsx: pathToFileURL(createRequire(import.meta.url).resolve('tsx/esm/api')).href }) }
+  for (let i = 0; i < threads; i++) {
+    const { port1, port2 } = new MessageChannel()
+    ports.push(port1)
+    workers.push(new Worker(BOOT, { eval: true, workerData: { ...init, port: port2 }, transferList: [port2] }))
+  }
+  return { sig: new Int32Array(shared), ports, workers }
+}
+
+/** Listings made in process per turn of the event loop in a background fill (~25 ms of valuing). */
+const SLICE = 40
+
+/** buildListings without blocking the server: `take` gets the listings in chunk order as they are made (a slice at a
+ *  time in process, a chunk at a time from the workers) and returns false to stop the fill. Requests and ticks run
+ *  between them. Same listings as buildListings. */
+export async function buildListingsAsync(seed: number, n: number, ctx: GenCtx, leagueSeed: number, take: (made: Made[]) => boolean,
+  opts: { threads?: number; minForWorkers?: number } = {}): Promise<void> {
+  const chunks = chunksOf(seed, n)
+  const threads = Math.min(opts.threads ?? workerCount(), chunks.length)
+  // In process, in slices: the same random stream as makeChunk.
+  const makeHere = async (c: Chunk): Promise<boolean> => {
+    const rng = new Rng(c.seed)
+    for (let i = 0; i < c.count; i += SLICE) {
+      if (!take(Array.from({ length: Math.min(SLICE, c.count - i) }, () => makeListing(rng, ctx, true)))) return false
+      await new Promise(r => setImmediate(r))
+    }
+    return true
+  }
+  let next = 0
+  const results: (Made[] | undefined)[] = new Array(chunks.length)
+  if (threads > 1 && n >= (opts.minForWorkers ?? MIN_FOR_WORKERS)) {
+    const { ports, workers } = startWorkers(threads, chunks, ctx, leagueSeed)
+    const stopped = await new Promise<boolean>(resolve => {
+      let dead = 0, timer: NodeJS.Timeout | undefined
+      const finish = (stop: boolean) => { clearTimeout(timer); for (const w of workers) void w.terminate(); for (const p of ports) p.close(); resolve(stop) }
+      // A stall (no chunk for 2 minutes) ends the wait; the rest is made in process.
+      const stall = () => { clearTimeout(timer); timer = setTimeout(() => finish(false), 120_000) }
+      stall()
+      for (const p of ports) p.on('message', (msg: { k?: number; made?: Made[]; error?: string }) => {
+        stall()
+        if (msg.k === undefined) { if (msg.error) console.warn(`[le-trade] listing worker failed, its chunks are made here: ${msg.error.split(String.fromCharCode(10))[0]}`); if (++dead >= threads) finish(false); return }
+        // A chunk the worker could not make is made here at once (rare; blocks for one chunk).
+        results[msg.k] = msg.made ?? makeChunk(chunks[msg.k]!, ctx)
+        for (; next < chunks.length && results[next]; next++) { if (!take(results[next]!)) return finish(true); results[next] = undefined }
+        if (next >= chunks.length) finish(false)
+      })
+    })
+    if (stopped) return
+  }
+  for (; next < chunks.length; next++) {
+    const got = results[next]
+    if (got ? !take(got) : !(await makeHere(chunks[next]!))) return
+  }
 }

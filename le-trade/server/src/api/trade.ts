@@ -94,10 +94,11 @@ function numeric(o: Offer, id: string): number {
     case 'base_defence_percentile': return it.props && (p.ar || p.ev || p.es || p.ward) ? it.basePercentile ?? 100 : 0
     case 'gem_level': return it.gem?.level ?? 0
     case 'gem_level_progress': return gemXpPercent(it)
+    case 'map_tier': return it.map?.tier ?? 0
   }
   return 0
 }
-const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress'])
+const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress', 'map_tier'])
 
 /** Yes/no misc filters: corrupted, mirrored, split, fractured, crafted, synthesised, veiled, enchanted, eldritch, alternate art and the influences are modelled; the rest are always "No". */
 const BOOLEAN = new Set(['corrupted', 'mirrored', 'fractured_item', 'synthesised_item', 'crafted', 'enchanted', 'veiled', 'split',
@@ -281,9 +282,8 @@ export function toTradeResult(o: Offer, reserved?: { buyer: string; until: numbe
     // LE.trade extension, ignored by official clients
     le: {
       fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, ...(o.seller ? { player: true } : {}), slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}), ...(it.special ? { special: it.special.label } : {}),
-      // Gems have no game item yet (item-spec.ts) and Heist trinkets are untested in the game: the site says so instead
-      // of offering Travel to Hideout.
-      ...(it.rarity === 'gem' || it.category === 'accessory.trinket' ? { notInGame: true } : {}),
+      // Heist trinkets are untested in the game: the site says so instead of offering Travel to Hideout.
+      ...(it.category === 'accessory.trinket' ? { notInGame: true } : {}),
       ...(reserved ? { reserved: { by: reserved.buyer, until: new Date(reserved.until).toISOString() } } : {}),
     },
   }
@@ -327,7 +327,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
   // Bases (catalog) and uniques (poe.ninja), grouped like the official list.
   const itemsResult = (() => {
     type Entry = { type: string; text?: string; name?: string; disc?: string; flags?: { unique: boolean } }
-    const LABELS: Record<string, string> = { accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures' }
+    const LABELS: Record<string, string> = { accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures', map: 'Maps' }
     const groups = new Map<string, Entry[]>()
     const add = (cat: string, e: Entry) => {
       const id = cat.split('.')[0]
@@ -371,7 +371,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
             { id: 'accessory', text: 'Any Accessory' }, { id: 'accessory.amulet', text: 'Amulet' }, { id: 'accessory.belt', text: 'Belt' },
             { id: 'accessory.ring', text: 'Ring' }, { id: 'accessory.trinket', text: 'Trinket' },
             { id: 'jewel', text: 'Any Jewel' }, { id: 'jewel.base', text: 'Base Jewel' }, { id: 'jewel.abyss', text: 'Abyss Jewel' }, { id: 'jewel.cluster', text: 'Cluster Jewel' },
-            { id: 'flask', text: 'Any Flask' },
+            { id: 'flask', text: 'Any Flask' }, { id: 'tincture', text: 'Tincture' }, { id: 'map', text: 'Map' },
             { id: 'gem', text: 'Any Gem' }, { id: 'gem.activegem', text: 'Skill Gem' }, { id: 'gem.supportgem', text: 'Support Gem' },
             { id: 'gem.supportgemplus', text: 'Awakened Support Gem' },
           ] } },
@@ -400,6 +400,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [range('lvl', 'Level'), range('str', 'Strength'), range('dex', 'Dexterity'), range('int', 'Intelligence'),
           option('class', 'Character Class', { options: [{ id: null, text: 'Any' }, ...['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'].map(c => ({ id: c, text: c }))] as never })],
       },
+      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier')] },
       {
         id: 'misc_filters', title: 'Miscellaneous', hidden: true,
         filters: [

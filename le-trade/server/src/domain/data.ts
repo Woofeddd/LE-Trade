@@ -17,8 +17,12 @@ export interface ValuationTable {
     localExile?: Partial<Record<'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'eldritchSides' | 'awakenerOrb', boolean>>
     /** Cost factor on a step LocalExile cannot do yet (default 1.5): the path stays priced, a playable one wins when close. */
     unplayableSurcharge?: number
-    /** Fractured bases from drops: factor on their market term (self-fracturing stays the upper bound). */
+    /** Blight anoint: factor on its three oils' cost (default 0.8). */
+    anoint?: { factor?: number }
+    /** Mod from a source (mod-sources.json): factor on its essence's / fossil's price, or chaos x the mod's utility for drops (Temple, Breach). */
+    modSources?: Partial<Record<'essence' | 'corruptedEssence' | 'fossil' | 'temple' | 'breach', { factor?: number; chaos?: number }>>
     cluster?: { altSide?: number; wrongPassives?: number; regularFactor?: number; searchW?: number }
+    /** Fractured bases from drops: factor on their market term (self-fracturing stays the upper bound). */
     fracture?: { marketFactor?: number }
     /** Craft payoff floor: premium for 3 / 4 / 5+ strong mods on the softly damped search cost (knee, exp), at most maxLift x the market price,
      *  fading to no lift between fadeDiv[0] and fadeDiv[1] Div of search cost. */
@@ -82,7 +86,7 @@ export interface GenerationTable {
   influenceChance: number; influences: Record<string, number>
   corruptedChance: number; corruptImplicitChance: number; fracturedChance: number; craftedChance: number
   doubleInfluenceChance: number; eldritchChance: number; enchantChance: number; synthesisedChance: number; veiledChance: number; foulbornChance: number; magicChance: number; normalChance: number
-  unidRareChance?: number; unidUniqueChance?: number; gemShare?: number
+  unidRareChance?: number; unidUniqueChance?: number; gemShare?: number; mapShare?: number
   /** Uniques: share corrupted (x the phase's craftScale), what the Vaal Orb did, and the share of those corrupted twice. */
   uniqueCorruptedChance?: number; uniqueCorruptOutcomes?: { implicit: number; nothing: number; sockets: number }; doubleCorruptChance?: number
   veiledGenericWeight?: number; runeEnchantChance?: number; unveiledShare?: number; clusterThemes?: Record<string, number>

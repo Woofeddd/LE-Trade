@@ -22,7 +22,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
-import { affixRules, baseByName, catalogMods, type CatalogBase, type CatalogMod } from './catalog.ts'
+import { affixRules, anoints, baseByName, catalogMods, modSources, type CatalogBase, type CatalogMod, type ModSourceKind } from './catalog.ts'
 import { exchangeData, ninjaExchangeChaos, type ExchangeItem } from './faustus.ts'
 import { poolOf, type PoolEntry } from './generator.ts'
 import { clusterBasePriceAt, seriesAt } from './ninja.ts'
@@ -1185,6 +1185,36 @@ function implicitUtility(mp: ModProfile | undefined, archIdx: number): number {
   return mp.maxUtility
 }
 
+const ANOINT = { factor: 0.8, ...V.c2r?.anoint }
+const oilDef = new Map<string, { name: string }>()
+const anointByHash = new Map(anoints.map(a => [a.hash, a]))
+// A source mod (mod-sources.json) is no craft target and no dead slot: the item pays its source. An essence or fossil at
+// its price x factor (a few reforges until the other mods fit); Temple and Breach mods are drops: chaos x the mod's
+// utility for the item's archetype.
+const SOURCE: Record<ModSourceKind, { factor?: number; chaos?: number }> = {
+  essence: { factor: 2, ...V.c2r?.modSources?.essence }, corruptedEssence: { factor: 2, ...V.c2r?.modSources?.corruptedEssence },
+  fossil: { factor: 10, ...V.c2r?.modSources?.fossil }, temple: { chaos: 80, ...V.c2r?.modSources?.temple },
+  breach: { chaos: 150, ...V.c2r?.modSources?.breach },
+}
+// One price entry per source (priceOf caches by object); a mod two fossils add counts as the last one's.
+const sourceOfMod = new Map(modSources.flatMap(s => { const def = s.price ? { name: s.price } : undefined; return Object.values(s.mods).flat().map(id => [id, { s, def }] as const) }))
+/** Chaos a source mod adds (0 for any other mod). */
+function sourceChaos(id: string, archIdx: number, day: PriceDay): number {
+  const x = sourceOfMod.get(id)
+  if (!x) return 0
+  const c = SOURCE[x.s.kind]
+  return x.def ? (c.factor ?? 1) * priceOf(x.def, day) : (c.chaos ?? 0) * implicitUtility(getModProfile(id), archIdx)
+}
+/** Chaos the three oils of an anoint cost at the day (0 for a notable no recipe gives). */
+export function anointCostChaos(hash: number, day: PriceDay): number {
+  const a = anointByHash.get(hash)
+  return a ? oilsCostChaos(a.oils, day) : 0
+}
+/** Chaos these oils cost at the day. */
+export function oilsCostChaos(oils: string[], day: PriceDay): number {
+  return oils.reduce((sum, o) => { let d = oilDef.get(o); if (!d) oilDef.set(o, d = { name: o }); return sum + priceOf(d, day) }, 0)
+}
+
 function computeImplicitsAndEnchants(
   item: Item,
   archIdx: number,
@@ -1196,6 +1226,7 @@ function computeImplicitsAndEnchants(
   let floorChaos = 0
   let hasChaseImplicit = false
   const imps = item.implicits ?? []
+  for (const m of item.mods ?? []) addonChaos += sourceChaos(m.id, archIdx, day)
 
   if (item.eldritch && imps.length) {
     const pConflict = curPrice('conflict', day)
@@ -1263,6 +1294,11 @@ function computeImplicitsAndEnchants(
 
   for (const enc of item.enchants ?? []) {
     if (enc.id === 'JewelExpansionPassiveNodes') continue
+    // A Blight anoint costs its three oils (anoints.json) at the day: Whispers of Doom (3 Golden) about 5 div at day 27,
+    // Way of the Warrior under 100c; x ANOINT.factor (the buyer wants that notable or anoints again).
+    if (/^GrantedPassive\d?$/.test(enc.id)) { addonChaos += ANOINT.factor * anointCostChaos(enc.values[0], day); continue }
+    // A ring anoint (Blight tower enchantment) only acts in Blight encounters: no build pays for it.
+    if (enc.id.startsWith('BlightEnchantment')) continue
     const mp = getModProfile(enc.id)
     const u = implicitUtility(mp, archIdx)
     if (mp && mp.primaryClass === 'runesmith_heist_chase') {
@@ -1520,7 +1556,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   let preCount = 0, sufCount = 0
   let deadPre = 0, deadSuf = 0
   let nonTargetPre = 0, nonTargetSuf = 0
-  let strongCount = 0, t12Count = 0, chaseCount = 0, t1Count = 0
+  let strongCount = 0, t12Count = 0, chaseCount = 0, t1Count = 0, sourceUtility = 0
   let readiness = 0
   let sumRollPct = 0
   let fracturedTarget: TargetModInfo | null = null
@@ -1531,6 +1567,13 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
     const mp = getModProfile(m.id)
     const isPre = m.kind === 'prefix'
     if (isPre) preCount++; else sufCount++
+    // A source mod the archetype wants counts as a strong mod for demand, but its cost is its source (sourceChaos), not a
+    // pool search; one it does not want blocks the side like filler.
+    if (sourceOfMod.has(m.id)) {
+      const uSrc = bestArchIdx >= 0 ? mp?.vec[bestArchIdx] ?? 0 : mp?.maxUtility ?? 0
+      if (uSrc >= 0.45) { strongCount++; sourceUtility += uSrc } else if (isPre) nonTargetPre++; else nonTargetSuf++
+      continue
+    }
 
     const modText = m.lines.map(l => l.text).join(' ')
     const jewelCond = isJewel ? jewelConditionKey(modText) : null
@@ -2059,7 +2102,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   // Using sumUtility (NOT avgUtility) guarantees swapping a useful mod for junk ALWAYS decreases price!
   const sumUtility =
     targetMods.reduce((s, t) => s + t.utility * tierQuality(t.tier, t.tierCount) * (t.crafted ? 0.65 : 1.0), 0) +
-    0.15 * lowUsefulFillerScore
+    0.15 * lowUsefulFillerScore + sourceUtility
 
   let demandFactor = 0
   if (targetMods.length === 0) {

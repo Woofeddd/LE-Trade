@@ -64,6 +64,8 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     phase: market.phase, day: market.leagueDayAt(Date.now()), phases: phaseTable.phases.map(p => ({ id: p.id, label: p.label, leagueDay: p.leagueDay })),
     rates: rates.all(), ratesSource: rates.source, ratesLeague: rates.league,
     offers: market.offers.size, profiles: bridge.listProfiles(),
+    // A background fill's progress (0-1); absent when the market is filled.
+    ...(market.filling ? { filling: market.filling.done / market.filling.total } : {}),
   }))
 
   // New offline league: a new roll of meta prices, luck, retention and first appearances; the market is regenerated.

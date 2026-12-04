@@ -208,13 +208,9 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
         {
             string offerId = (string?)o["offerId"] ?? "";
             if (o["spec"] is not JsonObject spec) { mod.Log($"market: {offerId} has no game item: {(string?)o["error"]}"); continue; }
-            var give = (JsonObject)spec.DeepClone();
-            string? uniqueName = (string?)give["unique"];
-            give.Remove("unique");
-            var item = ItemCrafter.Build(Program.Items, Rolls, give.ToJsonString(), (int?)spec["itemLevel"] ?? 84, random, out string? error);
+            var item = SpecItems.Build(spec, random, out string? error, out string? warning);
             if (item is null) { mod.Log($"market: {offerId} not built: {error}"); continue; }
-            if (uniqueName is not null && global::Game.Uniques.Create(uniqueName, random) is { } unique)
-                item = item with { Rarity = ItemRarity.Unique, NameWords = unique.NameWords, VisualIdentity = unique.VisualIdentity };
+            if (warning is not null) mod.Log($"market: {offerId}: {warning}");
             Interlocked.Increment(ref _nextItemId);
             try { list.Add((offerId, item.Payload())); }
             catch (Exception e) { mod.Log($"market: {offerId} payload: {e.Message}"); }

@@ -27,6 +27,7 @@ void props
         <template v-if="page === 'trade' && session.state">
           <span title="The day of the league the market is on now (in game: /letrade day <n> moves it)">League day: <b class="status-day">{{ leagueDay }}</b></span>
           <span>1 Divine = {{ Math.round(session.state.rates.divine ?? 0) }}c</span>
+          <span v-if="session.state.filling !== undefined" title="The market is being built; searches already find what is listed so far">Market building: {{ Math.floor(session.state.filling * 100) }}%</span>
         </template>
         <template v-if="page === 'wealth'">
           <a href="/trade">Back to trade</a>

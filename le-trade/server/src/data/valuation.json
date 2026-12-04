@@ -8,6 +8,7 @@
     "premium": ["Focused Amulet", "Simplex Amulet", "Astrolabe Amulet", "Helical Ring", "Gloam Ring", "Dusk Ring", "Penumbra Ring", "Tenebrous Ring", "Cogwork Ring", "Geodesic Ring", "Formless Ring", "Manifold Ring", "Shadowed Ring", "Ornate Quiver"]
   },
   "c2r": {
+    "modSources": { "fossil": { "factor": 5 }, "temple": { "chaos": 40 }, "breach": { "chaos": 75 } },
     "_note": "Cost-to-Recreate (domain/valuation-c2r.ts). localExile: craft steps the pinned LocalExile build can do. false = the step costs unplayableSurcharge times more: the market's 3.29 crafters can still do it (prices stay sane where LocalExile has no cheap path), but a path the player can repeat in LocalExile wins whenever it comes close (fun first: the player can beat the market with the tools they have). The price-check formula names the unplayable steps. Checked in LocalExile main 167e6166c (2026-12-02): fossils have no apply handler (ItemCatalog IsFossil only); Veiled Chaos and Awakener's Orb only drop; Harvest Augment refuses items with a metamod (HarvestCrafting.cs: only ReforgeTag takes metamods); Eldritch Chaos/Exalt/Annul act as the plain orbs (no prefix/suffix side by dominance, CurrencyEffects.cs). Set true when LocalExile adds the step.",
     "localExile": {
       "fossils": false,

@@ -18,6 +18,12 @@ function properties(it: Item): Prop[] {
   const out: Prop[] = []
   const q = it.quality ?? 0
   if (p.dps !== undefined && it.class) out.push({ name: CLASS_NAME[it.class] ?? it.class, values: [], displayMode: 0 })
+  if (it.map) {
+    out.push({ name: 'Map Tier', values: [[String(it.map.tier), 0]], displayMode: 0, type: 1 })
+    if (it.map.iiq) out.push({ name: 'Item Quantity', values: [[`+${it.map.iiq}%`, 1]], displayMode: 0, type: 2 })
+    if (it.map.iir) out.push({ name: 'Item Rarity', values: [[`+${it.map.iir}%`, 1]], displayMode: 0, type: 3 })
+    if (it.map.pack) out.push({ name: 'Monster Pack Size', values: [[`+${it.map.pack}%`, 1]], displayMode: 0, type: 4 })
+  }
   if (q) out.push({ name: 'Quality', values: [[`+${q}%`, 1]], displayMode: 0, type: 6 })
   if (p.block) out.push({ name: 'Chance to Block', values: [[`${p.block}%`, 0]], displayMode: 0, type: 15 })
   if (p.ar) out.push({ name: 'Armour', values: [[String(p.ar), 1]], displayMode: 0, type: 16 })
@@ -35,6 +41,7 @@ function properties(it: Item): Prop[] {
   // Special listings (specials.ts): the site's own line for what makes this copy different.
   if (it.special) out.push({ name: it.special.label, values: [], displayMode: 0 })
   if (it.foil) out.push({ name: `Foil: ${it.foil}`, values: [], displayMode: 0 })
+  if (it.map?.reward) out.push({ name: `Reward: Foil ${it.map.reward.name}`, values: [], displayMode: 0 })
   return out
 }
 

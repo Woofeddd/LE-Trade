@@ -20,7 +20,7 @@ import type { Item, ItemMod, ModLine, Phase, Slot } from './types.ts'
 type Word = (typeof rareWords)[number]
 const wordWeight = (w: Word, tags: string[]) => w.spawn?.find(([t]) => tags.includes(t))?.[1] ?? 0
 const nameWords = new Map<string, Word[][]>()
-function rareName(rng: Rng, base: CatalogBase): string {
+export function rareName(rng: Rng, base: CatalogBase): string {
   let lists = nameWords.get(base.id)
   if (!lists) {
     lists = [1, 2].map(l => rareWords.filter(w => w.list === l && wordWeight(w, base.tags) > 0))
@@ -33,14 +33,14 @@ function rareName(rng: Rng, base: CatalogBase): string {
 /** How often each category appears in the market (equipment first). */
 const CATEGORY_WEIGHT: Record<string, number> = {
   'armour.chest': 10, 'armour.boots': 10, 'armour.gloves': 10, 'armour.helmet': 10, 'armour.shield': 6, 'armour.quiver': 3,
-  'accessory.amulet': 8, 'accessory.ring': 12, 'accessory.belt': 8, 'accessory.trinket': 1, jewel: 8, 'jewel.abyss': 3, 'jewel.cluster': 4, flask: 4,
+  'accessory.amulet': 8, 'accessory.ring': 12, 'accessory.belt': 8, 'accessory.trinket': 1, jewel: 8, 'jewel.abyss': 3, 'jewel.cluster': 4, flask: 4, tincture: 1,
 }
 const WEAPON_WEIGHT = 1.5
 
 export function slotOf(category: string): Slot {
   const m: Record<string, Slot> = {
     'armour.boots': 'boots', 'armour.gloves': 'gloves', 'armour.helmet': 'helmet', 'armour.chest': 'body', 'armour.shield': 'shield',
-    'armour.quiver': 'quiver', 'accessory.amulet': 'amulet', 'accessory.ring': 'ring', 'accessory.belt': 'belt', 'accessory.trinket': 'trinket', flask: 'flask',
+    'armour.quiver': 'quiver', 'accessory.amulet': 'amulet', 'accessory.ring': 'ring', 'accessory.belt': 'belt', 'accessory.trinket': 'trinket', flask: 'flask', tincture: 'flask',
   }
   if (m[category]) return m[category]
   if (category.startsWith('jewel')) return 'jewel'
@@ -50,7 +50,7 @@ export function slotOf(category: string): Slot {
 // Unique-only bases (Timeless Jewel, Talismans ...) never roll as Normal/Magic/Rare.
 const byCategory = new Map<string, CatalogBase[]>()
 for (const b of catalogBases) { if (b.rare === false) continue; if (!byCategory.has(b.category)) byCategory.set(b.category, []); byCategory.get(b.category)!.push(b) }
-const categories = [...byCategory.keys()]
+const categories = [...byCategory.keys()].filter(c => c !== 'map') // maps are listed by maps.ts
 
 /** Supply feedback (ADR 0008 stage 2) as the generator sees it: weights per slot and per affix on a slot. */
 export interface GenerationBias { readonly version: number; slotWeight(slot: string): number; affixWeight(slot: string, def: CatalogMod): number }
@@ -217,9 +217,10 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   const base = (forced?.base ? baseByName.get(forced.base) : undefined) ?? rng.weighted(candidates.length ? candidates : byCategory.get(category)!, b => (forced ? (b.dropLevel >= 60 ? b.dropLevel ** 2 : 1) * scarcity(b) : (1 + b.dropLevel / 10) * scarcity(b)))!
 
   const craft = phase.craftScale ?? 1
-  // Flasks are at most Magic. Other equipment (not jewels) is sometimes listed as a crafting base: Normal (no mods)
-  // or Magic (one prefix and/or one suffix), mostly at item level 82-86. Neither gets influence/fracture/craft/corruption/eldritch.
-  const flask = category === 'flask'
+  // Flasks and tinctures (which sit in flask slots) are at most Magic. Other equipment (not jewels) is sometimes listed
+  // as a crafting base: Normal (no mods) or Magic (one prefix and/or one suffix), mostly at item level 82-86. Neither gets
+  // influence/fracture/craft/corruption/eldritch.
+  const flask = category === 'flask' || category === 'tincture'
   const plain = forced ? undefined : flask || category.startsWith('jewel') ? 'rare'
     : rng.weighted(['rare', 'magic', 'normal'], r => (r === 'magic' ? G.magicChance : r === 'normal' ? G.normalChance : 1 - G.magicChance - G.normalChance))!
   if (plain && plain !== 'rare' && rng.next() < 0.7) return generateItem(rng, phase, { category, ilvl: rng.int(Math.max(ilvl, 82), 86), normal: plain === 'normal', magic: plain === 'magic' })
@@ -531,7 +532,7 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
   if (u.variants?.length) {
     const v = rng.weighted(u.variants, x => x.weight) ?? rng.pick(u.variants)
     variant = v.name
-    for (const id of v.mods) { const m = ranged({ mod: id }, 'prefix'); if (m) mods.push(m) }
+    for (const x of v.mods) { const m = ranged(typeof x === 'string' ? { mod: x } : x, 'prefix'); if (m) mods.push(m) }
   }
   // Forbidden Flame / Flesh: the mod's value is the allocated ascendancy notable's passive hash (one poe.ninja prices);
   // Flame's stat is ..._part_1, Flesh's ..._part_2 (LocalExile ForbiddenJewels.cs).

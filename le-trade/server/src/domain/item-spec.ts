@@ -24,6 +24,8 @@ export interface GiveSpec {
   mods: GiveSpecMod[]
   /** Uniques: the unique's name, which /item_give cannot set; the le-trade-bridge mod does (P5 step 4). */
   unique?: string
+  /** Gems: /item_give refuses them; the le-trade-bridge mod makes the gem by its name (variant), level and quality. */
+  gem?: { name: string; level: number; quality: number }
 }
 
 const words = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'words.json'), 'utf8')) as { list: number; key: number; text: string }[]
@@ -46,7 +48,10 @@ export function rareNameKeys(name: string): [number, number] | undefined {
 }
 
 export function toGiveSpec(item: Item): GiveSpec {
-  if (item.rarity === 'gem') throw new SpecError(`${item.name}: gems cannot be given to the game yet (/item_give builds equipment only)`)
+  if (item.rarity === 'gem') return {
+    base: item.baseType, rarity: 'normal', itemLevel: 1, quality: item.quality ?? 0, identified: true, mods: [],
+    ...(item.corrupted ? { states: ['corrupted'] } : {}), gem: { name: item.name, level: item.gem?.level ?? 1, quality: item.quality ?? 0 },
+  }
   const rarity = (item.rarity ?? (item.slot === 'unique' ? 'unique' : 'rare')) as GiveSpec['rarity']
   const plainName = item.name.replace(/^Foulborn /, '')
   const base = rarity === 'unique' ? uniqueBase.get(plainName) ?? baseByName.get(item.baseType)?.id : baseByName.get(item.baseType)?.id

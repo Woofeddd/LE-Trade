@@ -234,6 +234,8 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             double day = root.GetProperty("day").GetDouble(), speed = root.GetProperty("speed").GetDouble();
             string label = root.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "";
             string pace = speed <= 0 ? "stopped" : FormattableString.Invariant($"{speed:0.##}x real time");
+            // A market built in the background: the search finds what is listed so far.
+            if (root.TryGetProperty("filling", out var f)) done = FormattableString.Invariant($"{(done.Length > 0 ? done.Replace("was built", "is being built") : "")}; market building: {Math.Floor(f.GetDouble() * 100)}%");
             return FormattableString.Invariant($"LE.trade: market day {Math.Floor(day)} ({label}), time {pace}{done}");
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
