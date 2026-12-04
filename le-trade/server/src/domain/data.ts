@@ -14,7 +14,7 @@ export interface ValuationTable {
   /** Cost-to-Recreate settings (valuation-c2r.ts). */
   c2r?: {
     /** Craft steps LocalExile can do (true) or not yet (false). */
-    localExile?: Partial<Record<'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'eldritchSides' | 'awakenerOrb', boolean>>
+    localExile?: Partial<Record<'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'harvestReforgeAfterLock' | 'eldritchSides' | 'awakenerOrb', boolean>>
     /** Cost factor on a step LocalExile cannot do yet (default 1.5): the path stays priced, a playable one wins when close. */
     unplayableSurcharge?: number
     /** Blight anoint: factor on its three oils' cost (default 0.8). */

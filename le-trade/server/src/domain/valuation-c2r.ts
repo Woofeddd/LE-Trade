@@ -17,7 +17,7 @@
 //  10. Awakener's Orb (Double-Influenced items)
 //  11. Kingsmarch Recombinator (3.29 2-base recombination for 4–6 mod non-double-influenced items)
 // Steps the pinned LocalExile build cannot do yet (valuation.json c2r.localExile: fossils, Veiled Chaos, Harvest Augment
-// after a metamod, side-wise Eldritch currency, Awakener's Orb) cost c2r.unplayableSurcharge more, so a path a player can
+// after a metamod, Harvest Reforge after a prefix/suffix lock, side-wise Eldritch currency, Awakener's Orb) cost c2r.unplayableSurcharge more, so a path a player can
 // repeat in game wins when it comes close; the result names the cheapest path's unplayable steps (localExileSteps).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -35,8 +35,8 @@ const DB = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'craft-db.json'), 'ut
 /** Craft steps the pinned LocalExile build can do (valuation.json c2r.localExile; a missing step counts as available).
  *  A step it cannot do yet stays a priced path (the market's 3.29 crafters can), but dearer by c2r.unplayableSurcharge,
  *  so a path a player can repeat in LocalExile wins whenever it comes close. LXF.<step> is that step's cost factor. */
-type LxStep = 'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'eldritchSides' | 'awakenerOrb'
-const LX_STEPS: LxStep[] = ['fossils', 'veiledChaos', 'harvestAugmentAfterMetamod', 'eldritchSides', 'awakenerOrb']
+type LxStep = 'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'harvestReforgeAfterLock' | 'eldritchSides' | 'awakenerOrb'
+const LX_STEPS: LxStep[] = ['fossils', 'veiledChaos', 'harvestAugmentAfterMetamod', 'harvestReforgeAfterLock', 'eldritchSides', 'awakenerOrb']
 const LX = Object.fromEntries(LX_STEPS.map(k => [k, V.c2r?.localExile?.[k] ?? true])) as Record<LxStep, boolean>
 const LX_SURCHARGE = V.c2r?.unplayableSurcharge ?? 1.5
 /** Craft payoff (valuation.json c2r.payoff): a finished coherent item sells above what crafting it costs. */
@@ -53,6 +53,7 @@ const LX_MARKERS: Record<LxStep, string[]> = {
   fossils: ['Fossil ('],
   veiledChaos: ['Veiled'],
   harvestAugmentAfterMetamod: ['Harvest Aug ', '-> Aug ', '+ Aug ', 'Aug 3rd'],
+  harvestReforgeAfterLock: ['Lock 2d + Harvest Reforge ', 'Lock 2d + Reforge '],
   eldritchSides: ['Eldritch Exalt', 'Eldritch Chaos', 'Eldritch 3-Mod', 'Eldritch ['],
   awakenerOrb: ["Awakener's Orb"],
 }
@@ -796,7 +797,8 @@ function solveMetamodFinishSide(
       if (!m.tags.includes(hTag)) continue
       const pHit = harvestGuaranteedProb(side, m, hTag)
       if (pHit <= 0) continue
-      const refCost = metaCost + hDef.reforgeCost * curPrice(hDef.color, day)
+      // LocalExile: Reforge refuses an item with a prefix/suffix lock (LXF)
+      const refCost = (metaCost + hDef.reforgeCost * curPrice(hDef.color, day)) * LXF.harvestReforgeAfterLock
       const refEv = (refCost / pHit) * 1.15
       if (!best || refEv < best.ev) best = { costPerTry: refCost, pHit, tag: hTag, isAug: false, ev: refEv }
       // LocalExile: Augment refuses an item with a metamod (LXF)
@@ -848,7 +850,7 @@ function solveMetamodFinishSide(
         const pBoth = p1 * r2.prob
         if (pBoth <= 0) continue
         const tries = Math.max(1, 1 / pBoth)
-        const perTry = metaCost + hDef.reforgeCost * curPrice(hDef.color, day)
+        const perTry = (metaCost + hDef.reforgeCost * curPrice(hDef.color, day)) * LXF.harvestReforgeAfterLock
         const cost = tries * perTry * 1.15 + benchFee + r2.swapCost
         if (!best || cost < best.costChaos) {
           best = { name: `Lock 2d + Reforge ${hTag} (2 mods)`, costChaos: cost, detail: `~${tries.toFixed(1)}x (2d + Reforge ${hTag})` }

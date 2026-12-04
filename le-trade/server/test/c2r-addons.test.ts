@@ -5,7 +5,7 @@ import { anoints, modSources, ringAnoints } from '../src/domain/catalog.ts'
 import { phaseAt } from '../src/domain/phase-at.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { generateStageRare } from '../src/domain/stage-gen.ts'
-import { anointCostChaos, estimateCostToRecreate } from '../src/domain/valuation-c2r.ts'
+import { anointCostChaos, estimateCostToRecreate, offLocalExileSteps } from '../src/domain/valuation-c2r.ts'
 import type { Item } from '../src/domain/types.ts'
 
 const phase = phaseAt(27)
@@ -66,4 +66,12 @@ test('a ring anoint renders its Blight tower enchantment and adds nothing to the
   const enc = ring.enchants![0]!
   assert.match(enc.lines[0]!.text, /Tower/, enc.lines[0]!.text)
   assert.equal(estimateCostToRecreate(ring, phase).fairChaos, estimateCostToRecreate({ ...ring, enchants: [] }, phase).fairChaos)
+})
+
+test('Harvest Reforge after a prefix/suffix lock counts as a step LocalExile cannot do', () => {
+  assert.deepEqual(offLocalExileSteps('Lock 2d + Harvest Reforge life'), ['harvestReforgeAfterLock'])
+  assert.deepEqual(offLocalExileSteps('Lock 2d + Reforge speed (2 mods)'), ['harvestReforgeAfterLock'])
+  assert.deepEqual(offLocalExileSteps('Lock 2d + Reforge life -> Aug fire'), ['harvestAugmentAfterMetamod', 'harvestReforgeAfterLock'])
+  assert.deepEqual(offLocalExileSteps('Lock 2d + Veiled/Reforge'), ['veiledChaos'])
+  assert.deepEqual(offLocalExileSteps('Harvest Reforge (life)'), [])
 })
