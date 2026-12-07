@@ -174,7 +174,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <div v-if="error" class="err">{{ error }}</div>
 
       <template v-if="result">
-        <div v-if="result.kind !== 'map'" class="price">
+        <div v-if="result.kind !== 'map' || result.fairValueChaos != null" class="price">
           <div class="fair">
             <span class="label">LE.trade Fair Value</span>
             <span class="value">{{ money(result.fairValueChaos) }}</span>
@@ -182,7 +182,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
           </div>
           <div v-if="result.stack" class="sub">{{ result.stack.size }} x {{ money(result.stack.each) }} (Faustus, day {{ result.leagueDay.toFixed(1) }})</div>
           <div v-else-if="listings" class="sub">Cheapest listed: <b>{{ money(cheapest) }}</b> &middot; {{ listings.total }} on the market</div>
-          <div v-if="result.message" class="sub dim">{{ result.message }}</div>
+          <div v-if="result.message && result.kind !== 'map'" class="sub dim">{{ result.message }}</div>
         </div>
 
         <div v-if="trend" class="trend" :title="`${trend.label}: average sale price per hour, last ${trend.days} day(s)`">

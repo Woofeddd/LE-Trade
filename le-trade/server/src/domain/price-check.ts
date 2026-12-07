@@ -11,6 +11,7 @@ import { fromGameItem, GameItemError } from './game-item.ts'
 import { gemByName, gemItem } from './gems.ts'
 import { exchangeChaos, exchangeData } from './faustus.ts'
 import { league } from './league.ts'
+import { mapTierPrice } from './maps.ts'
 import { historyKey, historyLabel, type HistoryPoint } from './history.ts'
 import { fairValueChaos } from './valuation.ts'
 import { getModProfile, isModUseful } from './mod-profile.ts'
@@ -148,10 +149,12 @@ export function priceCheck(raw: string, market: Market): PriceCheck {
   const rates = { divine: market.toChaos({ amount: 1, currency: 'divine' }), mirror: market.toChaos({ amount: 1, currency: 'mirror' }) }
   const blank = { rates, leagueDay: day, filters: [], warnings: [], unmatched: [], approximate: !p.advanced }
 
-  // Maps: the mods to look out for.
+  // Maps: the mods to look out for, and the tier's price as LE.trade lists maps (maps.ts).
   if (p.mapTier != null || p.itemClass === 'Maps') {
     const warnings = p.modLines.flatMap(line => warnRules.filter(r => r.re.test(line)).map(r => ({ line, label: r.label, level: r.level })))
-    return { ...blank, kind: 'map', title: p.name ? `${p.name} (${p.typeLine})` : p.typeLine, fairValueChaos: null, warnings,
+    // shortcut: Valdo Maps (tier 17) cost their reward unique, which the item text does not name; price them once it is parsed.
+    const fair = p.mapTier != null && p.mapTier <= 16 ? mapTierPrice(p.mapTier) : null
+    return { ...blank, kind: 'map', title: p.name ? `${p.name} (${p.typeLine})` : p.typeLine, fairValueChaos: fair, warnings,
       message: warnings.length ? undefined : 'no dangerous map mods' }
   }
 

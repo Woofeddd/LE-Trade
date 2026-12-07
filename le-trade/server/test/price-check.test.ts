@@ -98,7 +98,7 @@ test('unique, gem, currency, map', () => {
 
   const map = priceCheck(['Item Class: Maps', 'Rarity: Rare', 'Doom Trail', 'Strand Map'].join('\n') + SEP + 'Map Tier: 16' + SEP + 'Item Level: 83' + SEP +
     ['Monsters reflect 18% of Physical Damage', 'Players cannot Regenerate Life, Mana or Energy Shield', 'Area has patches of Burning Ground'].join('\n'), market)
-  assert.equal(map.kind, 'map')
+  assert.equal(map.kind, 'map'); assert.equal(map.fairValueChaos, 5)
   assert.deepEqual(map.warnings.map(w => w.label).sort(), ['No Regen', 'Reflect'])
 })
 

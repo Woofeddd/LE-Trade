@@ -360,7 +360,7 @@ function sideHitProbability(
   // spam at 2.35 < 2.5 and 2 prefixes next to an Essence at 1.45 < 1.5; the formulas below expect such averages.)
   if (Math.ceil(slotsDrawn - 1e-9) < targets.length || side.entries.length === 0) return { prob: 0, swapCost: 0 }
 
-  const hasSanctified = fossils.some(f => f.special === 'sanctified')
+  const hasSanctified = fossils.some(f => f.special === 'higher_tier_bias')
   const useFossil = fossils.length > 0
 
   let totalW = 0
@@ -632,7 +632,7 @@ function solveDirectSpam(
     }
     if (blocksTarget) continue
     const hasBlock = Object.values(fDef.tagMultipliers).some(v => v === 0 || v < 0.5)
-    if (boostsTarget || fDef.special === 'sanctified' || (hasBlock && nTot >= 2)) {
+    if (boostsTarget || fDef.special === 'higher_tier_bias' || (hasBlock && nTot >= 2)) {
       usefulFossils.push([fName, fDef])
     }
   }

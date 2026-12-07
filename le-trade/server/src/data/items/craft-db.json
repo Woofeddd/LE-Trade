@@ -2498,15 +2498,6 @@
    "costChaos": 4
   },
   {
-   "id": "move_speed",
-   "statId": "base_movement_velocity_+% ",
-   "maxVal": 25,
-   "slots": [
-    "boots"
-   ],
-   "costChaos": 4
-  },
-  {
    "id": "move_speed_clean",
    "statId": "base_movement_velocity_+%",
    "maxVal": 25,
@@ -2565,15 +2556,6 @@
     "gloves",
     "boots",
     "shield"
-   ],
-   "costChaos": 4
-  },
-  {
-   "id": "pct_phys",
-   "statId": "local_physical_damage_+% ",
-   "maxVal": 129,
-   "slots": [
-    "weapon"
    ],
    "costChaos": 4
   },
