@@ -723,7 +723,7 @@
             "^base_cast_speed_\\+%$",
             "^attack_speed_\\+%$",
             "^attack_and_cast_speed_\\+%$",
-            "_(attack|cast)_speed_\\+%$",
+            "^(?!minion_).*_(attack|cast)_speed_\\+%$",
             "^(attack|cast)_speed_\\+%_if_have_crit_recently$"
           ],
           "requirePositive": true

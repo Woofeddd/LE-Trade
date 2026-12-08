@@ -63,7 +63,7 @@ export function prefetchIcons(icons: (string | undefined)[], log: (m: string) =>
   }
 }
 
-type Page = 'trade' | 'inventory' | 'wealth' | 'overlay'
+type Page = 'trade' | 'inventory' | 'wealth' | 'overlay' | 'pricelab'
 
 export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }): Promise<void> {
   let page: (name: Page, url: string) => Promise<string>
@@ -109,6 +109,8 @@ export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }
   // The price-check overlay (PLAN-OVERLAY.md): the native host shows it; in a browser it takes pasted item text.
   app.get('/overlay', send('overlay'))
   app.get('/overlay.html', send('overlay'))
+  // Price Lab (api/pricelab.ts): generated rares, their Cost-to-Recreate price and the build demand per affix.
+  app.get('/pricelab', send('pricelab'))
 
   app.get('/gen/*', async (req, reply) => {
     const url = req.raw.url ?? ''

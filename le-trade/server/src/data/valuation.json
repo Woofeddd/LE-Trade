@@ -8,6 +8,27 @@
     "premium": ["Focused Amulet", "Simplex Amulet", "Astrolabe Amulet", "Helical Ring", "Gloam Ring", "Dusk Ring", "Penumbra Ring", "Tenebrous Ring", "Cogwork Ring", "Geodesic Ring", "Formless Ring", "Manifold Ring", "Shadowed Ring", "Ornate Quiver"]
   },
   "c2r": {
+    "buildDemand": {
+      "_note": "Build demand (scripts/import-build-demand.ts, build-demand.json from the pobarchives 3.29 Allflame scrape): demand x (mean top-3 build share of the item's mods / the slot's typical worn item)^exp, within [min, max].",
+      "enabled": true,
+      "exp": 0.5,
+      "min": 0.6,
+      "max": 1.4
+    },
+    "slotBuyers": {
+      "_note": "Fewer buyers in a slot (build-demand.json, pobarchives 3.29 Allflame): share of the scraped builds wearing a rare there (rings: per ring slot). Below refShare, demand x (share/refShare)^exp; never above 1. Quivers 4 %, shields 29 %, amulets 40 %, belts 36 %.",
+      "enabled": true,
+      "exp": 0.35,
+      "refShare": 0.5
+    },
+    "tierCeiling": {
+      "_note": "Trader rule (Discord, 2026-12-08): one in-demand T1 mod does not make an item worth Divines; it takes 3-4 more wanted mods at T4 or better. A good mod: utility >= goodUtility in the item's archetype (or chase), not crafted, tier <= goodTier and within the top goodShare of its tier ladder (rounded up). An item with g good mods sells for at most ceilingDiv[g] Divines on its mods (implicits, fracture, base and implicit floors still apply after); from ceilingDiv.length good mods on, no ceiling. Good mods count for the archetype in which most of them are useful. Not for jewels, flasks, trinkets (one heist currency mod sells them), half-finished craft bases (one side done: crafters buy them), mirror candidates, items with a fractured chase mod, chase implicit, chase influence mod, mod-source mod (fossil, essence, Temple, Breach), Veiled or elevated mod.",
+      "enabled": true,
+      "goodUtility": 0.4,
+      "goodTier": 4,
+      "goodShare": 0.5,
+      "ceilingDiv": [0.3, 1, 1, 5]
+    },
     "modSources": { "fossil": { "factor": 5 }, "temple": { "chaos": 40 }, "breach": { "chaos": 75 } },
     "_note": "Cost-to-Recreate (domain/valuation-c2r.ts). localExile: craft steps the pinned LocalExile build can do. false = the step costs unplayableSurcharge times more: the market's 3.29 crafters can still do it (prices stay sane where LocalExile has no cheap path), but a path the player can repeat in LocalExile wins whenever it comes close (fun first: the player can beat the market with the tools they have). The price-check formula names the unplayable steps. Checked in LocalExile main c23dcebab (2026-12-04): fossils have no apply handler (ItemCatalog IsFossil only); Veiled Chaos and Awakener's Orb only drop; Harvest Augment refuses items with a metamod and Harvest Reforge refuses items with a prefix/suffix lock (HarvestCrafting.cs: ReforgeTag only takes Cannot Roll Attack/Caster); Eldritch Chaos/Exalt/Annul act as the plain orbs (no prefix/suffix side by dominance, CurrencyEffects.cs). Set true when LocalExile adds the step.",
     "localExile": {
@@ -251,6 +272,11 @@
     }
   },
   "unidRareFactor": 1.0,
+  "timeless": {
+    "_note": "Timeless jewels (domain/timeless.ts, data/timeless-demand.json): typical poe.ninja price x seed x conqueror. Seed: where the seed's fit to scraped builds' passives sits among random seeds; top 10% and below x1, top 1% x sqrt(maxSeedMult), top 0.1% x maxSeedMult. Only for jewels whose builds pick seeds (not Militant Faith). Conqueror: sqrt(share of builds x conquerors) within [lo, hi].",
+    "maxSeedMult": 30,
+    "conqueror": [0.5, 1.6]
+  },
   "uniqueRolls": {
     "minChaos": 10,
     "fullChaos": 150,

@@ -10,6 +10,7 @@ import { catalogMods, catalogUniques, uniqueByName } from './catalog.ts'
 import type { Item, Phase } from './types.ts'
 import { curation, valueWithReasons } from './reasons.ts'
 import { estimateCostToRecreate } from './valuation-c2r.ts'
+import { timelessValue } from './timeless.ts'
 
 
 const X = V as any
@@ -61,7 +62,7 @@ export function fairValueChaos(item: Item, phase: Phase): number {
 
 /** What this copy of a unique is worth against a typical one (`typical`, poe.ninja's price): roll quality, links, corruption. */
 export function uniqueCopyValue(item: Item, typical: number, phase: Phase): number {
-  let v = typical * rollFactor(item, typical) * corruptionFactor(item)
+  let v = typical * rollFactor(item, typical) * corruptionFactor(item) * (timelessValue(item, X.timeless)?.factor ?? 1)
   v += linkValue(item, phase)
   return v
 }
@@ -77,7 +78,8 @@ export function rollQuality(item: Item): number | null {
   for (const g of u.groups ?? []) for (const o of g.options) ranges.set(o.mod, undefined)
   let sum = 0, n = 0
   for (const m of [...(item.implicits ?? []), ...(item.mods ?? [])]) {
-    if (m.mutated || !ranges.has(m.id)) continue
+    // A timeless jewel's seed is not a roll quality: timeless.ts prices it by what it does.
+    if (m.mutated || !ranges.has(m.id) || m.id.startsWith('UniqueJewelAlternateTreeInRadius')) continue
     const r = ranges.get(m.id), def = catalogMods.get(m.id)
     m.values.forEach((v, i) => {
       const x = r?.[String(i)] ?? (def?.stats[i] ? [def.stats[i].min, def.stats[i].max] as [number, number] : undefined)

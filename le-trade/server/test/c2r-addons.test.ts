@@ -5,6 +5,8 @@ import { anoints, modSources, ringAnoints } from '../src/domain/catalog.ts'
 import { phaseAt } from '../src/domain/phase-at.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { generateStageRare } from '../src/domain/stage-gen.ts'
+import { generateItem } from '../src/domain/generator.ts'
+import { phaseTable } from '../src/domain/data.ts'
 import { anointCostChaos, estimateCostToRecreate, offLocalExileSteps } from '../src/domain/valuation-c2r.ts'
 import type { Item } from '../src/domain/types.ts'
 
@@ -74,4 +76,22 @@ test('Harvest Reforge after a prefix/suffix lock counts as a step LocalExile can
   assert.deepEqual(offLocalExileSteps('Lock 2d + Reforge life -> Aug fire'), ['harvestAugmentAfterMetamod', 'harvestReforgeAfterLock'])
   assert.deepEqual(offLocalExileSteps('Lock 2d + Veiled/Reforge'), ['veiledChaos'])
   assert.deepEqual(offLocalExileSteps('Harvest Reforge (life)'), [])
+})
+
+test('tier ceiling: an item with few good mods is capped and the formula says so; coherent endgame rares are not', () => {
+  const late = phaseTable.phases.find(p => p.id === 'late')!
+  const rng = new Rng(11)
+  let capped = 0
+  for (let i = 0; i < 1500; i++) {
+    const it = generateItem(rng, late, { category: 'weapon.sceptre', ilvl: 84, normal: false, magic: false })
+    if (!it || it.rarity !== 'rare') continue
+    const r = estimateCostToRecreate(it, late)
+    if (!r.ceiling) continue
+    assert.ok(r.ceiling.good < 4, `a ceiling with ${r.ceiling.good} good mods`)
+    assert.ok(r.ceiling.capChaos <= 5 * r.divChaos + 1)
+    if (r.ceiling.applied) { capped++; assert.ok(r.formula?.some(l => l.startsWith('tier ceiling')), 'the formula names the ceiling') }
+  }
+  assert.ok(capped > 0, 'no sceptre hit the ceiling')
+  const rng2 = new Rng(7)
+  for (let i = 0; i < 100; i++) { const it = generateStageRare(rng2, 'endgame', phase, 'weapon.sceptre'); if (it) assert.ok(!estimateCostToRecreate(it, phase).ceiling?.applied, 'a coherent endgame sceptre was capped') }
 })

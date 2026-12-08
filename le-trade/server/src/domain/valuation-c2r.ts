@@ -46,6 +46,41 @@ const FRACTURE = { marketFactor: 1.8, ...V.c2r?.fracture }
 // cluster of the wrong passive count (not 8 / 12 passives ...), for one with notables buyers do not search for, and the
 // search share exponent on the exact chain's cost.
 const CLUSTER = { altSide: 0.75, wrongPassives: 0.25, regularFactor: 0.2, searchW: 0.8, ...V.c2r?.cluster }
+// Build demand (scripts/import-build-demand.ts, data/build-demand.json): share of real 3.29 builds' rares in a slot that
+// wear a mod's stat. An item's top-3 shares against the slot's typical worn item (ref) scale demand, (score/ref)^exp
+// within [min, max]: a craft nobody wears sells under its cost, one every build wants above it.
+const BUILD = { enabled: true, exp: 0.5, min: 0.6, max: 1.4, ...V.c2r?.buildDemand }
+const buildDemand = JSON.parse(readFileSync(join(DATA_DIR, 'build-demand.json'), 'utf8')) as { builds: number; slots: Record<string, { ref: number; items?: number; stats:Record<string, { share: number }> }>; uniques: Record<string, { builds: number; archetypes: Record<string, number> }> }
+// Slot buyers (valuation.json c2r.slotBuyers): share of the scraped builds that wear a rare in the item's slot (rings: per
+// ring slot). Below refShare the slot has fewer buyers (quivers 4 %, shields 29 %), demand x (share/refShare)^exp.
+const SLOT_BUYERS = { enabled: true, exp: 0.35, refShare: 0.5, ...V.c2r?.slotBuyers }
+function slotBuyersOf(slot: string): { share: number; mult: number } | null {
+  const items = buildDemand.slots[slot]?.items
+  if (!SLOT_BUYERS.enabled || !items) return null
+  const share = items / buildDemand.builds / (slot === 'ring' ? 2 : 1)
+  return { share, mult: Math.min(1, Math.pow(share / SLOT_BUYERS.refShare, SLOT_BUYERS.exp)) }
+}
+/** Uniques the scraped builds wear: builds wearing each, by archetype, and the number of builds (Price Lab). */
+export const buildUniques = () => ({ builds: buildDemand.builds, uniques: buildDemand.uniques })
+/** Build-demand tables an item can sell into: its weapon category (weapon.wand) when builds wear enough of them, else
+ *  its slot, plus that table per build archetype (minion|weapon.wand) where one exists. */
+export function buildKeysOf(item: Item): string[] {
+  const base = item.category && buildDemand.slots[item.category] ? item.category : item.slot as string
+  return [base, ...Object.keys(buildDemand.slots).filter(k => k.endsWith('|' + base))]
+}
+/** Item score in a table: mean of its 3 most worn mods' shares (fewer mods count as 0). */
+const buildScore = (key: string, modIds: string[]) => modIds.map(id => buildShareOf(key, id) ?? 0).sort((a, b) => b - a).slice(0, 3).reduce((a, x) => a + x, 0) / 3
+/** Share of the builds' rares under this key (buildKeysOf) wearing the mod's stat (the best of its lines); null: no build data. */
+export function buildShareOf(key: string, modId: string): number | null {
+  const s = buildDemand.slots[key]
+  if (!s) return null
+  let best = 0
+  for (const l of catalogMods.get(modId)?.lines ?? []) for (const t of l.trade) if (t) best = Math.max(best, s.stats['explicit' + t.slice(t.indexOf('.'))]?.share ?? 0)
+  return best
+}
+const CEIL = { enabled: true, goodUtility: 0.4, goodTier: 4, goodShare: 0.5, ceilingDiv: [0.3, 1, 1, 5], ...V.c2r?.tierCeiling }
+/** Tier ceiling's good mod: in the top goodShare of its ladder and at most goodTier (T2 of 3, T3 of 6, T4 of 8+). */
+const goodTierOf = (tierCount: number) => Math.min(CEIL.goodTier, Math.max(1, Math.ceil(tierCount * CEIL.goodShare)))
 const PAYOFF = { premium: [1.2, 1.28, 1.35], kneeDiv: 12, exp: 0.75, maxLift: 1.25, fadeDiv: [40, 200], minSearchShare: 0.6, ...V.c2r?.payoff }
 const LXF = Object.fromEntries(LX_STEPS.map(k => [k, LX[k] ? 1 : LX_SURCHARGE])) as Record<LxStep, number>
 /** Markers in a path name for each step (the path names below keep them unique). */
@@ -131,6 +166,8 @@ export interface TargetModInfo {
   primaryClass: string
   /** Utility in the chosen archetype only (no cross-archetype chase override). */
   archUtility?: number
+  /** Share of real builds' rares in this slot wearing this stat (build-demand.json). */
+  buildShare?: number
   text: string
 }
 
@@ -157,6 +194,13 @@ export interface C2RResult {
   implicitAddonChaos: number
   implicitMult: number
   divChaos: number
+  /** Rare main path: exact craft -> buyer search cost (exact^W) -> byproduct damping -> x demand, brick, base, ilvl, rolls
+   *  = market (chaos); payoff, floors, implicits and caps come after it (formula). */
+  /** Tier ceiling (c2r.tierCeiling): good mods counted, the cap, whether it lowered the market value. */
+  ceiling?: { good: number; capChaos: number; applied: boolean }
+  steps?: { exact: number; search: number; damped: number; searchShare: number; demand: number; brick: number; base: number; ilvl: number; rolls: number; market: number }
+  /** Build demand: item score (mean top-3 build share), the slot's ref and the resulting factor on demand. */
+  build?: { key: string; score: number; ref: number; mult: number }
   /** Price formula step by step (rare main path only; test page). */
   formula?: string[]
 }
@@ -1259,7 +1303,9 @@ function computeImplicitsAndEnchants(
       for (const imp of corruptImps) {
         const mp = getModProfile(imp.id)
         const u = implicitUtility(mp, archIdx)
-        if (mp && mp.primaryTier === 'chase' && u >= 0.72) {
+        // A Vaal "Socketed Gems are Supported by Level 10 X" is a common corruption outcome, not a chase: it counts as core.
+        const supportedBy = mp?.primaryClass === 'pseudo_link_support'
+        if (mp && mp.primaryTier === 'chase' && u >= 0.72 && !supportedBy) {
           mult *= 1.65; chaseCnt++; hasChaseImplicit = true
         } else if (u >= 0.50) {
           mult *= 1.22; coreCnt++
@@ -1270,10 +1316,9 @@ function computeImplicitsAndEnchants(
         }
       }
       if (item.doubleCorrupted || corruptImps.length >= 2) {
-        if (chaseCnt >= 2) {
-          mult *= 2.0
-          floorChaos = Math.max(floorChaos, 10 * divChaos)
-        } else if (chaseCnt >= 1 && coreCnt >= 1) mult *= 1.35
+        // No flat floor: two chase implicits lift the item's own value (x2 on top of 1.65 each), a junk rare stays cheap.
+        if (chaseCnt >= 2) mult *= 2.0
+        else if (chaseCnt >= 1 && coreCnt >= 1) mult *= 1.35
         else if (coreCnt >= 2) mult *= 1.15
       }
     }
@@ -1559,6 +1604,8 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   let deadPre = 0, deadSuf = 0
   let nonTargetPre = 0, nonTargetSuf = 0
   let strongCount = 0, t12Count = 0, chaseCount = 0, t1Count = 0, sourceUtility = 0
+  // Tier ceiling: per top-tier, uncrafted mod its utility per archetype (chase mods keep 0.85 of their best everywhere).
+  const goodVecs: number[][] = [], goodText: string[] = []
   let readiness = 0
   let sumRollPct = 0
   let fracturedTarget: TargetModInfo | null = null
@@ -1601,6 +1648,10 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
         (m.fractured && mp?.isFractureChase && m.tier <= 2) ||
         (item.rarity === 'magic' && u >= 0.40 && m.tier <= 2))
 
+    if (!m.crafted && !jewelConflict && mp && m.tier <= goodTierOf(tCount)) {
+      const floor = mp.primaryTier === 'chase' && mp.maxUtility >= 0.85 ? mp.maxUtility * 0.85 : 0
+      goodVecs.push(Array.from(mp.vec, x => Math.max(x, floor))); goodText.push(`T${m.tier} ${m.lines[0]?.text ?? m.id}`)
+    }
     if (!isCraftTarget) {
       if (isPre) nonTargetPre++; else nonTargetSuf++
       if (u >= 0.40 && !jewelConflict) {
@@ -2125,6 +2176,26 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
 
   demandFactor *= 0.72 + 0.36 * Math.pow(Math.min(1, archPop), 0.35)
 
+  let build: C2RResult['build']
+  // The item sells to the build group that wants it most against what that group usually wears (all builds, or one
+  // archetype's): a +1 minion wand to minion builds, whatever archetype C2R matched it to above (+1 All Spell: spell crit).
+  if (BUILD.enabled && targetMods.length) {
+    const ids = targetMods.map(t => t.id)
+    for (const key of buildKeysOf(item)) {
+      const ref = buildDemand.slots[key]?.ref
+      if (!ref) continue
+      const score = buildScore(key, ids)
+      const mult = Math.min(BUILD.max, Math.max(BUILD.min, Math.pow(score / ref, BUILD.exp)))
+      if (!build || mult > build.mult) build = { key, score: +score.toFixed(3), ref, mult: +mult.toFixed(3) }
+    }
+    if (build) {
+      for (const t of targetMods) t.buildShare = buildShareOf(build.key, t.id) ?? 0
+      demandFactor *= build.mult
+    }
+  }
+  const slotBuyers = targetMods.length ? slotBuyersOf(item.slot) : null
+  if (slotBuyers) demandFactor *= slotBuyers.mult
+
   // Dead-mod / full-side brick penalty (any non-target/low-tier filler occupying the 3rd slot blocks bench/metamod!)
   const sideBrick = (full: boolean, nonTarget: number) =>
     full && nonTarget >= 1 ? (isEldritchEligible ? (nonTarget >= 2 ? 0.52 : 0.72) : (nonTarget >= 2 ? 0.42 : 0.62)) : 1
@@ -2179,6 +2250,10 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   }
 
   let craftMarketChaos = netCraftChaos * demandFactor * brickFactor * baseDesirability * ilvlBonus * rollFactor
+  const steps: C2RResult['steps'] = {
+    exact: Math.round(exactCraftChaos), search: Math.round(rawCraftChaos), damped: Math.round(netCraftChaos), searchShare: +searchShare.toFixed(3),
+    demand: +demandFactor.toFixed(3), brick: +brickFactor.toFixed(3), base: baseDesirability, ilvl: ilvlBonus, rolls: +rollFactor.toFixed(3), market: Math.round(craftMarketChaos),
+  }
 
   // Craft payoff (fun first, 2026-12-02): crafting must pay. A finished item with 3+ strong mods that a buyer searches for
   // (search share >= minSearchShare), on an open (unbricked) base, sells for at least premium x what crafting the
@@ -2207,6 +2282,8 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   if (netCraftChaos !== rawCraftChaos) __f.push(`byproduct damping: knee ${__c(isJewel ? 1.5 * divChaos : 5 * divChaos)} * (raw/knee)^${isJewel ? 0.42 : 0.60} = ${__c(netCraftChaos)}`)
   else if (isTrueMirrorCandidate) __f.push('mirror candidate: no byproduct damping')
   __f.push(`demand = ${demandFactor.toFixed(3)} (strong ${strongCount}, chase ${chaseCount}, sumUtility ${sumUtility.toFixed(2)}, archetype "${archName}" pop ${archPop.toFixed(2)})`)
+  if (build) __f.push(`build demand (best of ${buildKeysOf(item).length} tables: ${build.key}): top-3 share ${build.score} / ref ${build.ref} -> ^${BUILD.exp} in [${BUILD.min}, ${BUILD.max}] = x${build.mult} (in demand above)`)
+  if (slotBuyers && slotBuyers.mult < 1) __f.push(`slot buyers: ${(100 * slotBuyers.share).toFixed(0)}% of builds wear a rare ${item.slot} / ref ${100 * SLOT_BUYERS.refShare}% -> ^${SLOT_BUYERS.exp} = x${slotBuyers.mult.toFixed(3)} (in demand above)`)
   __f.push(`market = ${__c(netCraftChaos)} * demand ${demandFactor.toFixed(3)} * brick ${brickFactor.toFixed(3)} * base ${baseDesirability.toFixed(2)} * ilvl ${ilvlBonus.toFixed(2)} * rolls ${rollFactor.toFixed(3)} = ${__c(craftMarketChaos)}`)
   if (payoffFloor > craftMarketChaos) {
     __f.push(`craft payoff: min(${PAYOFF.premium[Math.min(2, strongCount - 3)]} * soft(search ${__c(rawCraftChaos)}, knee ${PAYOFF.kneeDiv}d ^${PAYOFF.exp}) * rolls, lift up to ${PAYOFF.maxLift} fading ${PAYOFF.fadeDiv.join('-')}d * market) = ${__c(payoffFloor)}`)
@@ -2230,6 +2307,26 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
     if (readyFloor > craftMarketChaos) {
       craftMarketChaos = readyFloor
       __f.push(`ready-to-wear floor: 1.7 * readiness ${readiness.toFixed(2)}^2.31 (max 60c) = ${__c(readyFloor)}`)
+    }
+  }
+
+  // Tier ceiling (valuation.json c2r.tierCeiling): few good mods, few Divines, however wanted one of them is.
+  let ceiling: C2RResult['ceiling']
+  // Trinkets sell on one heist currency mod; a half-finished craft base (halfSide) sells to crafters for its done side.
+  const ceilingExempt = isJewel || slot === 'flask' || slot === 'trinket' || !!halfSide || isTrueMirrorCandidate || sourceUtility > 0 || veiledCount > 0 || elevatedMods.length > 0 ||
+    (fracturedTarget !== null && fracturedTarget.tier <= 2 && !!getModProfile(fracturedTarget.id)?.isFractureChase) ||
+    (impRes.hasChaseImplicit && !item.corrupted) || targetMods.some(t => t.isInfluence && t.primaryTier === 'chase')
+  // Good mods for the buyer they suit best: the archetype in which most of them are useful (a minion ring is judged by
+  // minion builds, whatever archetype C2R priced it for).
+  let goodCount = 0, goodArch = -1
+  for (let a = 0; a < (goodVecs[0]?.length ?? 0); a++) { const k = goodVecs.filter(v => v[a] >= CEIL.goodUtility).length; if (k > goodCount) { goodCount = k; goodArch = a } }
+  const goodList = goodArch < 0 ? '' : goodText.filter((_, i) => goodVecs[i][goodArch] >= CEIL.goodUtility).join(', ')
+  if (CEIL.enabled && !ceilingExempt && goodCount < CEIL.ceilingDiv.length) {
+    const cap = CEIL.ceilingDiv[goodCount] * divChaos
+    ceiling = { good: goodCount, capChaos: Math.round(cap), applied: craftMarketChaos > cap }
+    if (ceiling.applied) {
+      __f.push(`tier ceiling: ${goodCount} good mod${goodCount === 1 ? '' : 's'}${goodArch >= 0 ? ` for ${ARCHETYPES[goodArch].label} (${goodList})` : ''} -> at most ${CEIL.ceilingDiv[goodCount]}d = ${__c(cap)} (was ${__c(craftMarketChaos)})`)
+      craftMarketChaos = cap
     }
   }
 
@@ -2296,6 +2393,9 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
     implicitAddonChaos: Math.round(impRes.addonChaos),
     implicitMult: +impRes.mult.toFixed(2),
     divChaos,
+    build,
+    steps,
+    ceiling,
     formula: __f,
   }
 }

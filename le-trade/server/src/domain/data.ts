@@ -26,7 +26,12 @@ export interface ValuationTable {
     fracture?: { marketFactor?: number }
     /** Craft payoff floor: premium for 3 / 4 / 5+ strong mods on the softly damped search cost (knee, exp), at most maxLift x the market price,
      *  fading to no lift between fadeDiv[0] and fadeDiv[1] Div of search cost. */
+    /** Tier ceiling: a rare with few good mods (useful, tier <= goodTier and in the top goodShare of its ladder) sells for at
+     *  most ceilingDiv[good mods] Divines; from ceilingDiv.length good mods on, no ceiling. */
+    tierCeiling?: { enabled?: boolean; goodUtility?: number; goodTier?: number; goodShare?: number; ceilingDiv?: number[] }
     payoff?: { premium?: number[]; kneeDiv?: number; exp?: number; maxLift?: number; fadeDiv?: number[]; minSearchShare?: number }
+    buildDemand?: { enabled?: boolean; exp?: number; min?: number; max?: number }
+    slotBuyers?: { enabled?: boolean; exp?: number; refShare?: number }
   }
   /** Price caps for bases (ninja.ts basePriceAt): plain bases plainDiv, influenced and premium bases specialDiv. */
   baseCaps?: { plainDiv: number; specialDiv: number; premium: string[] }

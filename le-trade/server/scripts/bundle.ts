@@ -33,7 +33,8 @@ await build({
   banner: { js: "import { createRequire as __leCreateRequire } from 'node:module'; const require = __leCreateRequire(import.meta.url);" },
   logLevel: 'warning',
 })
-cpSync(join(server, 'src', 'data'), join(out, 'data'), { recursive: true })
+// data/builds/: raw scrapes for scripts/import-build-demand.ts (44 MB), not read at runtime.
+cpSync(join(server, 'src', 'data'), join(out, 'data'), { recursive: true, filter: f => f !== join(server, 'src', 'data', 'builds') })
 cpSync(webDist, join(out, 'web', 'dist'), { recursive: true })
 const size = statSync(join(out, 'le-trade-server.mjs')).size
 console.log(`bundled in ${Date.now() - started} ms: dist/le-trade-server.mjs (${(size / 1024).toFixed(0)} KB), dist/le-trade-worker.mjs, data/, web/dist/`)

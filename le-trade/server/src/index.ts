@@ -21,6 +21,7 @@ import { WealthTracker } from './domain/wealth.ts'
 import { registerWealthApi } from './api/wealth.ts'
 import { Chat } from './domain/chat.ts'
 import { registerChatApi } from './api/chat.ts'
+import { registerPriceLabApi } from './api/pricelab.ts'
 import { jonathanOnFirstMirror } from './domain/jonathan.ts'
 import { MirrorService } from './domain/mirror-service.ts'
 import { DB_FILE } from './paths.ts'
@@ -105,6 +106,7 @@ registerCharacterWindow(app, market, bridge)
 registerWealthApi(app, wealth)
 // Market chat: global channel and DMs between Profiles.
 registerChatApi(app, chat)
+registerPriceLabApi(app)
 await registerWebUi(app, { dev: process.argv.includes('--web-dev') })
 app.log.info(`trade UI at /trade/search/${LEAGUE}`)
 

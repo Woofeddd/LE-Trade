@@ -37,7 +37,7 @@ export interface CatalogMod {
   /** Text before every line (Eldritch Presence implicits). */
   prefix?: string
 }
-interface Desc { stats: string[]; variants: { when: string[]; text: string; handlers: [string, number][] }[] }
+export interface Desc { stats: string[]; variants: { when: string[]; text: string; handlers: [string, number][] }[] }
 /** A unique item (LocalExile world.db): fixed mods, optional random roll groups and variants. */
 export interface CatalogUnique {
   name: string; base: string; baseId: string; category: string; w: number; h: number; icon: string; level: number; dropLevel: number
@@ -115,11 +115,11 @@ const fmt = (v: number, spec: string, dp = 2) => {
 }
 
 /** The in-game lines of a mod with rolled values (one per stat in mod order), each with its trade stat id and value. */
-export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
+export function renderMod(def: CatalogMod, values: number[], table: Desc[] = descs): ModLine[] {
   const valueOf = (stat: string) => { const i = def.stats.findIndex(s => s.id === stat); return i >= 0 ? values[i] : 0 }
   const out: ModLine[] = []
   for (const l of def.lines) {
-    const d = descs[l.desc]
+    const d = table[l.desc]
     const vals = d.stats.map(valueOf)
     // A stat at 0 is not shown in game (the other minion counts of a "+1 to maximum number of Spectres" mod).
     if (vals.length && vals.every(v => v === 0)) continue
@@ -152,6 +152,21 @@ export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
       if (id) parts[0] = { ...parts[0], trade: id }
     }
     out.push(...parts)
+  }
+  return out
+}
+const statIndex = new WeakMap<Desc[], Map<string, number>>()
+/** In-game text of loose stats (passives, timeless jewel alternates) by a description table (default descs.json):
+ *  stats sharing a description render together; a stat with none shows as "id: value". */
+export function renderStats(stats: [string, number][], table: Desc[] = descs): string[] {
+  let index = statIndex.get(table)
+  if (!index) { index = new Map(); for (const [i, d] of table.entries()) for (const x of d.stats) if (!index.has(x)) index.set(x, i); statIndex.set(table, index) }
+  const groups = new Map<number, [string, number][]>(), out: string[] = []
+  for (const st of stats) { const i = index.get(st[0]); if (i === undefined) out.push(`${st[0]}: ${st[1]}`); else groups.set(i, [...(groups.get(i) ?? []), st]) }
+  for (const [i, g] of groups) {
+    const def = { stats: g.map(([id]) => ({ id, min: 0, max: 0 })), lines: [{ desc: i, trade: [], avg: [] }] } as unknown as CatalogMod
+    const lines = renderMod(def, g.map(x => x[1]), table).map(l => l.text)
+    out.unshift(...(lines.length ? lines : g.map(([id, v]) => `${id}: ${v}`)))
   }
   return out
 }
