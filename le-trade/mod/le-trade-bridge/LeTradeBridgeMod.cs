@@ -142,7 +142,11 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         GameEvents.AreaTick.Add(id, GameEvents.Always(_desk.Tick));
         GameEvents.AreaTick.Add(id, GameEvents.Always(_bots.Tick));
         GameEvents.MonsterKilled.Add(id, _desk.OnKill);
-        GameEvents.Stats.Add(id, _bots.AddStats);
+        GameEvents.BeforeEnterMessages.Add(id, _bots.OnBeforeEnter);
+        GameEvents.EnterMessages.Add(id, _bots.OnEnter);
+        GameEvents.AreaPopulated.Add(id, _bots.OnAreaPopulated);
+        GameEvents.Drops.Add(id, _bots.OnDrops);
+        GameEvents.Stats.Add(id, _bots.AddPartyStats);
         // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).
         if (_choices.FaustusExchange && _choices.Autostart) _exchange = new FaustusExchange(mod, () => _choices.Port);
         _scan = new Timer(_ => Scan(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(250));

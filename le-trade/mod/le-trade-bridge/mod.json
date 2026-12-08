@@ -3,13 +3,14 @@
   "name": "LE.trade Bridge",
   "description": "Connects the LE.trade market to the game: the in-game Trade Market panel, buying in hideouts and the Market Hideout, Faustus's Merchant Tab listings, and Faustus's Currency Exchange at Path of Exile 3.29 prices for the league day (each item rolled within 10% per league). LE.trade talks to it through files in data/mods/le-trade-bridge.",
   "author": "Woofeddd & LootSloot",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "compatibleClientVersions": [
     "0.7.3-dev"
   ],
   "kind": "feature",
   "depends": [
     "Game",
+    "Social",
     "Blight",
     "Breach",
     "Expedition",

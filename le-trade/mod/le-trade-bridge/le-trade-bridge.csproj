@@ -25,6 +25,7 @@
     <Reference Include="incursion" HintPath="$(LocalExileDir)Modules\Core\Content\Incursion\bin\incursion.dll" Private="false" />
     <Reference Include="sanctum" HintPath="$(LocalExileDir)Modules\Core\Content\Sanctum\bin\sanctum.dll" Private="false" />
     <Reference Include="ultimatum" HintPath="$(LocalExileDir)Modules\Core\Content\Ultimatum\bin\ultimatum.dll" Private="false" />
+    <Reference Include="social" HintPath="$(LocalExileDir)Modules\Core\Player\Social\bin\social.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="BundleLeTradeServer" BeforeTargets="BeforeBuild" Condition="'$(BundleServer)' == 'true'">
