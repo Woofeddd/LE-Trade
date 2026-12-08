@@ -26,7 +26,8 @@ import { affixRules, anoints, baseByName, catalogMods, modSources, type CatalogB
 import { exchangeData, ninjaExchangeChaos, type ExchangeItem } from './faustus.ts'
 import { poolOf, type PoolEntry } from './generator.ts'
 import { clusterBasePriceAt, seriesAt } from './ninja.ts'
-import { craftingBaseValueChaos, getModProfile, rareMatrix, type ModProfile } from './mod-profile.ts'
+import { craftingBaseValueChaos, getModProfile, rareMatrix, TOP_BASES, type ModProfile } from './mod-profile.ts'
+import { buildDemand, buildKeysOf, buildScore, buildShareOf } from './usage.ts'
 import { valuation as V } from './data.ts'
 import type { Item, ItemMod, Phase, Slot } from './types.ts'
 
@@ -50,7 +51,6 @@ const CLUSTER = { altSide: 0.75, wrongPassives: 0.25, regularFactor: 0.2, search
 // wear a mod's stat. An item's top-3 shares against the slot's typical worn item (ref) scale demand, (score/ref)^exp
 // within [min, max]: a craft nobody wears sells under its cost, one every build wants above it.
 const BUILD = { enabled: true, exp: 0.5, min: 0.6, max: 1.4, ...V.c2r?.buildDemand }
-const buildDemand = JSON.parse(readFileSync(join(DATA_DIR, 'build-demand.json'), 'utf8')) as { builds: number; slots: Record<string, { ref: number; items?: number; stats:Record<string, { share: number }> }>; uniques: Record<string, { builds: number; archetypes: Record<string, number> }> }
 // Slot buyers (valuation.json c2r.slotBuyers): share of the scraped builds that wear a rare in the item's slot (rings: per
 // ring slot). Below refShare the slot has fewer buyers (quivers 4 %, shields 29 %), demand x (share/refShare)^exp.
 const SLOT_BUYERS = { enabled: true, exp: 0.35, refShare: 0.5, ...V.c2r?.slotBuyers }
@@ -59,24 +59,6 @@ function slotBuyersOf(slot: string): { share: number; mult: number } | null {
   if (!SLOT_BUYERS.enabled || !items) return null
   const share = items / buildDemand.builds / (slot === 'ring' ? 2 : 1)
   return { share, mult: Math.min(1, Math.pow(share / SLOT_BUYERS.refShare, SLOT_BUYERS.exp)) }
-}
-/** Uniques the scraped builds wear: builds wearing each, by archetype, and the number of builds (Price Lab). */
-export const buildUniques = () => ({ builds: buildDemand.builds, uniques: buildDemand.uniques })
-/** Build-demand tables an item can sell into: its weapon category (weapon.wand) when builds wear enough of them, else
- *  its slot, plus that table per build archetype (minion|weapon.wand) where one exists. */
-export function buildKeysOf(item: Item): string[] {
-  const base = item.category && buildDemand.slots[item.category] ? item.category : item.slot as string
-  return [base, ...Object.keys(buildDemand.slots).filter(k => k.endsWith('|' + base))]
-}
-/** Item score in a table: mean of its 3 most worn mods' shares (fewer mods count as 0). */
-const buildScore = (key: string, modIds: string[]) => modIds.map(id => buildShareOf(key, id) ?? 0).sort((a, b) => b - a).slice(0, 3).reduce((a, x) => a + x, 0) / 3
-/** Share of the builds' rares under this key (buildKeysOf) wearing the mod's stat (the best of its lines); null: no build data. */
-export function buildShareOf(key: string, modId: string): number | null {
-  const s = buildDemand.slots[key]
-  if (!s) return null
-  let best = 0
-  for (const l of catalogMods.get(modId)?.lines ?? []) for (const t of l.trade) if (t) best = Math.max(best, s.stats['explicit' + t.slice(t.indexOf('.'))]?.share ?? 0)
-  return best
 }
 const CEIL = { enabled: true, goodUtility: 0.4, goodTier: 4, goodShare: 0.5, ceilingDiv: [0.3, 1, 1, 5], ...V.c2r?.tierCeiling }
 /** Tier ceiling's good mod: in the top goodShare of its ladder and at most goodTier (T2 of 3, T3 of 6, T4 of 8+). */
@@ -1469,7 +1451,6 @@ function estimateClusterC2R(item: Item, phase: Phase, day: PriceDay, divChaos: n
 const ARCHETYPES = rareMatrix.archetypes.list
 const ARCH_SLOTS = ARCHETYPES.map(a => new Set<string>(a.slots))
 const ARCH_WEP = ARCHETYPES.map(a => (a.weaponCategories ? new Set<string>(a.weaponCategories) : null))
-const TOP_BASES = new Set<string>(Object.values(rareMatrix.craftingBases.topBasesByCategory).flat())
 
 // Jewel demand (C2R tuning 2026-12-02): the matrix has one universal jewel archetype in which almost every mod "fits"
 // (block, reservation, curse effect, minion bleed ...). What jewel buyers search for, from item-price-anatomy-329.md

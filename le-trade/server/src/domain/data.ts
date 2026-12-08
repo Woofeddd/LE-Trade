@@ -33,6 +33,8 @@ export interface ValuationTable {
     buildDemand?: { enabled?: boolean; exp?: number; min?: number; max?: number }
     slotBuyers?: { enabled?: boolean; exp?: number; refShare?: number }
   }
+  /** Build usage (usage.ts): sale-rate factor, top bases by worn share, capped price lift on scarce worn uniques. */
+  usage?: { rateExp?: number; rateMin?: number; rateMax?: number; topBaseShare?: number; uniqueFullShare?: number; uniqueLift?: number; startDays?: number }
   /** Price caps for bases (ninja.ts basePriceAt): plain bases plainDiv, influenced and premium bases specialDiv. */
   baseCaps?: { plainDiv: number; specialDiv: number; premium: string[] }
   /** Awakened supports poe.ninja has no rows for: the template gem's series x a factor per gem (gems.ts). */
@@ -120,6 +122,8 @@ export interface BuyerTypeDef {
   id: string; label: string; share: DayCurve; fromDay?: number; activity?: number
   require?: string[]; requireAny?: string[]; exclude?: string[]; tagWeights?: Record<string, number>
   wtp: { mu: number; sigma: number }; upgradeBar: number | null; wealth: number; strategy?: string
+  /** false: this type ignores build usage (usage.ts saleUse), e.g. collectors buy rarity, not builds. */
+  usage?: boolean
 }
 export interface BuyerTable { baseRatePerMinute: number; resaleMinutes?: number; types: BuyerTypeDef[] }
 export interface SellerTypeDef {

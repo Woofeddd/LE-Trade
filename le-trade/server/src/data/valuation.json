@@ -272,6 +272,16 @@
     }
   },
   "unidRareFactor": 1.0,
+  "usage": {
+    "_note": "Build usage (domain/usage.ts, data/build-demand.json from the pobarchives 3.29 Allflame scrape). Sales (agents/buyers.ts, every buyer type but collectors): rate x usage^rateExp within [rateMin, rateMax]; usage = the item against a typical worn one of its kind: rares by their mods (top-3 build share / slot ref), crafting bases (normal, magic) by their base (share of the category's worn rares / topBaseShare), uniques by builds wearing them / the median worn unique; an item no build wears still sells at rateMin. Top bases (mod-profile.ts TOP_BASES): bases with at least topBaseShare of their category's worn rares; categories with fewer than 40 worn rares keep the hand list (rare-matrix.json topBasesByCategory). Uniques: price x (1 + uniqueLift x min(1, share of builds / uniqueFullShare) x scarcity), scarcity = max(league start fading to 0 by startDays, 1 - chance the unique has turned up, league.ts).",
+    "rateExp": 0.5,
+    "rateMin": 0.5,
+    "rateMax": 2,
+    "topBaseShare": 0.05,
+    "uniqueFullShare": 0.05,
+    "uniqueLift": 0.3,
+    "startDays": 7
+  },
   "timeless": {
     "_note": "Timeless jewels (domain/timeless.ts, data/timeless-demand.json): typical poe.ninja price x seed x conqueror. Seed: where the seed's fit to scraped builds' passives sits among random seeds; top 10% and below x1, top 1% x sqrt(maxSeedMult), top 0.1% x maxSeedMult. Only for jewels whose builds pick seeds (not Militant Faith). Conqueror: sqrt(share of builds x conquerors) within [lo, hi].",
     "maxSeedMult": 30,

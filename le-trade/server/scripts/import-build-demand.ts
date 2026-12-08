@@ -53,6 +53,8 @@ const archCount: Record<string, number> = {}
 const uniques: Record<string, { builds: number; archetypes: Record<string, number> }> = {}
 
 const slots: Record<string, { items: number; stats: Record<string, number>; text: Record<string, string> }> = {}
+// Worn rare bases per base category (armour.chest, accessory.ring, weapon.wand ...): how many builds' rares use each.
+const bases: Record<string, Record<string, number>> = {}
 const unmatched = new Map<string, number>()
 const perItem: { slot: string; ids: Set<string> }[] = []
 let builds = 0, rares = 0, lines = 0, matched = 0
@@ -73,6 +75,8 @@ for (const b of scrape.builds) {
     const slot = slotOf(base.category)
     if (slot === 'flask' || slot === 'trinket') continue
     rares++
+    const bc = (bases[base.category] ??= {})
+    bc[it.base] = (bc[it.base] ?? 0) + 1
     const ids = new Set<string>(), text: Record<string, string> = {}
     for (const line of [...it.explicits, ...(it.crafts ?? []), ...(it.fracturedMods ?? [])]) {
       lines++
@@ -111,7 +115,13 @@ for (const [slot, s] of Object.entries(slots)) {
     stats: Object.fromEntries(Object.keys(s.stats).sort((a, b) => s.stats[b] - s.stats[a]).map(id => [id, { share: +share(id).toFixed(4), text: s.text[id] }])),
   }
 }
-writeFileSync(join(DATA_DIR, 'build-demand.json'), JSON.stringify({ source: scrape.source, scrapedAt: scrape.scrapedAt, builds, rares, archetypes: archCount, slots: out, uniques }, null, 1))
+// Base shares per category with at least MIN_ITEMS worn rares (thinner categories keep the hand list, mod-profile.ts).
+const baseOut: Record<string, { items: number; bases: Record<string, number> }> = {}
+for (const [cat, m] of Object.entries(bases)) {
+  const n = Object.values(m).reduce((a, x) => a + x, 0)
+  if (n >= MIN_ITEMS) baseOut[cat] = { items: n, bases: Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1]).map(([b, k]) => [b, +(k / n).toFixed(4)])) }
+}
+writeFileSync(join(DATA_DIR, 'build-demand.json'), JSON.stringify({ source: scrape.source, scrapedAt: scrape.scrapedAt, builds, rares, archetypes: archCount, slots: out, bases: baseOut, uniques }, null, 1))
 console.log('archetypes', archCount, 'uniques', Object.keys(uniques).length)
 console.log(`builds ${builds}, rares ${rares}, mod lines ${lines}, matched ${(100 * matched / lines).toFixed(1)}%`)
 for (const [slot, s] of Object.entries(out)) console.log(slot.padEnd(28), String(s.items).padStart(5), 'ref', s.ref.toFixed(3), Object.values(s.stats).slice(0, 3).map(x => `${x.text} ${(100 * x.share).toFixed(0)}%`).join(' | '))

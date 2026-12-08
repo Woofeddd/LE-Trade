@@ -11,6 +11,7 @@ import type { Item, Phase } from './types.ts'
 import { curation, valueWithReasons } from './reasons.ts'
 import { estimateCostToRecreate } from './valuation-c2r.ts'
 import { timelessValue } from './timeless.ts'
+import { uniqueUsePremium } from './usage.ts'
 
 
 const X = V as any
@@ -32,8 +33,11 @@ export function fairValueChaos(item: Item, phase: Phase): number {
   // Unidentified uniques: the unique's own art shows (item-json.ts, as in the game), so buyers know which unique it is
   // and pay for its rolls' chance (curation.json gambleFactor x the unique's typical price). Valuing them as the mean of
   // every unique on the base listed unidentified Magebloods (Heavy Belt) for about 8c.
-  // Uniques on sale before poe.ninja listed them this league (league.ts launch): dearer the earlier.
-  const early = item.rarity === 'unique' ? league().uniquePremium(item.name.replace(/^Foulborn /, ''), phase.leagueDay) : 1
+  // Uniques on sale before poe.ninja listed them this league (league.ts launch): dearer the earlier. One builds wear
+  // (usage.ts) costs up to +30 % more while it is scarce: at league start or while it has hardly turned up yet.
+  const uName = item.name.replace(/^Foulborn /, '')
+  const early = item.rarity === 'unique' ? league().uniquePremium(uName, phase.leagueDay)
+    * uniqueUsePremium(uName, league().uniqueAvailability(uName, uniqueByName.get(uName)?.weight, phase.leagueDay), phase.leagueDay) : 1
   if (item.rarity === 'unique' && item.identified === false) {
     const typical = baseFairValue({ ...item, identified: undefined }, phase) * league().priceFactor(item.name.replace(/^Foulborn /, '')) * early
     return Math.max(V.minPriceChaos, Math.round(typical * (curation.gambleFactor ?? 1)))

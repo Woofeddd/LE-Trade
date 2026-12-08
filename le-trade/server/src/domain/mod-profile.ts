@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { baseByName, catalogBases, catalogMods, type CatalogMod } from './catalog.ts'
 import { specialsTable } from './data.ts'
+import { wornTopBases } from './usage.ts'
 import { basePriceAt, ninja, seriesAt } from './ninja.ts'
 import type { Item, Phase, Slot } from './types.ts'
 
@@ -240,10 +241,12 @@ const COMPILED_RULES: CompiledRule[] = rareMatrix.statClasses.rules.map(r => ({
   requireMaxAtMost: r.match.requireMaxAtMost,
 }))
 
-// Top base whitelist
-export const TOP_BASES = new Set<string>()
-for (const list of Object.values(rareMatrix.craftingBases.topBasesByCategory)) {
-  for (const name of list) TOP_BASES.add(name)
+// Top bases: the ones real builds wear (usage.ts, at least topBaseShare of the category's worn rares); the hand list
+// (rare-matrix.json topBasesByCategory) only for categories builds wear too few rares of (flasks, maces, daggers ...).
+const worn = wornTopBases()
+export const TOP_BASES = new Set<string>(worn.bases)
+for (const [category, list] of Object.entries(rareMatrix.craftingBases.topBasesByCategory)) {
+  if (!worn.categories.has(category)) for (const name of list) TOP_BASES.add(name)
 }
 
 // Precomputed Mod Profile (independent of pool; covers ALL generations: P/S, Native/Vaal/Eldritch/Synth Implicits, Enchants, Runesmithing)

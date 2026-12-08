@@ -11,6 +11,7 @@ import { catalogUniques } from '../catalog.ts'
 import type { Rng } from '../rng.ts'
 import type { Item, Phase } from '../types.ts'
 import { atDay } from './curve.ts'
+import { saleUse } from '../usage.ts'
 import { itemTags, RARE_UNIQUE_WEIGHT, type ItemTags } from './tags.ts'
 
 /** Extra affinity rule of a Buyer Type: multiplies its tag affinity. */
@@ -96,7 +97,15 @@ function typeRate(t: BuyerTypeDef, item: Item, priceChaos: number, fairChaos: nu
   const up = t.upgradeBar == null ? 1
     : upgradeShare(fairChaos, { ...phase, buyerBarChaos: phase.buyerBarChaos * t.upgradeBar * (known ? selling.uniqueBarFactor : 1) })
   const afford = affordShare(priceChaos, { ...phase, buyerWealthChaos: phase.buyerWealthChaos * t.wealth })
-  return baseRate * league().players(day) * share * (t.activity ?? 1) * aff * up * afford * w * demandHook(item)
+  return baseRate * league().players(day) * share * (t.activity ?? 1) * aff * up * afford * w * demandHook(item) * (t.usage === false ? 1 : useOf(item))
+}
+
+// How much real builds use the item (usage.ts): more buyers for what many builds wear, fewer (never none) for the rest.
+const useCache = new WeakMap<Item, number>()
+function useOf(item: Item): number {
+  let u = useCache.get(item)
+  if (u === undefined) { u = saleUse(item); useCache.set(item, u) }
+  return u
 }
 
 const meanOf = (total: number) => Math.max(selling.minMinutes, 1 / Math.max(total, 1e-12))
