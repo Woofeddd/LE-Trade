@@ -1,14 +1,18 @@
 <script setup lang="ts">
-// Crafting orders (preview), two ways round: order a craft (hand over a base, a crafter does the work for a fee) or craft
-// for others (a client hands over base and currency, you get the reward if you reach the target). Only this page changes.
+// Crafting orders, two ways round. Craft for others (in game): take a job, craft the item with your own currency and hand
+// it in from your stash or bag before the time runs out; the client pays into Faustus's Earnings. Order a craft (a
+// crafter does it for you) is work in progress: sample data, nothing is booked.
 import { computed, reactive, ref } from 'vue'
 import { toast } from '../../shared/session'
 import Price from './Price.vue'
-import { CRAFT_JOBS, MY_BASES, MY_CRAFT_ORDERS, TARGET_MODS, type CraftJob, type MyCraftOrder } from './mock'
+import { MY_BASES, MY_CRAFT_ORDERS, TARGET_MODS, type MyCraftOrder } from './mock'
+import { act, minutesLeft, type Craft, type Svc } from './svc'
 
-const mode = ref<'order' | 'take'>('order')
+const props = defineProps<{ svc: Svc }>()
+const emit = defineEmits<{ changed: [] }>()
+const mode = ref<'order' | 'take'>('take')
 
-// ---- Order a craft ----
+// ---- Order a craft (WIP: sample data) ----
 const FEE = 0.15
 const form = reactive({ base: MY_BASES[0], targets: [TARGET_MODS[0], '', ''] })
 const picked = computed(() => form.targets.filter(Boolean))
@@ -24,24 +28,28 @@ function placeOrder() {
 const STATUS: Record<MyCraftOrder['status'], string> = { waiting: 'Waiting for a crafter', crafting: 'Being crafted', done: 'Done: in your stash', failed: 'Missed: base back in your stash' }
 
 // ---- Craft for others ----
-const jobs = ref<CraftJob[]>([...CRAFT_JOBS])
-const accepted = ref<CraftJob[]>([])
-function accept(j: CraftJob) {
-  jobs.value = jobs.value.filter(x => x !== j)
-  accepted.value.push(j)
-  toast(`Preview: ${j.client} would send you the base and currency (not real)`, 'info')
+const busy = ref(false)
+const pick = reactive<Record<string, number>>({})
+const accepted = computed(() => props.svc.crafts.filter(c => c.status === 'accepted'))
+const open = computed(() => props.svc.crafts.filter(c => c.status !== 'accepted'))
+async function run(path: string, body?: unknown) {
+  busy.value = true
+  try { if (await act(path, body)) emit('changed') } finally { busy.value = false }
 }
+const accept = (c: Craft) => run(`/crafts/${c.id}/accept`)
+const handIn = (c: Craft) => run(`/crafts/${c.id}`, { itemId: pick[c.id] ?? c.candidates[0]?.itemId })
 </script>
 
 <template>
   <div>
     <div class="sv-bar">
-      <button type="button" class="sv-chip" :class="{ active: mode === 'order' }" @click="mode = 'order'">Order a craft</button>
-      <button type="button" class="sv-chip" :class="{ active: mode === 'take' }" @click="mode = 'take'">Craft for others ({{ jobs.length }})</button>
+      <button type="button" class="sv-chip" :class="{ active: mode === 'take' }" @click="mode = 'take'">Craft for others ({{ open.length }})</button>
+      <button type="button" class="sv-chip" :class="{ active: mode === 'order' }" @click="mode = 'order'">Order a craft <span class="sv-wip">WIP</span></button>
       <span class="sv-note">{{ mode === 'order' ? 'A crafter makes it for you' : 'You craft, the client pays' }}</span>
     </div>
 
     <template v-if="mode === 'order'">
+      <div class="sv-empty">Work in progress: this part comes later. What you see below is sample data; nothing is ordered or paid.</div>
       <ol class="sv-steps">
         <li>Pick a base from your stash and the mods you want.</li>
         <li>Pay the materials and the crafter's fee up front.</li>
@@ -86,39 +94,47 @@ function accept(j: CraftJob) {
 
     <template v-else>
       <ol class="sv-steps">
-        <li>Pick a job: the client gives you the base and the currency.</li>
-        <li>Craft it in game with exactly that currency.</li>
-        <li>Hit the target and keep the reward. Miss and the client keeps the item.</li>
+        <li>Take a job: the clock starts.</li>
+        <li>Craft the item in game with your own currency.</li>
+        <li>Hand it in before the time runs out and the client pays. Too late: nothing.</li>
       </ol>
 
       <template v-if="accepted.length">
-        <h3 class="sv-h3">Jobs you took</h3>
+        <h3 class="sv-h3">Your job</h3>
         <table class="sv-table">
           <tbody>
             <tr v-for="j in accepted" :key="j.id">
-              <td>{{ j.base }}<div class="sv-muted">for {{ j.client }}</div></td>
-              <td><ul class="sv-mods"><li v-for="m in j.targets" :key="m">{{ m }}</li></ul></td>
+              <td>{{ j.base }} <span class="sv-muted">(ilvl {{ j.ilvl }})</span><div class="sv-muted">for {{ j.client }}</div></td>
+              <td><ul class="sv-mods"><li v-for="m in j.mods" :key="m.trade">{{ m.text }}</li></ul></td>
               <td>reward <Price :amount="j.rewardChaos" /></td>
-              <td class="sv-muted">materials are in your stash tab "Craft jobs"</td>
+              <td class="sv-warn">{{ minutesLeft(j.due ?? 0) }} min left</td>
+              <td>
+                <select v-if="j.candidates.length > 1" v-model.number="pick[j.id]" class="sv-select">
+                  <option v-for="c in j.candidates" :key="c.itemId" :value="c.itemId">{{ c.name }} ({{ c.where }})</option>
+                </select>
+                <span v-else-if="j.candidates.length" class="sv-muted">{{ j.candidates[0].name }} ({{ j.candidates[0].where }})</span>
+                <span v-else class="sv-muted">no item reaches the target yet</span>
+              </td>
+              <td><button type="button" class="sv-btn" :disabled="busy || !j.candidates.length" @click="handIn(j)">Hand in</button></td>
             </tr>
           </tbody>
         </table>
         <h3 class="sv-h3">Open jobs</h3>
       </template>
 
-      <div v-if="!jobs.length" class="sv-empty">No open jobs right now.</div>
+      <div v-if="!open.length" class="sv-empty">No open jobs right now.</div>
       <div v-else class="sv-grid">
-        <article v-for="j in jobs" :key="j.id" class="sv-card">
+        <article v-for="j in open" :key="j.id" class="sv-card">
           <div class="co-head"><span class="co-base">{{ j.base }}</span><span class="sv-muted">{{ j.client }}</span></div>
-          <div class="sv-muted">Target</div>
-          <ul class="sv-mods"><li v-for="m in j.targets" :key="m">{{ m }}</li></ul>
+          <div class="sv-muted">{{ j.slot }}, item level {{ j.ilvl }} or more useful. Target:</div>
+          <ul class="sv-mods"><li v-for="m in j.mods" :key="m.trade">{{ m.text }}</li></ul>
           <div class="co-facts">
-            <div><span class="sv-muted">You get to use</span> {{ j.materials }} <span class="sv-muted">(about <Price :amount="j.materialsChaos" />)</span></div>
-            <div><span class="sv-muted">Chance to hit</span> about {{ j.chancePct }}% · <span class="sv-muted">time</span> {{ j.minutes }} min</div>
+            <div><span class="sv-muted">Time once taken</span> {{ j.minutes }} min</div>
+            <div v-if="j.status === 'failed'" class="sv-warn">You missed it before: take it again for a new try.</div>
           </div>
           <div class="ab-buy">
             <span class="sv-muted">Reward</span> <Price :amount="j.rewardChaos" />
-            <button type="button" class="sv-btn" @click="accept(j)">Take job</button>
+            <button type="button" class="sv-btn" :disabled="busy || !!accepted.length" :title="accepted.length ? 'Finish your current job first' : 'Take this job'" @click="accept(j)">Take job</button>
           </div>
         </article>
       </div>

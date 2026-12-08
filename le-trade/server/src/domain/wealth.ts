@@ -246,6 +246,7 @@ export class WealthTracker {
   }
 
   /** A snapshot from the mod (StashFeed). */
+  allSnapshots(): StashSnapshot[] { return [...this.snapshots.values()] }
   setSnapshot(s: StashSnapshot): void { this.snapshots.set(`${s.account}@${s.league}`.toLowerCase(), s) }
 
   /** The snapshot of a Profile name: its account's or its character's, the most recently written if there are several. */

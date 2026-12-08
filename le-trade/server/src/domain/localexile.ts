@@ -252,3 +252,39 @@ export class GamePlayers {
     return (await this.all()).filter(p => normalAddress(p.address) === a)
   }
 }
+
+/**
+ * What happens in game, as the mod reports it (data/mods/le-trade-bridge/events/<time>-<id>.json, LeTradeBridgeMod.Emit):
+ * each event goes to `take` once, in the order written, and its file is removed.
+ */
+export class EventFeed {
+  private readonly dir: string
+  private timer: NodeJS.Timeout | null = null
+
+  constructor(localExileDir: string, private take: (e: { type: string } & Record<string, unknown>) => void, private log: (m: string) => void = () => {}) {
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'events')
+  }
+
+  start(intervalMs = 1000): void {
+    this.timer = setInterval(() => void this.poll().catch(e => this.log(`events: ${(e as Error).message}`)), intervalMs)
+    this.timer.unref()
+  }
+
+  stop(): void { if (this.timer) clearInterval(this.timer) }
+
+  async poll(): Promise<number> {
+    let files: string[]
+    try { files = (await readdir(this.dir)).filter(f => f.endsWith('.json')).sort() } catch { return 0 }
+    let n = 0
+    for (const f of files) {
+      const file = join(this.dir, f)
+      let e: { type?: string } & Record<string, unknown>
+      try { e = JSON.parse(await readFile(file, 'utf8')) } catch { continue } // being written: next look
+      await rm(file, { force: true })
+      if (typeof e.type !== 'string') continue
+      try { this.take(e as { type: string } & Record<string, unknown>) } catch (err) { this.log(`event ${f}: ${(err as Error).message}`) }
+      n++
+    }
+    return n
+  }
+}

@@ -11,7 +11,7 @@ official Grinding Gear Games product, and neither is LE.trade.
 > of LocalExile's client copy `Client\Game.patched.exe` (setting "Turn off the client's Trade Market rate limit", on by
 > default): [CLIENT-PATCH.md](CLIENT-PATCH.md).
 
-## Status: public test (0.2.2, pre-release)
+## Status: public test (0.4.0, pre-release)
 
 Back up your LocalExile folder before installing, and please report what you run into.
 
@@ -26,6 +26,9 @@ Back up your LocalExile folder before installing, and please report what you run
 - **In game:** the Trade Market panel searches LE.trade, items you buy arrive in the game; list your own items in
   Faustus's Merchant Tab (Ctrl + click with a price), collect earnings from Faustus.
 - **Currency Exchange:** Faustus trades every currency item at LE.trade's 3.29 prices for the league day.
+- **Services:** rent aura bots that follow you in game and buff you (30 minutes), sell items and bulk currency to
+  Wanted requests, take crafting jobs with a deadline, and kill bosses for clients (bring your own key). Rewards go to
+  Faustus's Merchant earnings.
 - **Wealth:** net worth from your stash, inventory and unclaimed Merchant earnings, with history.
 - **Sign-in and chat:** sign in with your LocalExile account; global chat and direct messages for everyone on the same
   server (LAN is off by default, setting "Reachable on the LAN").
@@ -46,11 +49,13 @@ the game once. Market data stays in `data/mods/le-trade-bridge/`.
   values (offers, market size, tick, memory limit, history days).
 - **Faustus trades at LE.trade's economy** (on), **Reachable on the LAN** (off), **Port** (3100).
 
-## Known limits in 0.2.2
+## Known limits in 0.4.0
 
-- Gems and Thief's Trinkets can be searched on the site but not bought in game yet ("Not buyable in game yet").
-- Awakened Support Gem prices (other than Empower, Enhance, Enlighten) are estimates; Trinkets sell near minimum.
-- Wealth: most stackables show initials instead of icons; Maps, Beasts, Heist items and Tinctures are unpriced.
+- Services are new and not yet tested much in game: aura bots wear no gear and show no buff icon, defensive auras may
+  not raise armour or evasion, boss life does not scale with clients. Ordering a craft and posting a Wanted request
+  are not built yet (marked WIP).
+- Heist contracts, Heist gear, Heist objectives and the Mirrored Tablet cannot be traded (LocalExile cannot store them).
+- Some item groups (incubators, memories, charms, many Necropolis embers) are estimated from similar items.
 - Sign-in runs over plain HTTP: use the LAN option only on a network you trust.
 
 ## Report a bug / suggest something

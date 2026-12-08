@@ -16,7 +16,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
 {
     /// <summary>The version of the request, reply and event files; LE.trade reads it from <c>loaded.json</c>.</summary>
     const int Protocol = 1;
-    static readonly string[] Actions = ["ping", "sold", "travel"];
+    static readonly string[] Actions = ["ping", "sold", "travel", "handin", "bossjobs", "aurabot"];
 
     static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
     static readonly string Requests = Path.Combine(Root, "requests");
@@ -38,6 +38,8 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     ServerChoices _choices = null!;
     Timer? _scan;
     FaustusExchange? _exchange;
+    ServiceDesk _desk = null!;
+    AuraBots _bots = null!;
     bool _disposed;
     bool _serverEnsured;
 
@@ -134,6 +136,13 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         // Phase D (spike): the client's Trade Market panel, answered from LE.trade's trade API.
         var panel = new MarketPanel(mod, () => _choices.Port, _purchases);
         foreach (ushort request in MarketPanel.Requests) GameEvents.Packet(request).Add(id, panel.OnRequest);
+        // Services (LE.trade's Services page): hand-ins, rewards in the Earnings, boss-kill jobs and rented aura bots.
+        _desk = new ServiceDesk(mod, _sales, notes);
+        _bots = new AuraBots(mod, _desk, _sales, notes);
+        GameEvents.AreaTick.Add(id, GameEvents.Always(_desk.Tick));
+        GameEvents.AreaTick.Add(id, GameEvents.Always(_bots.Tick));
+        GameEvents.MonsterKilled.Add(id, _desk.OnKill);
+        GameEvents.Stats.Add(id, _bots.AddStats);
         // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).
         if (_choices.FaustusExchange && _choices.Autostart) _exchange = new FaustusExchange(mod, () => _choices.Port);
         _scan = new Timer(_ => Scan(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(250));
@@ -257,6 +266,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         _overlay?.Stop("the mod unloads");
         lock (_scanning) _disposed = true;
         _exchange?.Dispose();
+        _bots?.Dispose();
         using (var stopped = new ManualResetEvent(false))
             if (_scan?.Dispose(stopped) == true) stopped.WaitOne(TimeSpan.FromSeconds(2));
         // Unanswered requests stay for the next load. loaded.json goes only when it is this Gateway's.
@@ -267,7 +277,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// <summary>The characters in game now (LocalExile's own list of connections that entered an area). Not from ticks: an
     /// area collects its tick work when the player enters it, so after a hot reload a tick hook sees nobody until the next area.</summary>
     static List<string> InGame() =>
-        [.. Program.InGame.Keys.Select(CharacterName).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+        [.. Program.InGame.Keys.Where(p => p.HasClient).Select(CharacterName).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
     /// Whether this Gateway is the one <c>loaded.json</c> names: the first to load the mod in this folder, while it runs.
@@ -372,6 +382,18 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
                 Answer(id, file, travelOk, travelMessage, travelOk && MarketPurchases.CharacterOf((string?)json["who"] ?? "") is { } character
                     ? new JsonObject { ["character"] = character } : null);
                 break;
+            case "handin":
+                var (handOk, handMessage) = _desk.HandIn(json);
+                Answer(id, file, handOk, handMessage);
+                break;
+            case "bossjobs":
+                var (bossOk, bossMessage) = _desk.SyncBossJobs(json);
+                Answer(id, file, bossOk, bossMessage);
+                break;
+            case "aurabot":
+                var (botOk, botMessage, botData) = _bots.Rent(json);
+                Answer(id, file, botOk, botMessage, botData);
+                break;
             case "sold":
                 var (ok, message, data) = _sales.Sell(json);
                 Answer(id, file, ok, message, data);
@@ -404,7 +426,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// </summary>
     void WritePlayers()
     {
-        var list = Program.InGame.Keys
+        var list = Program.InGame.Keys.Where(p => p.HasClient)
             .Select(p => (Character: CharacterName(p), Account: p.Character.Account ?? CharacterName(p), League: p.Character.League ?? "",
                 Address: AddressOf(p.Connection.Remote)))
             .Where(p => p.Character.Length > 0)

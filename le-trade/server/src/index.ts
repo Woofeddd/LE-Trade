@@ -14,7 +14,9 @@ import { selling } from './domain/data.ts'
 import { Market } from './domain/market.ts'
 import { Exchange } from './domain/exchange.ts'
 import { RateSource } from './domain/rates.ts'
-import { BridgeClient, GamePlayers, MerchantFeed, StashFeed, WaypointToolsGiver } from './domain/localexile.ts'
+import { BridgeClient, EventFeed, GamePlayers, MerchantFeed, StashFeed, WaypointToolsGiver } from './domain/localexile.ts'
+import { Services } from './domain/services.ts'
+import { onBossJobEvent, registerServicesApi } from './api/services.ts'
 import { registerAuth } from './api/auth.ts'
 import { AuthSessions, GameAccounts } from './domain/auth.ts'
 import { WealthTracker } from './domain/wealth.ts'
@@ -63,6 +65,7 @@ let players: GamePlayers | null = null
 let accounts: GameAccounts | null = null
 // The Wealth page: net worth of each account (game) or Profile (simulated), recorded every minute.
 const wealth = new WealthTracker(db, market, bridge, rates, LEAGUE)
+const services = new Services(db, market, rates)
 // Market chat, and Jonathan Rogers, who writes to a player the first time their worth reaches a Mirror.
 const chat = new Chat(db)
 wealth.onFirstMirror = r => { jonathanOnFirstMirror(chat, r); app.log.info(`wealth: ${r.owner} reached a Mirror, Jonathan Rogers wrote to ${r.character}`) }
@@ -82,6 +85,12 @@ if (process.env.LE_BRIDGE === 'localexile') {
   await feed.start()
   // The Wealth page: the mod's snapshots of each account's personal stash, inventory, gold and earnings.
   await new StashFeed(dir, s => wealth.setSnapshot(s), m => app.log.info(m)).start()
+  // Services: the mod reports how each boss job ended (paid on the kill, or failed).
+  new EventFeed(dir, e => {
+    if (e.type !== 'bossjob') return
+    const row = onBossJobEvent(services, e, () => wealth.allSnapshots())
+    if (row) app.log.info(`boss job ${row.id} of ${row.owner}: ${row.status} (${row.note})`)
+  }, m => app.log.info(m)).start()
   // Phase B: a simulated buyer's sale of a Merchant Tab Listing is carried out in the game first.
   const client = mod
   market.sellInGame = async (o, buyer) => {
@@ -104,6 +113,7 @@ registerTradeApi(app, market, exchange)
 registerLeApi(app, market, bridge, rates, exchange, mod, mirrorService)
 registerCharacterWindow(app, market, bridge)
 registerWealthApi(app, wealth)
+registerServicesApi(app, services, wealth, mod)
 // Market chat: global channel and DMs between Profiles.
 registerChatApi(app, chat)
 registerPriceLabApi(app)

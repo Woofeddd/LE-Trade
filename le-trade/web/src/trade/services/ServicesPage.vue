@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// Services tab (preview, sample data only): rent aura bots, sell to Wanted requests, order or take crafts, kill bosses
-// for others. One sub-tab per service; each says in one line what it does and how it works in three steps.
-import { ref, watch } from 'vue'
+// Services tab: rent aura bots, sell to Wanted requests, take crafting jobs, kill bosses for others. Carried out in game
+// (le-trade-bridge): rewards go to Faustus's Earnings. One sub-tab per service; each says in one line what it does and
+// how it works in three steps.
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '../../shared/Icon.vue'
+import { session } from '../../shared/session'
+import { load as fetchServices, type Svc } from './svc'
 import AuraBots from './AuraBots.vue'
 import WantedBoard from './WantedBoard.vue'
 import CraftOrders from './CraftOrders.vue'
@@ -20,6 +23,19 @@ const props = defineProps<{ sub?: string }>()
 const tab = ref<ServiceTab>(TABS.some(t => t.id === props.sub) ? props.sub as ServiceTab : 'bots')
 watch(() => props.sub, s => { if (TABS.some(t => t.id === s)) tab.value = s as ServiceTab })
 
+const svc = ref<Svc | null>(null)
+const error = ref('')
+async function load() {
+  if (!session.profile) { error.value = 'Sign in with your character to use the Services.'; return }
+  try { svc.value = await fetchServices(); error.value = '' }
+  catch (e) { error.value = (e as Error).message }
+}
+// The stash snapshot changes while playing (what can be handed in), the bots' and jobs' time runs.
+let timer = 0
+onMounted(() => { void load(); timer = window.setInterval(load, 10_000) })
+onBeforeUnmount(() => clearInterval(timer))
+watch(() => session.profile, () => void load())
+
 function open(t: ServiceTab) {
   tab.value = t
   history.replaceState(null, '', `/trade/services/${t}`)
@@ -32,7 +48,7 @@ function open(t: ServiceTab) {
       <div class="sv-title-row">
         <Icon name="scroll" class="sv-title-icon" />
         <h2 class="sv-title">Services</h2>
-        <span class="sv-preview" title="These pages show how the services will work. Nothing is booked or paid yet.">Preview: sample data, nothing is booked or paid</span>
+        <span v-if="svc" class="sv-preview">In game as {{ svc.character }} · rewards go to Faustus's Earnings</span>
       </div>
       <nav class="sv-tabs">
         <button v-for="t in TABS" :key="t.id" type="button" class="sv-tab" :class="{ active: tab === t.id }" @click="open(t.id)">
@@ -42,10 +58,27 @@ function open(t: ServiceTab) {
       </nav>
     </header>
 
-    <AuraBots v-if="tab === 'bots'" />
-    <WantedBoard v-else-if="tab === 'wanted'" />
-    <CraftOrders v-else-if="tab === 'crafting'" />
-    <BossOrders v-else />
+    <div v-if="error" class="sv-empty">{{ error }}</div>
+    <template v-else-if="svc">
+      <AuraBots v-if="tab === 'bots'" :svc="svc" @changed="load" />
+      <WantedBoard v-else-if="tab === 'wanted'" :svc="svc" @changed="load" />
+      <CraftOrders v-else-if="tab === 'crafting'" :svc="svc" @changed="load" />
+      <BossOrders v-else :svc="svc" @changed="load" />
+
+      <template v-if="svc.history.length">
+        <h3 class="sv-h3">Recent</h3>
+        <table class="sv-table">
+          <tbody>
+            <tr v-for="h in svc.history" :key="h.id + h.at">
+              <td class="sv-muted">{{ new Date(h.at).toLocaleTimeString() }}</td>
+              <td>{{ h.job.boss ?? h.job.base ?? h.job.what ?? h.job.slot }}</td>
+              <td :class="h.status === 'done' ? 'sv-good' : 'sv-warn'">{{ h.status === 'done' ? 'Paid' : 'Failed' }}</td>
+              <td class="sv-muted">{{ h.note }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
+    </template>
   </section>
 </template>
 
@@ -84,6 +117,7 @@ function open(t: ServiceTab) {
 .sv-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 12px; background: rgba(15, 14, 12, 0.7); border: 1px solid var(--panel-line); }
 .sv-chip { padding: 4px 10px; font: 14px var(--font-caps); color: var(--text); cursor: pointer; background: #1a1815; border: 1px solid #383024; }
 .sv-chip:hover { border-color: #7c6233; }
+.sv-wip { padding: 1px 6px; font-size: 11px; color: #d8b66a; border: 1px dashed #8a6d32; white-space: nowrap; }
 .sv-chip.active { background: var(--brown-bg); border-color: #b48a3e; color: #f7e4b4; }
 .sv-check { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text); cursor: pointer; white-space: nowrap; }
 .sv-note { margin-left: auto; font-size: 12px; color: #9c8a6c; }

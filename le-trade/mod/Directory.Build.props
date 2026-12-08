@@ -22,6 +22,7 @@
     <Reference Include="GameServer.Modding" HintPath="$(LocalExileDir)app\GameServer.Modding.dll" Private="false" />
     <Reference Include="GameServer.Gateway" HintPath="$(LocalExileDir)app\GameServer.Gateway.dll" Private="false" />
     <Reference Include="GameServer.Core" HintPath="$(LocalExileDir)app\GameServer.Core.dll" Private="false" />
+    <Reference Include="GameServer.Storage" HintPath="$(LocalExileDir)app\GameServer.Storage.dll" Private="false" />
     <Reference Include="Game" HintPath="$(LocalExileDir)Modules\Core\Game\bin\game.dll" Private="false" />
     <None Include="mod.json" CopyToOutputDirectory="PreserveNewest" />
     <None Remove="README.md" />
