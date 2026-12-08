@@ -102,14 +102,24 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     }
 
     /// <summary>The fetch JSON for the game: a listing with a hideout_token is an async-trade listing, bought by travelling to
-    /// the hideout, so its whisper goes (the client then shows "Travel to Hideout").</summary>
+    /// the hideout, so its whisper goes (the client then shows "Travel to Hideout"). Also drops any extended.hashes entry
+    /// without a non-empty stat id string: the PoE C++ client reads entry[0] as std::string and throws std::bad_variant_access
+    /// on null.</summary>
     static string InGameListings(string json)
     {
         try
         {
             if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray results) return json;
             foreach (var r in results.OfType<JsonObject>())
+            {
                 if (r["listing"] is JsonObject l && l["hideout_token"] is not null) l.Remove("whisper");
+                if (r["item"]?["extended"]?["hashes"] is JsonObject hashes)
+                    foreach (var (_, list) in hashes)
+                        if (list is JsonArray arr)
+                            for (int i = arr.Count - 1; i >= 0; i--)
+                                if (arr[i] is JsonArray pair && (pair.Count < 1 || pair[0] is not JsonValue v || !v.TryGetValue<string>(out var s) || s.Length == 0))
+                                    arr.RemoveAt(i);
+            }
             return root.ToJsonString();
         }
         catch (JsonException) { return json; }
