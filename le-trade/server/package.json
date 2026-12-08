@@ -14,7 +14,8 @@
     "import:affixes": "tsx scripts/import-affixes.ts",
     "fetch:exchange": "tsx scripts/fetch-exchange.ts",
     "import:exchange": "tsx scripts/import-exchange.ts",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "import:misc": "tsx scripts/import-misc.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",

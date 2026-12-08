@@ -167,7 +167,7 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
     async Task Open(Player player, uint npcObject, SpawnedNpc npc, Visit visit)
     {
         var me = PlayerOf(player);
-        var tabs = visit.Kind == "market" ? await MarketTabs(visit, CharacterName(player)) : PlayerTabs(visit);
+        var tabs = visit.Kind == "market" ? await MarketTabs(visit, CharacterName(player), player) : PlayerTabs(visit);
         if (tabs is null || tabs.Count == 0)
         {
             await me.Tell(visit.Kind == "market" ? $"LE.trade Market: {visit.Owner} has nothing left to sell." : $"{visit.Owner} has nothing for sale.");
@@ -266,7 +266,7 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
     sealed record Tab(string Name, int Colour, List<(InventoryItem Placed, Entry Entry)> Items);
 
     /// <summary>A simulated merchant's offers from LE.trade, built into game items from their /item_give specs.</summary>
-    async Task<List<Tab>?> MarketTabs(Visit visit, string buyer)
+    async Task<List<Tab>?> MarketTabs(Visit visit, string buyer, Player player)
     {
         JsonObject? window;
         // ?buyer: an offer reserved for this buyer (Travel to Hideout) shows; one reserved for someone else does not.
@@ -284,7 +284,7 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
                 int amount = (int?)price["amount"] ?? 0;
                 string currency = (string?)price["currency"] ?? "";
                 if (amount <= 0 || notes.MetadataOf(currency) is not { } metadata) continue;
-                var item = SpecItems.Build(spec, random, out string? error, out string? warning);
+                var item = SpecItems.Build(spec, random, out string? error, out string? warning, player);
                 if (item is null) { mod.Log($"merchant {visit.Owner}: {(string?)o["name"]} not built: {error}"); continue; }
                 if (warning is not null) mod.Log($"merchant {visit.Owner}: {warning}");
                 var priceList = new List<(uint Hash, uint Amount)>();

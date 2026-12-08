@@ -4,6 +4,7 @@
 // - production: the built files in web/dist;  development (--web-dev): Vite as middleware, with hot reload
 // - /gen/image/* : item and currency icons (game art) from a local mirror. A missing icon is fetched once from the
 //   official CDN and stored; with LE_CDN_OFFLINE=1 nothing is fetched. No other third-party file is served.
+//   /gen/art/<path>: game art by its file path (the CDN's /image/Art/<path>), for items without a trade-site icon.
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, normalize, sep } from 'node:path'
@@ -26,7 +27,8 @@ const failed = new Map<string, number>()
 
 /** An icon from the local mirror; fetched from the CDN and stored the first time it is asked for. */
 async function icon(path: string, query: string, log: (m: string) => void): Promise<Buffer | null> {
-  if (!path.startsWith('/gen/image/')) return null
+  const src = path.startsWith('/gen/image/') ? path : path.startsWith('/gen/art/') ? '/image/Art/' + path.slice('/gen/art/'.length) : null
+  if (!src) return null
   const file = normalize(join(CACHE, path))
   if (!file.startsWith(normalize(CACHE) + sep)) return null
   if (existsSync(file)) return readFile(file)
@@ -35,7 +37,7 @@ async function icon(path: string, query: string, log: (m: string) => void): Prom
   if (!p) {
     p = (async () => {
       try {
-        const res = await fetch(CDN + path + query, { signal: AbortSignal.timeout(3000) })
+        const res = await fetch(CDN + src + query, { signal: AbortSignal.timeout(3000) })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const body = Buffer.from(await res.arrayBuffer())
         await mkdir(dirname(file), { recursive: true })

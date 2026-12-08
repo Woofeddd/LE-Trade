@@ -16,6 +16,17 @@
     <None Include="settings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The content modules whose own item rolls SpecItems.cs uses for LE.trade's non-equipment items (logbooks, Chronicles,
+       relics, wombgifts, Inscribed Ultimatums, Blighted maps); listed in mod.json depends, so the host shares their copies. -->
+  <ItemGroup>
+    <Reference Include="blight" HintPath="$(LocalExileDir)Modules\Core\Content\Blight\bin\blight.dll" Private="false" />
+    <Reference Include="breach" HintPath="$(LocalExileDir)Modules\Core\Content\Breach\bin\breach.dll" Private="false" />
+    <Reference Include="expedition" HintPath="$(LocalExileDir)Modules\Core\Content\Expedition\bin\expedition.dll" Private="false" />
+    <Reference Include="incursion" HintPath="$(LocalExileDir)Modules\Core\Content\Incursion\bin\incursion.dll" Private="false" />
+    <Reference Include="sanctum" HintPath="$(LocalExileDir)Modules\Core\Content\Sanctum\bin\sanctum.dll" Private="false" />
+    <Reference Include="ultimatum" HintPath="$(LocalExileDir)Modules\Core\Content\Ultimatum\bin\ultimatum.dll" Private="false" />
+  </ItemGroup>
+
   <Target Name="BundleLeTradeServer" BeforeTargets="BeforeBuild" Condition="'$(BundleServer)' == 'true'">
     <Exec Command="npm run build" WorkingDirectory="$(LeTradeDir)" />
     <Exec Command="npm run bundle -w server" WorkingDirectory="$(LeTradeDir)" />

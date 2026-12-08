@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { baseByName, catalogUniques } from './catalog.ts'
+import { miscGroup } from './misc.ts'
 import type { Item, ItemMod } from './types.ts'
 
 export interface GiveSpecMod { id: string; section: 'implicit' | 'explicit' | 'enchant'; values: number[] }
@@ -26,6 +27,12 @@ export interface GiveSpec {
   unique?: string
   /** Gems: /item_give refuses them; the le-trade-bridge mod makes the gem by its name (variant), level and quality. */
   gem?: { name: string; level: number; quality: number }
+  /** Non-equipment items (misc.ts): the le-trade-bridge mod makes them by `kind` (SpecItems.cs). `seed`: their rolled contents
+   *  (a logbook's areas, a Chronicle's rooms, a relic's mods) come from LocalExile's own rolls with this seed, so every
+   *  build of the same listing gives the same item. `unique`: a unique relic's name. */
+  misc?: { kind: string; seed: number }
+  /** A Blighted or Blight-ravaged map (maps.ts): the bridge adds the blight implicit (BlightChests.MakeBlightedMap). */
+  blight?: 'blighted' | 'ravaged'
 }
 
 const words = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'words.json'), 'utf8')) as { list: number; key: number; text: string }[]
@@ -38,6 +45,8 @@ const uniqueBase = new Map(catalogUniques.map(u => [u.name, u.baseId]))
 export class SpecError extends Error {}
 
 const modOf = (m: ItemMod, section: GiveSpecMod['section']): GiveSpecMod => ({ id: m.id, section, values: [...m.values] })
+/** A listing's 31-bit seed from its id (FNV-1a). */
+const seedOf = (id: string) => { let h = 0x811c9dc5; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return (h >>> 0) & 0x7fffffff }
 
 /** Rare name "Dire Abyss" → its two word keys, if both words are known. */
 export function rareNameKeys(name: string): [number, number] | undefined {
@@ -51,6 +60,15 @@ export function toGiveSpec(item: Item): GiveSpec {
   if (item.rarity === 'gem') return {
     base: item.baseType, rarity: 'normal', itemLevel: 1, quality: item.quality ?? 0, identified: true, mods: [],
     ...(item.corrupted ? { states: ['corrupted'] } : {}), gem: { name: item.name, level: item.gem?.level ?? 1, quality: item.quality ?? 0 },
+  }
+  if (item.misc) {
+    const kind = miscGroup(item.misc.group)?.kind
+    if (!kind) throw new SpecError(`unknown item group "${item.misc.group}"`)
+    return {
+      base: item.misc.base, rarity: item.rarity === 'unique' ? 'unique' : 'normal', itemLevel: Math.max(1, Math.min(100, item.ilvl)),
+      quality: 0, identified: true, mods: [], misc: { kind, seed: seedOf(item.id) },
+      ...(item.rarity === 'unique' ? { unique: item.name } : {}),
+    }
   }
   const rarity = (item.rarity ?? (item.slot === 'unique' ? 'unique' : 'rare')) as GiveSpec['rarity']
   const plainName = item.name.replace(/^Foulborn /, '')
@@ -80,6 +98,7 @@ export function toGiveSpec(item: Item): GiveSpec {
     sockets: (item.sockets ?? []).join(' '),
     ...(item.special?.kind === 'bugged' && (item.sockets ?? []).length ? { anySockets: true as const } : {}),
   }
+  if (item.map?.blight) spec.blight = item.map.blight
   if (rarity === 'rare') { const n = rareNameKeys(item.name); if (n) spec.name = n }
   if (rarity === 'unique') spec.unique = plainName
   return spec

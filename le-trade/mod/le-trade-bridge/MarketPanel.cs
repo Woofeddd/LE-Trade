@@ -80,7 +80,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
                 mod.Log($"market: fetch \"{text}\" extra \"{extra}\"");
                 string json = InGameListings(await Get("/api/trade/fetch/" + text));
                 string ids = text.Split('?')[0];
-                var items = await Items(ids);
+                var items = await Items(ids, player);
                 await Answer(me, id, number, json, items);
                 break;
             }
@@ -197,7 +197,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     }
 
     /// <summary>The fetched offers as game items (by listing id), built from LE.trade's /item_give specs.</summary>
-    async Task<List<(string Id, byte[] Payload)>> Items(string ids)
+    async Task<List<(string Id, byte[] Payload)>> Items(string ids, Player player)
     {
         var list = new List<(string, byte[])>();
         JsonObject? r;
@@ -208,7 +208,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
         {
             string offerId = (string?)o["offerId"] ?? "";
             if (o["spec"] is not JsonObject spec) { mod.Log($"market: {offerId} has no game item: {(string?)o["error"]}"); continue; }
-            var item = SpecItems.Build(spec, random, out string? error, out string? warning);
+            var item = SpecItems.Build(spec, random, out string? error, out string? warning, player);
             if (item is null) { mod.Log($"market: {offerId} not built: {error}"); continue; }
             if (warning is not null) mod.Log($"market: {offerId}: {warning}");
             Interlocked.Increment(ref _nextItemId);

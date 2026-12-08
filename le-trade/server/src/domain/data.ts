@@ -93,7 +93,7 @@ export interface GenerationTable {
   influenceChance: number; influences: Record<string, number>
   corruptedChance: number; corruptImplicitChance: number; fracturedChance: number; craftedChance: number
   doubleInfluenceChance: number; eldritchChance: number; enchantChance: number; synthesisedChance: number; veiledChance: number; foulbornChance: number; magicChance: number; normalChance: number
-  unidRareChance?: number; unidUniqueChance?: number; gemShare?: number; mapShare?: number
+  unidRareChance?: number; unidUniqueChance?: number; gemShare?: number; mapShare?: number; miscShare?: number
   /** Uniques: share corrupted (x the phase's craftScale), what the Vaal Orb did, and the share of those corrupted twice. */
   uniqueCorruptedChance?: number; uniqueCorruptOutcomes?: { implicit: number; nothing: number; sockets: number }; doubleCorruptChance?: number
   veiledGenericWeight?: number; runeEnchantChance?: number; unveiledShare?: number; clusterThemes?: Record<string, number>

@@ -8,7 +8,9 @@ import { MarketEvents } from '../src/domain/events.ts'
 import { setGenerationBias } from '../src/domain/generator.ts'
 import { buildListings, buildListingsAsync, chunksOf, CHUNK, type GenCtx, type Made } from '../src/domain/listing-gen.ts'
 
-const sig = (m: Made) => JSON.stringify({ ...m, item: { ...m.item, id: '' }, extra: m.extra?.map(x => ({ ...x, item: { ...x.item, id: '' } })) })
+// Item ids are random (randomUUID), a Valdo Map's reward unique's too: blanked before comparing.
+const noId = (it: Made['item']) => ({ ...it, id: '', ...(it.map?.reward ? { map: { ...it.map, reward: { ...it.map.reward, id: '' } } } : {}) })
+const sig = (m: Made) => JSON.stringify({ ...m, item: noId(m.item), extra: m.extra?.map(x => ({ ...x, item: noId(x.item) })) })
 
 test('chunks: own sub-seeds, CHUNK listings each, the rest in the last', () => {
   const c = chunksOf(7, CHUNK * 2 + 3)

@@ -1,22 +1,29 @@
 // Maps: 3.29's generic map keys (Map (Tier 1) .. Map (Tier 16)), named by tier only (the Atlas picks the layout), and
 // Valdo Maps (tier 17, from Valdo's Puzzle Box) with a foil unique as their reward. A fun-league price, not a market one:
-// a map costs 1c at tier 1 up to 5c at tier 16; a Valdo Map costs what its reward unique costs.
+// a map costs 1c at tier 1 up to 5c at tier 16; a Valdo Map costs what its reward unique costs. A share of the generic
+// maps are Blighted or Blight-ravaged, at what poe.ninja's Allflame dump priced them by tier (misc.ts).
 import { randomUUID } from 'node:crypto'
 import { MAP_PROPERTY_STATS, baseByName, computeStats } from './catalog.ts'
 import { generateUnique, poolOf, rareName, rollMod } from './generator.ts'
+import { blightedMapPrice } from './misc.ts'
 import type { Rng } from './rng.ts'
 import type { Item, ItemMod, Phase } from './types.ts'
 
 const VALDO = 'Valdo Map'
 /** Share of listed maps that are Valdo Maps. */
 const VALDO_SHARE = 0.04
+/** Share of the other listed maps that are Blighted; of those from tier 14 on, the share that are Blight-ravaged. */
+const BLIGHT_SHARE = 0.1, RAVAGED_SHARE = 0.25
 
 /** 1c at tier 1 up to 5c at tier 16 (whole chaos). */
 export const mapTierPrice = (tier: number) => Math.round(1 + 4 * (Math.min(16, Math.max(1, tier)) - 1) / 15)
 
-/** A map's price: its tier's, or for a Valdo Map its reward unique's (`price` values the unique). */
-export function mapPrice(item: Item, price: (unique: Item) => number): number {
-  return item.map?.reward ? price(item.map.reward) : mapTierPrice(item.map?.tier ?? 1)
+/** A map's price: its tier's, a Blighted map's by its tier on the league day, or for a Valdo Map its reward unique's
+ *  (`price` values the unique). */
+export function mapPrice(item: Item, price: (unique: Item) => number, day = 0): number {
+  const m = item.map
+  if (m?.blight) return blightedMapPrice(m.tier, m.blight === 'ravaged', day) ?? mapTierPrice(m.tier)
+  return m?.reward ? price(m.reward) : mapTierPrice(m?.tier ?? 1)
 }
 
 /** A listed map: tier by the league phase's item levels (late league, high tiers), Normal, Magic or Rare. */
@@ -31,6 +38,8 @@ export function generateMap(rng: Rng, phase: Phase): Item | null {
   const item = mapItem(rarity === 'rare' ? rareName(rng, base) : base.name, base.name, tier, rarity)
   rollMapMods(rng, item, base.pool, rarity === 'normal' ? [0, 0] : rarity === 'magic' ? [rng.int(0, 1), 1] : [rng.int(2, 3), rng.int(2, 3)])
   if (rarity === 'rare' && rng.next() < 0.3) item.corrupted = true
+  // Blighted: the bridge makes it so in game (BlightChests.MakeBlightedMap); shown as a property line (item-json.ts).
+  if (rng.next() < BLIGHT_SHARE) item.map!.blight = tier >= 14 && rng.next() < RAVAGED_SHARE ? 'ravaged' : 'blighted'
   item.stats = computeStats(item)
   return item
 }

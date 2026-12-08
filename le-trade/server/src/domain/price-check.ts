@@ -12,6 +12,7 @@ import { gemByName, gemItem } from './gems.ts'
 import { exchangeChaos, exchangeData } from './faustus.ts'
 import { league } from './league.ts'
 import { mapTierPrice } from './maps.ts'
+import { blightedMapPrice, entryPrice, miscData } from './misc.ts'
 import { historyKey, historyLabel, type HistoryPoint } from './history.ts'
 import { fairValueChaos } from './valuation.ts'
 import { getModProfile, isModUseful } from './mod-profile.ts'
@@ -139,6 +140,7 @@ export function listingsOf(market: Market, body: SearchBody, n = config.listings
   return { searchId: id, total: ids.length, rows }
 }
 
+const miscByName = new Map(miscData.items.map(e => [e.unique ?? e.name, e]))
 const exchangeByName = new Map(Object.entries(exchangeData?.items ?? {}).map(([id, it]) => [it.name, id]))
 
 export function priceCheck(raw: string, market: Market): PriceCheck {
@@ -153,9 +155,19 @@ export function priceCheck(raw: string, market: Market): PriceCheck {
   if (p.mapTier != null || p.itemClass === 'Maps') {
     const warnings = p.modLines.flatMap(line => warnRules.filter(r => r.re.test(line)).map(r => ({ line, label: r.label, level: r.level })))
     // shortcut: Valdo Maps (tier 17) cost their reward unique, which the item text does not name; price them once it is parsed.
-    const fair = p.mapTier != null && p.mapTier <= 16 ? mapTierPrice(p.mapTier) : null
+    const blight = /^Blight-ravaged /.test(p.typeLine) ? 'ravaged' : /^Blighted /.test(p.typeLine) ? 'blighted' : null
+    const fair = p.mapTier != null && p.mapTier <= 16 ? (blight ? Math.round(blightedMapPrice(p.mapTier, blight === 'ravaged', day) ?? 0) || null : mapTierPrice(p.mapTier)) : null
     return { ...blank, kind: 'map', title: p.name ? `${p.name} (${p.typeLine})` : p.typeLine, fairValueChaos: fair, warnings,
       message: warnings.length ? undefined : 'no dangerous map mods' }
+  }
+
+  // Corpses, embers, incubators, fragments, logbooks, relics ... (misc.ts): their price on the market's league day.
+  const misc = miscByName.get(p.rarity === 'Unique' ? p.name ?? '' : p.typeLine)
+    ?? (p.rarity === 'Magic' ? miscData.items.find(e => !e.unique && p.typeLine.includes(e.name)) : undefined)
+  if (misc && misc.src !== 'exchange') { // on Faustus's exchange: priced as currency below
+    const each = entryPrice(misc, day)
+    return { ...blank, kind: 'currency', title: misc.unique ?? p.typeLine, fairValueChaos: Math.round(each * (p.stack?.size ?? 1) * 100) / 100,
+      ...(p.stack ? { stack: { size: p.stack.size, each: Math.round(each * 1000) / 1000 } } : {}) }
   }
 
   // Currency and other stackables: Faustus's exchange at the market's league day.

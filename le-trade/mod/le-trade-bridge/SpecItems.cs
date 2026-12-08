@@ -10,9 +10,10 @@ static class SpecItems
     /// takes its name word and art from LocalExile's own unique (the mods and values stay LE.trade's, so the item is the
     /// one listed). A gem (spec "gem": name, level, quality) is made as LocalExile makes a divination card's gem, which
     /// ItemCrafter refuses. <paramref name="warning"/>: the item was built, but not quite as listed.</summary>
-    public static Item? Build(JsonObject spec, Random random, out string? error, out string? warning)
+    public static Item? Build(JsonObject spec, Random random, out string? error, out string? warning, Player? player = null)
     {
         warning = null;
+        if (spec["misc"] is JsonObject misc) return Misc(spec, misc, player, out error);
         bool corrupted = spec["states"] is JsonArray states && states.Any(s => (string?)s == "corrupted");
         if (spec["gem"] is JsonObject gem)
         {
@@ -40,11 +41,80 @@ static class SpecItems
         // ItemCrafter takes only bases that can be fractured; a tincture cannot, so it is built here from the same spec.
         if (item is null && error?.EndsWith("is not a craftable item") == true && Items.Find((string?)spec["base"] ?? "") is { } type
             && type.Components.Contains("Mods") && !type.Stackable) item = Plain(type, spec, corrupted, random, out error);
+        // A Blighted / Blight-ravaged map (maps.ts): the blight implicit, as a Blight chest drops it (no anoints).
+        if (item is not null && (string?)spec["blight"] is { } blight)
+            item = GameServer.Modules.Blight.BlightChests.MakeBlightedMap(item, blight == "ravaged", false, random, Items.Mods);
         if (item is null || uniqueName is null) return item;
         if (global::Game.Uniques.Create(uniqueName, random) is { } unique)
             return item with { Rarity = ItemRarity.Unique, NameWords = unique.NameWords, VisualIdentity = unique.VisualIdentity };
         warning = $"no unique \"{uniqueName}\" in LocalExile's data: shown without its name";
         return item;
+    }
+
+    /// <summary>A non-equipment item (LE.trade misc.ts): corpses, embers, fragments, logbooks, blueprints, relics ... Made by
+    /// LocalExile's own code for its kind, with the spec's seed, so every build of one listing is the same item. Charts,
+    /// wombgifts and Inscribed Ultimatums need the character the item is for (their rolls read its game data).</summary>
+    static Item? Misc(JsonObject spec, JsonObject misc, Player? player, out string? error)
+    {
+        error = null;
+        string baseId = (string?)spec["base"] ?? "", kind = (string?)misc["kind"] ?? "plain";
+        if (Items.Find(baseId) is not { Supported: true } type) { error = $"no item \"{baseId}\" LocalExile can make"; return null; }
+        var rng = new Random((int?)misc["seed"] ?? 0);
+        byte level = (byte)Math.Clamp((int?)spec["itemLevel"] ?? 83, 1, 100);
+        Item? item = kind switch
+        {
+            "logbook" => GameServer.Modules.Expedition.ExpeditionLogbooks.Create(level, rng, false),
+            "chronicle" => GameServer.Modules.Incursion.IncursionTemple.Create($"le-trade {misc["seed"]}", level) is { } temple
+                ? ItemCatalog.Create(type, random: rng) with { ItemLevel = level, Identified = true, IncursionTemple = temple.ItemData(level, rng, randomizeTiers: true) }
+                : null,
+            "blueprint" => Blueprint(type, rng),
+            "magic" => Rolls.Roll(ItemCatalog.Create(type, random: rng) with { ItemLevel = level }, ItemRarity.Magic, rng) with { Identified = true },
+            "unique" => GameServer.Modules.Sanctum.SanctumRelics.CreateNamedUnique((string?)spec["unique"] ?? "", rng),
+            "wombgift" when player is not null => GameServer.Modules.Breach.BreachTables.MakeWombgift(player, baseId, level, rng),
+            "ultimatum" when player is not null => GameServer.Modules.Ultimatum.UltimatumModule.CreateInscribedReward(player, level, rng),
+            // A chart's room comes with it as a reward item does (DeepwaterCharts.RewardItem); not the tutorial offer.
+            "chart" when player is not null => GameEvents.ResolveRewardItem(player, int.MinValue, ItemCatalog.Create(type, random: rng) with { ItemLevel = level }, type),
+            "wombgift" or "ultimatum" or "chart" => null,
+            _ => ItemCatalog.Create(type, random: rng) with { ItemLevel = level },
+        };
+        if (item is null) error = $"{kind} \"{type.Name}\" not made{(player is null ? " (no character to make it for)" : "")}";
+        return item;
+    }
+
+    /// <summary>A fully revealed blueprint (item level 83, all wings), as LocalExile's divination card reward makes one
+    /// (DivinationBlueprintRewards, internal to the game module: its rolls, the same tables).</summary>
+    static Item? Blueprint(ItemCatalog.BaseType type, Random random)
+    {
+        var area = GameServer.Core.ClientTables.Table("HeistAreas").Where(r => r.IntOrNull("Blueprint_BaseItemTypesKey") == type.Row).ToArray();
+        if (area.Length != 1) return null;
+        var jobs = area[0].Ints("HeistJobsKeys").Where(j => j is >= 0 and < 255).ToArray();
+        if (jobs.Length < 3) return null;
+        var rewards = GameServer.Core.ClientTables.Table("HeistChestRewardTypes");
+        var rooms = rewards.Select((r, row) => (Row: row, Min: r.Int("MinLevel"), Max: r.Int("MaxLevel"),
+            Weight: r.Int("Weight"), Jobs: r.Ints("HeistJobsKey").ToHashSet())).ToArray();
+        int escape = Enumerable.Range(0, rewards.Count).FirstOrDefault(r => rewards[r].Text("Id") == "EscapeRoom", -1);
+        if (escape < 0) return null;
+        var wings = new List<HeistWing>();
+        for (int i = 0, count = random.Next(3, 5); i < count; i++)
+        {
+            var pickedJobs = jobs.OrderBy(_ => random.Next()).Take(3).ToArray();
+            var allowed = rooms.Where(r => r.Row < 128 && r.Min <= 83 && r.Max >= 83 && r.Weight > 0 && r.Jobs.Overlaps(pickedJobs)).ToArray();
+            if (allowed.Length == 0) return null;
+            var revealed = new List<HeistRoom>();
+            for (int j = 0, countRooms = random.Next(4, 9); j < countRooms; j++)
+            {
+                int draw = random.Next(allowed.Sum(r => r.Weight));
+                var selected = allowed[^1];
+                foreach (var room in allowed) if ((draw -= room.Weight) < 0) { selected = room; break; }
+                revealed.Add(new((byte)selected.Row, true));
+            }
+            revealed.Add(new((byte)escape, true)); revealed.Add(new((byte)escape, true));
+            wings.Add(new(true, [.. pickedJobs.Select((j, n) => new HeistJob((byte)j, n == 0 ? (byte)5 : (byte)random.Next(1, 6)))], [0xff, 0xff, 0xff], revealed));
+        }
+        return ItemCatalog.Create(type, random: random) with
+        {
+            ItemLevel = 83, HeistBlueprint = new((uint)random.NextInt64(1, (long)uint.MaxValue + 1), 83, 1, false, wings),
+        };
     }
 
     /// <summary>A modifiable base ItemCrafter refuses, with the spec's rarity, level, quality and mods (no sockets,

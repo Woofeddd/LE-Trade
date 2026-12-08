@@ -9,6 +9,12 @@
   ],
   "kind": "feature",
   "depends": [
-    "Game"
+    "Game",
+    "Blight",
+    "Breach",
+    "Expedition",
+    "Incursion",
+    "Sanctum",
+    "Ultimatum"
   ]
 }

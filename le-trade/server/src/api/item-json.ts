@@ -19,6 +19,7 @@ function properties(it: Item): Prop[] {
   const q = it.quality ?? 0
   if (p.dps !== undefined && it.class) out.push({ name: CLASS_NAME[it.class] ?? it.class, values: [], displayMode: 0 })
   if (it.map) {
+    if (it.map.blight) out.push({ name: it.map.blight === 'ravaged' ? 'Blight-ravaged Map' : 'Blighted Map', values: [], displayMode: 0 })
     out.push({ name: 'Map Tier', values: [[String(it.map.tier), 0]], displayMode: 0, type: 1 })
     if (it.map.iiq) out.push({ name: 'Item Quantity', values: [[`+${it.map.iiq}%`, 1]], displayMode: 0, type: 2 })
     if (it.map.iir) out.push({ name: 'Item Rarity', values: [[`+${it.map.iir}%`, 1]], displayMode: 0, type: 3 })

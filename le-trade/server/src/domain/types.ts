@@ -3,7 +3,7 @@
 /** Valuation group of a rare item. */
 export type Slot = 'boots' | 'gloves' | 'helmet' | 'body' | 'amulet' | 'ring' | 'belt' | 'weapon' | 'shield' | 'quiver' | 'jewel' | 'flask' | 'trinket'
 /** Rares use a Slot; uniques are valued from poe.ninja and use 'unique'. */
-export type ItemSlot = Slot | 'unique' | 'gem' | 'map'
+export type ItemSlot = Slot | 'unique' | 'gem' | 'map' | 'misc'
 
 /** One rendered line of a mod: in-game text, official trade stat id and the value searched by. */
 export interface ModLine { text: string; trade?: string; value?: number }
@@ -30,7 +30,9 @@ export interface Item {
    *  maximum level only: the tooltip's "Experience x/y", y = the next level's total from gems.json `xp`). */
   gem?: { level: number; support: boolean; transfigured: boolean; variant: string; xp?: number }
   /** A map (maps.ts): its tier (17: Valdo Map), a Valdo Map's reward unique, its mods' Item Quantity / Rarity / Pack Size %. */
-  map?: { tier: number; reward?: Item; iiq?: number; iir?: number; pack?: number }
+  map?: { tier: number; reward?: Item; iiq?: number; iir?: number; pack?: number; blight?: 'blighted' | 'ravaged' }
+  /** A non-equipment item (misc.ts): its group and base id (items/misc.json). */
+  misc?: { group: string; base: string }
   /** Trade category id (e.g. armour.boots); uniques carry it, rares derive it from slot. */
   category?: string
   /** poe.ninja variant of a unique (e.g. "2 Jewels"), empty if none. */

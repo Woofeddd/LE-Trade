@@ -9,6 +9,7 @@ import { catalogGems, gemByName, gemXpPercent } from '../domain/gems.ts'
 import type { Market } from '../domain/market.ts'
 import { Exchange } from '../domain/exchange.ts'
 import { ninja } from '../domain/ninja.ts'
+import { miscData, miscGroup } from '../domain/misc.ts'
 import type { Item, Offer, Slot } from '../domain/types.ts'
 import { itemJson } from './item-json.ts'
 
@@ -102,7 +103,8 @@ const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', '
 
 /** Yes/no misc filters: corrupted, mirrored, split, fractured, crafted, synthesised, veiled, enchanted, eldritch, alternate art and the influences are modelled; the rest are always "No". */
 const BOOLEAN = new Set(['corrupted', 'mirrored', 'fractured_item', 'synthesised_item', 'crafted', 'enchanted', 'veiled', 'split',
-  'shaper_item', 'elder_item', 'crusader_item', 'redeemer_item', 'hunter_item', 'warlord_item', 'searing_item', 'tangled_item', 'alternate_art', 'foil_variation'])
+  'shaper_item', 'elder_item', 'crusader_item', 'redeemer_item', 'hunter_item', 'warlord_item', 'searing_item', 'tangled_item', 'alternate_art', 'foil_variation',
+  'map_blighted', 'map_uberblighted'])
 
 const ONE = ['onesword', 'oneaxe', 'onemace', 'claw', 'dagger', 'runedagger', 'sceptre']
 const GROUPS: Record<string, string[]> = {
@@ -129,6 +131,8 @@ function flag(it: Item, id: string): boolean {
   if (id === 'split') return !!it.split
   if (id === 'alternate_art') return !!it.altArt
   if (id === 'foil_variation' || id === 'foil_unique') return !!it.foil
+  if (id === 'map_blighted') return it.map?.blight === 'blighted'
+  if (id === 'map_uberblighted') return it.map?.blight === 'ravaged'
   // Lab enchants count; a cluster jewel's passive count/theme is part of the base, as on the official site.
   if (id === 'enchanted') return !!it.enchants?.length && it.category !== 'jewel.cluster'
   // Eldritch implicits: generation 28 = Searing Exarch, 29 = Eater of Worlds.
@@ -327,7 +331,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
   // Bases (catalog) and uniques (poe.ninja), grouped like the official list.
   const itemsResult = (() => {
     type Entry = { type: string; text?: string; name?: string; disc?: string; flags?: { unique: boolean } }
-    const LABELS: Record<string, string> = { accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures', map: 'Maps' }
+    const LABELS: Record<string, string> = { corpse: 'Corpses', ember: 'Allflame Embers', incubator: 'Incubators', wombgift: 'Wombgifts', charm: 'Wildwood Charms', chart: 'Deepwater Charts', fragment: 'Map Fragments', memoryline: 'Memories', heistmission: 'Heist', logbook: 'Expedition Logbooks', sanctum: 'Sanctum', accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures', map: 'Maps' }
     const groups = new Map<string, Entry[]>()
     const add = (cat: string, e: Entry) => {
       const id = cat.split('.')[0]
@@ -335,6 +339,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
       groups.get(id)!.push(e)
     }
     for (const b of catalogBases) add(b.category, { type: b.name })
+    for (const e of miscData.items) add(miscGroup(e.group)!.category, e.unique ? { name: e.unique, type: e.name, text: `${e.unique} ${e.name}`, flags: { unique: true } } : { type: e.name })
     // Gems: transfigured ones under their base gem with a discriminator, as on the official site.
     for (const g of catalogGems) add('gem', g.transfigured ? { type: g.base, text: g.name, ...(g.disc ? { disc: g.disc } : {}) } : { type: g.name })
     const seen = new Set<string>()
@@ -374,6 +379,8 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
             { id: 'flask', text: 'Any Flask' }, { id: 'tincture', text: 'Tincture' }, { id: 'map', text: 'Map' },
             { id: 'gem', text: 'Any Gem' }, { id: 'gem.activegem', text: 'Skill Gem' }, { id: 'gem.supportgem', text: 'Support Gem' },
             { id: 'gem.supportgemplus', text: 'Awakened Support Gem' },
+            // Non-equipment items (misc.ts), one option per category.
+            ...[...new Map(miscData.groups.map(g => [g.category, g.category === 'fragment' ? 'Map Fragment' : g.label])).entries()].map(([id, text]) => ({ id, text })),
           ] } },
           { id: 'rarity', text: 'Item Rarity', fullSpan: true, option: { options: [
             { id: null, text: 'Any' }, { id: 'normal', text: 'Normal' }, { id: 'magic', text: 'Magic' }, { id: 'rare', text: 'Rare' },
@@ -400,7 +407,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [range('lvl', 'Level'), range('str', 'Strength'), range('dex', 'Dexterity'), range('int', 'Intelligence'),
           option('class', 'Character Class', { options: [{ id: null, text: 'Any' }, ...['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'].map(c => ({ id: c, text: c }))] as never })],
       },
-      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier')] },
+      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier'), option('map_blighted', 'Blighted Map'), option('map_uberblighted', 'Blight-ravaged Map')] },
       {
         id: 'misc_filters', title: 'Miscellaneous', hidden: true,
         filters: [

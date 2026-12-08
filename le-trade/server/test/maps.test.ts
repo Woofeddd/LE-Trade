@@ -6,6 +6,8 @@ import { Rng } from '../src/domain/rng.ts'
 import { generateMap, mapTierPrice } from '../src/domain/maps.ts'
 import { fairValueChaos } from '../src/domain/valuation.ts'
 import { itemJson } from '../src/api/item-json.ts'
+import { blightedMapPrice } from '../src/domain/misc.ts'
+import { toGiveSpec } from '../src/domain/item-spec.ts'
 
 test('map prices climb from 1c at tier 1 to 5c at tier 16', () => {
   assert.equal(mapTierPrice(1), 1)
@@ -16,8 +18,17 @@ test('map prices climb from 1c at tier 1 to 5c at tier 16', () => {
 test('listed maps: tier price, Valdo Maps at their reward, quantity shown as a property', () => {
   const phase = phaseAt(20), rng = new Rng(11)
   const maps = Array.from({ length: 600 }, () => generateMap(rng, phase)!)
-  const valdo = maps.filter(m => m.map!.reward), plain = maps.filter(m => !m.map!.reward)
-  assert.ok(valdo.length > 5 && plain.length > 400)
+  const valdo = maps.filter(m => m.map!.reward), plain = maps.filter(m => !m.map!.reward && !m.map!.blight)
+  // Blighted (misc.ts, by tier from the Allflame dump), shown as a property, and sent blighted to the game.
+  const blighted = maps.filter(m => m.map!.blight)
+  assert.ok(blighted.length > 20, `${blighted.length} blighted`)
+  for (const m of blighted) {
+    assert.equal(fairValueChaos(m, phase), Math.max(1, Math.round(blightedMapPrice(m.map!.tier, m.map!.blight === 'ravaged', 20)!)))
+    assert.ok(m.map!.blight === 'blighted' || m.map!.tier >= 14)
+    assert.equal(toGiveSpec(m).blight, m.map!.blight)
+  }
+  assert.ok(valdo.length > 5)
+  assert.ok(plain.length > 400)
   for (const m of plain) assert.equal(fairValueChaos(m, phase), mapTierPrice(m.map!.tier))
   for (const m of valdo) {
     assert.equal(m.baseType, 'Valdo Map')
