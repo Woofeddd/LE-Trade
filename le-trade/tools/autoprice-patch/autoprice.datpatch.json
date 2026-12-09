@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "modId": "le-trade-bridge",
+  "tables": {
+    "BaseItemTypes": {
+      "append": [
+        {
+          "key": "le_trade_autoprice",
+          "cloneFromId": "Metadata/Items/Currency/CurrencyRerollRare",
+          "fields": {
+            "Id": "Metadata/Items/Currency/LeTrade/Autoprice",
+            "Name": "Autoprice"
+          }
+        }
+      ]
+    },
+    "CurrencyItems": {
+      "append": [
+        {
+          "key": "le_trade_autoprice_currency",
+          "cloneFromId": "Metadata/Items/Currency/CurrencyRerollRare",
+          "fields": {
+            "BaseItemTypesKey": "$ref:BaseItemTypes:le_trade_autoprice",
+            "Description": "LE.trade sets the price for you",
+            "Directions": "Pick Autoprice as the currency of a Merchant Tab price: LE.trade puts in its own price."
+          }
+        }
+      ]
+    }
+  }
+}

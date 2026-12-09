@@ -392,17 +392,18 @@ function travelTarget(o: Offer) {
     : { kind: 'market', owner: o.merchant?.character ?? '', offerId: o.id }
 }
 
-/** The Price Notes for unpriced Merchant Tab items, by item id: Fair Value in whole Chaos or Divines; none below 1 chaos
- *  or for items LE.trade cannot read. */
-export function autoPriceNotes(market: Pick<Market, 'fairValue' | 'toPrice'>, list: { itemId: number; item: GameItem }[], toItem = fromGameItem): Record<string, string> {
+/** The Price Notes for Merchant Tab items priced "Autoprice", by item id: Fair Value in whole Mirrors from 1 Mirror, in
+ *  whole Divines from 1 Divine, else in Chaos (user, 2026-12-09); none below 1 chaos or for items LE.trade cannot read. */
+export function autoPriceNotes(market: Pick<Market, 'fairValue' | 'toChaos'>, list: { itemId: number; item: GameItem }[], toItem = fromGameItem): Record<string, string> {
   const notes: Record<string, string> = {}
   for (const e of list) {
     let fair: number
     try { fair = market.fairValue(toItem(e.item, `auto:${e.itemId}`)) }
     catch (err) { if (err instanceof GameItemError || err instanceof TypeError) continue; throw err }
     if (!(fair >= 1)) continue
-    const p = market.toPrice(fair)
-    notes[e.itemId] = `~price ${p.amount} ${p.currency}`
+    const unit = (['mirror', 'divine'] as const).find(c => { const each = market.toChaos({ amount: 1, currency: c }); return each > 0 && fair >= each })
+    const amount = unit ? Math.max(1, Math.round(fair / market.toChaos({ amount: 1, currency: unit }))) : Math.round(fair)
+    notes[e.itemId] = `~price ${amount} ${unit ?? 'chaos'}`
   }
   return notes
 }

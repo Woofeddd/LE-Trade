@@ -18,7 +18,8 @@ namespace LeTrade.Bridge;
 sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSales sales, Func<int> port)
 {
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
-    /// <summary>Items Auto-Price already asked LE.trade about ("account@league/itemId"): each gets one price, never a second.</summary>
+    /// <summary>Items priced "Autoprice" that LE.trade was already asked about ("account@league/itemId"); forgotten once the
+    /// item has another note, so picking Autoprice again prices it again.</summary>
     readonly ConcurrentDictionary<string, byte> _autoTried = new(StringComparer.OrdinalIgnoreCase);
     public static readonly string Folder = Path.Combine("data", "mods", "le-trade-bridge", "merchant");
     static readonly JsonSerializerOptions Compact = new() { WriteIndented = false };
@@ -62,8 +63,9 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
                 mod.Log($"merchant tab {t.Index} \"{t.Name}\" of {player.Character.Account ?? CharacterName(player)}: made Public, so price notes survive placing items");
     }
 
-    /// <summary>Auto-Price (option B): an item in the Merchant Tab without a note gets LE.trade's Fair Value as its Price Note,
-    /// shown under the item as if the player had set it; the player can change it like any price. Asked once per item.</summary>
+    /// <summary>Auto-Price: an item priced in "Autoprice" (the currency LE.trade adds to the game's Set Item Price list, see
+    /// tools/autoprice-patch) gets LE.trade's Fair Value as its Price Note, shown under the item as if the player had set it;
+    /// the player can change it like any price.</summary>
     async Task AutoPrice(Player player, AccountStash trade, string key, ItemCatalog catalog)
     {
         var want = new List<(int Tab, uint Id)>();
@@ -72,11 +74,14 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
         {
             var (_, inside) = trade.Inventory(tab);
             foreach (var placed in inside)
-                if (string.IsNullOrWhiteSpace(placed.Item.Note) && !_cursorNotes.ContainsKey(placed.Id) && _autoTried.TryAdd($"{key}/{placed.Id}", 0))
+            {
+                if (!notes.IsAutoprice(placed.Item.Note)) { _autoTried.TryRemove($"{key}/{placed.Id}", out _); continue; }
+                if (_autoTried.TryAdd($"{key}/{placed.Id}", 0))
                 {
                     want.Add((tab, placed.Id));
                     body.Add(new JsonObject { ["itemId"] = placed.Id, ["item"] = Describe(placed.Item, catalog) });
                 }
+            }
         }
         if (want.Count == 0) return;
         JsonNode? notesById;
@@ -95,7 +100,12 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
         }
         foreach (var (tab, id) in want)
         {
-            if ((string?)notesById?[id.ToString(CultureInfo.InvariantCulture)] is not { } note || trade.SetItemNote(tab, id, note) is not { } priced) continue;
+            if ((string?)notesById?[id.ToString(CultureInfo.InvariantCulture)] is not { } note)
+            {
+                await PlayerOf(player).Tell("LE.trade: no Autoprice for this item (worth under 1 chaos or not one LE.trade prices): set its price yourself.");
+                continue;
+            }
+            if (trade.SetItemNote(tab, id, note) is not { } priced) continue;
             await SendTabChange(player, trade, tab, [priced.Id], [priced], $"le-trade-bridge: auto price \"{note}\" on item {id}");
             mod.Log($"merchant tab of {key}: auto price \"{note}\" on item {id}");
         }
@@ -139,7 +149,7 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
                 var item = placed.Item;
                 var described = Describe(item, catalog);
                 var price = notes.Parse(item.Note);
-                if (price is null && !string.IsNullOrWhiteSpace(item.Note)) unreadable.Add((placed.Id, (string?)described["name"] ?? "item", item.Note!));
+                if (price is null && !string.IsNullOrWhiteSpace(item.Note) && !notes.IsAutoprice(item.Note)) unreadable.Add((placed.Id, (string?)described["name"] ?? "item", item.Note!));
                 items.Add(new JsonObject
                 {
                     ["itemId"] = placed.Id,
@@ -321,6 +331,11 @@ sealed partial class PriceNotes
         if (!m.Success || !int.TryParse(m.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int amount) || amount <= 0) return null;
         return _currencyByWord.TryGetValue(m.Groups["currency"].Value.Trim(), out var id) ? (amount, id) : null;
     }
+
+    /// <summary>Whether a note asks LE.trade for the price ("~price 1 autoprice", any amount).</summary>
+    public bool IsAutoprice(string? note) =>
+        !string.IsNullOrWhiteSpace(note) && Note().Match(note.Trim()) is { Success: true } m
+        && m.Groups["currency"].Value.Trim().Equals("autoprice", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex(@"^~(?:price|b/o)\s+(?<amount>\d+)\s+(?<currency>[A-Za-z][A-Za-z ]*?)\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex Note();

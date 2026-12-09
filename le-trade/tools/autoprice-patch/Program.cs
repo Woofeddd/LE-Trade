@@ -1,0 +1,70 @@
+// LE.trade "Autoprice" in the game's Set Item Price currency list (LECE client only).
+// 1. LECE's DatPatchMerger appends a BaseItemTypes row "Autoprice" (a Chaos Orb clone) and its CurrencyItems row
+//    into <LocalExile>\Client\Mods\.merged-cache\Data\, which LECE mounts before the game reads its tables.
+// 2. ItemNoteCode (the list's table; LECE's schema does not know it) is written here: its hidden row 38
+//    ("infused-engineers-orb", flags 0/0) becomes code "autoprice", shown, pointing at the new CurrencyItems row.
+// A price "~price N autoprice" is then replaced by LE.trade's price in the Merchant Tab (MerchantShops.AutoPrice).
+// shortcut: row 38 and the 26-byte row layout are 3.29.3c's (checked against the stock table); re-check on a client patch.
+using System.Text;
+using System.Text.Json;
+using LocalExile.Client.AssetPipeline.Dat64;
+
+if (args.Length < 1) { Console.Error.WriteLine("usage: autoprice-patch <LocalExile folder> [out folder]"); return 2; }
+string root = Path.GetFullPath(args[0]);
+string client = Path.Combine(root, "Client");
+string outDir = args.Length > 1 ? Path.GetFullPath(args[1]) : Path.Combine(client, "Mods", ".merged-cache");
+// The bundle decoder runs LocalExile's own Node (Tools\node) with its ooz worker.
+Environment.SetEnvironmentVariable("PATH", Path.Combine(root, "Tools", "node") + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"));
+using var archive = (IDisposable)GameArchiveReader.Open(client, Path.Combine(root, "Tools", "ooz", "ooz_worker.mjs"));
+var reader = (IGameArchiveReader)archive;
+
+var doc = DatPatchDocument.LoadFromFile(Path.Combine(AppContext.BaseDirectory, "autoprice.datpatch.json"));
+DatPatchMerger.Merge(new ArchiveSource(reader), [doc], null, outDir);
+
+// The new CurrencyItems row, from the merge's content-row-map.json.
+using var map = JsonDocument.Parse(File.ReadAllText(Path.Combine(outDir, "content-row-map.json")));
+int currencyRow = FindRow(map.RootElement, "CurrencyItems", "le_trade_autoprice_currency");
+
+const int Row = 38, RowSize = 26;
+byte[] stock = reader.ReadFile("Data/ItemNoteCode.datc64");
+int rows = BitConverter.ToInt32(stock, 0);
+int marker = 4 + rows * RowSize;
+if (rows != 39 || !stock.AsSpan(marker, 8).SequenceEqual(Enumerable.Repeat((byte)0xBB, 8).ToArray()))
+    throw new InvalidOperationException($"ItemNoteCode is not the 3.29.3c layout ({rows} rows); not patched.");
+string oldCode = ReadString(stock, marker, BitConverter.ToInt64(stock, 4 + Row * RowSize + 16));
+if (oldCode is not ("infused-engineers-orb" or "autoprice"))
+    throw new InvalidOperationException($"ItemNoteCode row {Row} is '{oldCode}', not the expected hidden row; not patched.");
+
+// Append "autoprice" (UTF-16LE, 4-byte null end) to the data section and point row 38 at it.
+byte[] code = [.. Encoding.Unicode.GetBytes("autoprice"), 0, 0, 0, 0];
+byte[] patched = [.. stock, .. code];
+int r = 4 + Row * RowSize;
+BitConverter.TryWriteBytes(patched.AsSpan(r, 8), (long)currencyRow);
+BitConverter.TryWriteBytes(patched.AsSpan(r + 16, 8), (long)(stock.Length - marker));
+patched[r + 24] = 1;
+patched[r + 25] = 1;
+Directory.CreateDirectory(Path.Combine(outDir, "Data"));
+File.WriteAllBytes(Path.Combine(outDir, "Data", "ItemNoteCode.datc64"), patched);
+Console.WriteLine($"Autoprice: CurrencyItems row {currencyRow}, ItemNoteCode row {Row} -> {outDir}");
+return 0;
+
+static string ReadString(byte[] b, int marker, long offset)
+{
+    int start = marker + (int)offset, end = start;
+    while (end + 3 < b.Length && !(b[end] == 0 && b[end + 1] == 0 && b[end + 2] == 0 && b[end + 3] == 0)) end += 2;
+    return Encoding.Unicode.GetString(b, start, end - start);
+}
+
+static int FindRow(JsonElement map, string table, string key)
+{
+    foreach (var t in map.GetProperty("tables").EnumerateObject())
+        if (t.Name.Equals(table, StringComparison.OrdinalIgnoreCase))
+            if (t.Value.GetProperty("entries").TryGetProperty(key, out var e)) return e.GetProperty("rowIndex").GetInt32();
+    throw new InvalidOperationException($"{table} row '{key}' not in content-row-map.json");
+}
+
+sealed class ArchiveSource(IGameArchiveReader reader) : IDat64Source
+{
+    public bool TryReadTable(string tableName, out byte[] bytes) =>
+        reader.TryReadFile($"Data/{(tableName.EndsWith(".datc64", StringComparison.OrdinalIgnoreCase) ? tableName : tableName + ".datc64")}", out bytes);
+}
