@@ -9,7 +9,7 @@ Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helpin
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.1.a, mod version 0.4.2 (public test, pre-release) |
+| **Release** | 0.4.1.a, mod version 0.4.2 (public test) |
 | **Needs** | LocalExile development build `main` at `c23dcebab` (`0.7.3-dev`), game client 3.29.3c or 3.29.3d |
 | **Optional** | LECE (LocalExile Client Extender) for the price menu, the map overlay and Autoprice |
 | **Internet** | none at runtime: everything runs locally |
@@ -133,10 +133,11 @@ internet services at runtime are out of scope.
 - `le-trade/server`: the LE.trade server (market simulation, trade API); `le-trade/web`: its web UI
 - `le-trade/mod/le-trade-bridge`: the LocalExile mod; `le-trade/mod/le-trade-client`: its LECE client half
 - `le-trade/tools/autoprice-patch`: builds the Autoprice entry of the game's currency list
-- `mods.json`: the index Waypoint reads; development: `le-trade/README.md`
+- `mods.json`: the index Waypoint reads (its entry `mods/le-trade-bridge` only holds a README: Waypoint wants that
+  path; the mod itself is `le-trade/mod/le-trade-bridge`); development: `le-trade/README.md`
 
 ## Releases
 
 Each release is tagged `le-trade-bridge-v<version>` and carries `le-trade-bridge-<version>.zip` (with its `.sha256`):
-the folder that goes into `Mods/Binaries/le-trade-bridge/`, plus the LECE client half Waypoint installs. Releases marked
-as pre-release are test builds.
+the folder that goes into `Mods/Binaries/le-trade-bridge/`, plus the LECE client half Waypoint installs. Waypoint
+only offers full releases: pre-releases are test builds it does not show.
