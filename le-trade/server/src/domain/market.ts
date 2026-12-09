@@ -26,6 +26,7 @@ import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
 import { fromGameItem, GameItemError, type GameItem } from './game-item.ts'
 import { SpecError, toGiveSpec, type GiveSpec } from './item-spec.ts'
+import { setPriceAdjust, type PriceAdjust } from './price-adjust.ts'
 
 const HOUR = 3_600_000
 /** One completed sale for the dev sales log. kind: simulated buyer of a generated offer, of a Listing, a Profile on the
@@ -142,6 +143,8 @@ export class Market {
     const stored = db.prepare("SELECT value FROM meta WHERE key = 'leagueSeed'").get() as { value: string } | undefined
     this.seed = seed ?? (stored ? Number(stored.value) : this.storeSeed(randomSeed()))
     setLeague(new League(this.seed))
+    const pa = db.prepare("SELECT value FROM meta WHERE key = 'priceAdjust'").get() as { value: string } | undefined
+    if (pa) setPriceAdjust(JSON.parse(pa.value) as PriceAdjust)
     this.rng = new Rng(this.seed)
     this.merchants = new MerchantPool(new Rng(this.seed ^ 0x5eed), 2500)
     this.store = opts.persist === false ? null : new StockStore(db, SALES_CAP)
@@ -457,6 +460,12 @@ export class Market {
       const n = poisson(this.rng, this.phase.uniqueCopies * this.stockRatio() * L.uniqueAvailability(u.name, u.weight, this.phase.leagueDay))
       for (let i = 0; i < n; i++) this.addGenerated(now, rollUnique(this.rng, u, this.phase), true)
     }
+  }
+
+  /** Sets and keeps the manual price factors (price-adjust.ts); new listings and repricing use them. */
+  savePriceAdjust(a: PriceAdjust): void {
+    setPriceAdjust(a)
+    this.db.prepare("INSERT INTO meta (key, value) VALUES ('priceAdjust', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(a))
   }
 
   /** The league seed (league.ts roll). */

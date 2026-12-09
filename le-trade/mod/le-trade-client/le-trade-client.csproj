@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The client half for LECE (LocalExile Client Extender): the "LE.trade prices" tab in LECE's ImGui overlay. Built beside
+       the bridge (same output folder) when the LECE SDK is there; LECEs client host loads it from Client\Mods\le-trade-bridge\. -->
+  <PropertyGroup>
+    <ModId>le-trade-bridge</ModId>
+    <AssemblyName>le-trade-bridge.Client</AssemblyName>
+    <OutputPath>$(LocalExileDir)Mods\Binaries\$(ModId)\</OutputPath>
+    <OutputPath Condition="'$(ModOutput)' != ''">$(ModOutput)</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only the client SDK: the server assemblies of Directory.Build.props do not exist in the game client. -->
+    <Reference Remove="@(Reference)" />
+    <Reference Include="LocalExile.Client.Sdk" HintPath="$(LeceSdk)" Private="false" />
+    <None Remove="mod.json" />
+  </ItemGroup>
+</Project>

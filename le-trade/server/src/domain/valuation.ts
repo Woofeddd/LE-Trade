@@ -13,6 +13,7 @@ import { curation, valueWithReasons } from './reasons.ts'
 import { estimateCostToRecreate } from './valuation-c2r.ts'
 import { timelessValue } from './timeless.ts'
 import { uniqueUsePremium } from './usage.ts'
+import { adjustFactor } from './price-adjust.ts'
 
 
 const X = V as any
@@ -25,11 +26,18 @@ export function categoryFactor(table: Record<string, number> | undefined, catego
   return v
 }
 
+/** Fair Value with the manual price factors (price-adjust.ts) on top. */
 export function fairValueChaos(item: Item, phase: Phase): number {
+  const f = adjustFactor(item)
+  const v = rawFairValue(item, phase)
+  return f === 1 ? v : Math.max(V.minPriceChaos, Math.round(v * f))
+}
+
+function rawFairValue(item: Item, phase: Phase): number {
   // Gems: poe.ninja price of their variant (level / quality / corrupted) at the league day.
   // League meta (league.ts): this league's builds make some gems, uniques and item categories dearer than in Allflame.
   // Maps (maps.ts): a fixed price by tier; a Valdo Map its reward unique's.
-  if (item.map) return Math.max(V.minPriceChaos, mapPrice(item, u => fairValueChaos(u, phase), phase.leagueDay))
+  if (item.map) return Math.max(V.minPriceChaos, mapPrice(item, u => rawFairValue(u, phase), phase.leagueDay))
   // Corpses, embers, fragments, logbooks ... (misc.ts): their price on the league day.
   if (item.misc) return Math.max(V.minPriceChaos, Math.round(miscPrice(item, phase.leagueDay) ?? V.minPriceChaos))
   if (item.rarity === 'gem') return Math.max(V.minPriceChaos, Math.round((gemPriceAt(item, phase.leagueDay) ?? V.minPriceChaos) * league().priceFactor(item.name)))

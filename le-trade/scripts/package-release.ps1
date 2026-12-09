@@ -34,7 +34,9 @@ if (Test-Path $modZip) { Remove-Item $modZip -Force }
 Step 'compressing ...'
 # Windows' own tar (bsdtar) writes standard zip paths (/); PowerShell 5.1's Compress-Archive writes "\", which only
 # Explorer unpacks as folders.
-& "$env:SystemRoot\System32\tar.exe" -a -c -f $modZip -C $modOut --exclude '*.map' le-trade-bridge.dll mod.json settings.json server overlay
+# The LECE client half only when it was built (the LECE SDK was there).
+$client = @(if (Test-Path (Join-Path $modOut 'le-trade-bridge.Client.dll')) { 'le-trade-bridge.Client.dll' })
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $modZip -C $modOut --exclude '*.map' le-trade-bridge.dll @client mod.json settings.json server overlay
 Check 'mod zip'
 $modSha = (Get-FileHash $modZip -Algorithm SHA256).Hash.ToLowerInvariant()
 "$modSha  le-trade-bridge-$($mod.version).zip" | Set-Content -Encoding ascii "$modZip.sha256"

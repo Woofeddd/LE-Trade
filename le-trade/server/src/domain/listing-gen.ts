@@ -3,6 +3,7 @@
 // tens of thousands of these, so they run in chunks: in process, or on worker threads (listing-worker.ts) when the fill is
 // big. Each chunk has its own random stream (a sub-seed of the fill's seed), so the market is the same whichever way it
 // was made and however many threads made it.
+import { priceAdjust, type PriceAdjust } from './price-adjust.ts'
 import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -111,7 +112,7 @@ export const MIN_FOR_WORKERS = 3000
 /** What a worker needs to rebuild the market's state for valuing (listing-worker.ts). */
 export interface WorkerInit {
   leagueSeed: number; phase: Phase; now: number; divChaos: number
-  feedback: SupplyFeedback['state']; events: MarketEvents['state']
+  feedback: SupplyFeedback['state']; events: MarketEvents['state']; priceAdjust: PriceAdjust
   chunks: Chunk[]; shared: SharedArrayBuffer; port: MessagePort; file: string; tsx?: string
 }
 
@@ -167,7 +168,7 @@ function startWorkers(threads: number, chunks: Chunk[], ctx: GenCtx, leagueSeed:
   // shared[0]: chunks finished (a counter to wait on), shared[1]: the next chunk to take.
   const shared = new SharedArrayBuffer(8)
   const ports: MessagePort[] = [], workers: Worker[] = []
-  const init = { leagueSeed, phase: ctx.phase, now: ctx.now, divChaos: ctx.divChaos, feedback: ctx.feedback.state, events: ctx.events.state, chunks, shared, file: workerFile(),
+  const init = { leagueSeed, phase: ctx.phase, now: ctx.now, divChaos: ctx.divChaos, feedback: ctx.feedback.state, events: ctx.events.state, priceAdjust: priceAdjust(), chunks, shared, file: workerFile(),
     ...(BUNDLED ? {} : { tsx: pathToFileURL(createRequire(import.meta.url).resolve('tsx/esm/api')).href }) }
   for (let i = 0; i < threads; i++) {
     const { port1, port2 } = new MessageChannel()

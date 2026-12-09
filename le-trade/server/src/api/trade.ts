@@ -295,6 +295,28 @@ export function toTradeResult(o: Offer, reserved?: { buyer: string; until: numbe
 
 interface ExchangeBody { query?: { have?: string[]; want?: string[]; minimum?: number } }
 
+/** The trade site's Item Category options (also the price menu's class names). */
+export const itemCategoryOptions: { id: string; text: string }[] = [
+    { id: 'weapon', text: 'Any Weapon' }, { id: 'weapon.one', text: 'One-Handed Weapon' }, { id: 'weapon.onemelee', text: 'One-Handed Melee Weapon' },
+    { id: 'weapon.twomelee', text: 'Two-Handed Melee Weapon' }, { id: 'weapon.bow', text: 'Bow' }, { id: 'weapon.claw', text: 'Claw' },
+    { id: 'weapon.dagger', text: 'Any Dagger' }, { id: 'weapon.basedagger', text: 'Base Dagger' }, { id: 'weapon.runedagger', text: 'Rune Dagger' },
+    { id: 'weapon.oneaxe', text: 'One-Handed Axe' }, { id: 'weapon.onemace', text: 'One-Handed Mace' }, { id: 'weapon.onesword', text: 'One-Handed Sword' },
+    { id: 'weapon.sceptre', text: 'Sceptre' }, { id: 'weapon.staff', text: 'Any Staff' }, { id: 'weapon.basestaff', text: 'Base Staff' },
+    { id: 'weapon.warstaff', text: 'Warstaff' }, { id: 'weapon.twoaxe', text: 'Two-Handed Axe' }, { id: 'weapon.twomace', text: 'Two-Handed Mace' },
+    { id: 'weapon.twosword', text: 'Two-Handed Sword' }, { id: 'weapon.wand', text: 'Wand' }, { id: 'weapon.rod', text: 'Fishing Rod' },
+    { id: 'armour', text: 'Any Armour' }, { id: 'armour.chest', text: 'Body Armour' }, { id: 'armour.boots', text: 'Boots' },
+    { id: 'armour.gloves', text: 'Gloves' }, { id: 'armour.helmet', text: 'Helmet' }, { id: 'armour.shield', text: 'Shield' },
+    { id: 'armour.quiver', text: 'Quiver' },
+    { id: 'accessory', text: 'Any Accessory' }, { id: 'accessory.amulet', text: 'Amulet' }, { id: 'accessory.belt', text: 'Belt' },
+    { id: 'accessory.ring', text: 'Ring' }, { id: 'accessory.trinket', text: 'Trinket' },
+    { id: 'jewel', text: 'Any Jewel' }, { id: 'jewel.base', text: 'Base Jewel' }, { id: 'jewel.abyss', text: 'Abyss Jewel' }, { id: 'jewel.cluster', text: 'Cluster Jewel' },
+    { id: 'flask', text: 'Any Flask' }, { id: 'tincture', text: 'Tincture' }, { id: 'map', text: 'Map' },
+    { id: 'gem', text: 'Any Gem' }, { id: 'gem.activegem', text: 'Skill Gem' }, { id: 'gem.supportgem', text: 'Support Gem' },
+    { id: 'gem.supportgemplus', text: 'Awakened Support Gem' },
+    // Non-equipment items (misc.ts), one option per category.
+    ...[...new Map(miscData.groups.map(g => [g.category, g.category === 'fragment' ? 'Map Fragment' : g.label])).entries()].map(([id, text]) => ({ id, text })),
+]
+
 export function registerTradeApi(app: FastifyInstance, market: Market, exchange: Exchange): void {
   // Bulk Item Exchange: offers of simulated traders for each wanted/offered currency pair, cheapest first.
   app.post<{ Params: { league: string }; Body: ExchangeBody }>('/api/trade/exchange/:league', async (req) => {
@@ -363,24 +385,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [
           { id: 'category', text: 'Item Category', fullSpan: true, option: { options: [
             { id: null, text: 'Any' },
-            { id: 'weapon', text: 'Any Weapon' }, { id: 'weapon.one', text: 'One-Handed Weapon' }, { id: 'weapon.onemelee', text: 'One-Handed Melee Weapon' },
-            { id: 'weapon.twomelee', text: 'Two-Handed Melee Weapon' }, { id: 'weapon.bow', text: 'Bow' }, { id: 'weapon.claw', text: 'Claw' },
-            { id: 'weapon.dagger', text: 'Any Dagger' }, { id: 'weapon.basedagger', text: 'Base Dagger' }, { id: 'weapon.runedagger', text: 'Rune Dagger' },
-            { id: 'weapon.oneaxe', text: 'One-Handed Axe' }, { id: 'weapon.onemace', text: 'One-Handed Mace' }, { id: 'weapon.onesword', text: 'One-Handed Sword' },
-            { id: 'weapon.sceptre', text: 'Sceptre' }, { id: 'weapon.staff', text: 'Any Staff' }, { id: 'weapon.basestaff', text: 'Base Staff' },
-            { id: 'weapon.warstaff', text: 'Warstaff' }, { id: 'weapon.twoaxe', text: 'Two-Handed Axe' }, { id: 'weapon.twomace', text: 'Two-Handed Mace' },
-            { id: 'weapon.twosword', text: 'Two-Handed Sword' }, { id: 'weapon.wand', text: 'Wand' }, { id: 'weapon.rod', text: 'Fishing Rod' },
-            { id: 'armour', text: 'Any Armour' }, { id: 'armour.chest', text: 'Body Armour' }, { id: 'armour.boots', text: 'Boots' },
-            { id: 'armour.gloves', text: 'Gloves' }, { id: 'armour.helmet', text: 'Helmet' }, { id: 'armour.shield', text: 'Shield' },
-            { id: 'armour.quiver', text: 'Quiver' },
-            { id: 'accessory', text: 'Any Accessory' }, { id: 'accessory.amulet', text: 'Amulet' }, { id: 'accessory.belt', text: 'Belt' },
-            { id: 'accessory.ring', text: 'Ring' }, { id: 'accessory.trinket', text: 'Trinket' },
-            { id: 'jewel', text: 'Any Jewel' }, { id: 'jewel.base', text: 'Base Jewel' }, { id: 'jewel.abyss', text: 'Abyss Jewel' }, { id: 'jewel.cluster', text: 'Cluster Jewel' },
-            { id: 'flask', text: 'Any Flask' }, { id: 'tincture', text: 'Tincture' }, { id: 'map', text: 'Map' },
-            { id: 'gem', text: 'Any Gem' }, { id: 'gem.activegem', text: 'Skill Gem' }, { id: 'gem.supportgem', text: 'Support Gem' },
-            { id: 'gem.supportgemplus', text: 'Awakened Support Gem' },
-            // Non-equipment items (misc.ts), one option per category.
-            ...[...new Map(miscData.groups.map(g => [g.category, g.category === 'fragment' ? 'Map Fragment' : g.label])).entries()].map(([id, text]) => ({ id, text })),
+            ...itemCategoryOptions,
           ] } },
           { id: 'rarity', text: 'Item Rarity', fullSpan: true, option: { options: [
             { id: null, text: 'Any' }, { id: 'normal', text: 'Normal' }, { id: 'magic', text: 'Magic' }, { id: 'rare', text: 'Rare' },

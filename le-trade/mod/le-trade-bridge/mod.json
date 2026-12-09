@@ -17,5 +17,17 @@
     "Incursion",
     "Sanctum",
     "Ultimatum"
-  ]
+  ],
+  "nativeClient": {
+    "required": false,
+    "sdkVersionRange": ">=1.6.0 <2.0.0",
+    "supportedBuilds": [
+      "3.29.3d",
+      "3.29.3c"
+    ],
+    "assembly": "le-trade-bridge.Client.dll",
+    "overlays": [],
+    "replaces": [],
+    "rawAccess": false
+  }
 }

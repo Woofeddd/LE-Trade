@@ -5,10 +5,12 @@ import { League, setLeague } from './league.ts'
 import { setGenerationBias } from './generator.ts'
 import { SupplyFeedback } from './agents/feedback.ts'
 import { MarketEvents } from './events.ts'
+import { setPriceAdjust } from './price-adjust.ts'
 import { makeChunk, type GenCtx, type WorkerInit } from './listing-gen.ts'
 
 export function run(d: WorkerInit): void {
   setLeague(new League(d.leagueSeed))
+  setPriceAdjust(d.priceAdjust)
   const feedback = new SupplyFeedback(undefined, d.feedback)
   setGenerationBias(feedback)
   const ctx: GenCtx = { phase: d.phase, now: d.now, divChaos: d.divChaos, feedback, events: new MarketEvents(d.events) }
