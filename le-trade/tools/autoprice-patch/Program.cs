@@ -5,9 +5,9 @@
 // 2. ItemNoteCode (the list's table; LECE's schema does not know it) is written here: its hidden row 38
 //    ("infused-engineers-orb", flags 0/0) becomes code "autoprice", shown, pointing at the new CurrencyItems row,
 //    and moves to the top so it is the first and preselected entry.
-// Releases: Waypoint merges the datpatch (mod.json nativeClient.datPatches) into .merged-cache itself; package-release.ps1
-// runs this tool only for ItemNoteCode, shipped as client-assets\Data\ItemNoteCode.datc64 (nativeClient.replaces).
-// Without a release (by hand): run it with no out folder.
+// Not part of a release: Waypoint cannot merge datpatches for a standalone Content.ggpk client, and an ItemNoteCode that
+// points at a CurrencyItems row the client lacks crashes the game at start (0.4.2). Run it by hand, with no out folder;
+// a Waypoint install or update replaces Client\Mods\le-trade-bridge\ and so removes it again (no crash, no Autoprice).
 // A price "~price N autoprice" is then replaced by LE.trade's price in the Merchant Tab (MerchantShops.AutoPrice).
 // shortcut: other mods' .merged-cache tables win over files\ (higher priority); if one patches BaseItemTypes or
 // CurrencyItems, Autoprice vanishes; then merge through LECE's datPatches instead.

@@ -3,12 +3,9 @@
 # it, players get LocalExile themselves. The same zip is the Waypoint asset of the release tagged le-trade-bridge-v<version>.
 #   -LocalExileRoot <folder>   a LocalExile folder to compile the mod against (its app\GameServer.*.dll and game.dll),
 #                              the development build LE.trade supports
-#   -GameRoot <folder>         a LocalExile folder with the game client (Client\Content.ggpk) and Tools\: the Autoprice
-#                              entry of the price-currency list is made from its ItemNoteCode table (default: LocalExileRoot)
 #   -Out <folder>              where the zip goes (default: <repo>\release)
 param(
     [Parameter(Mandatory = $true)][string]$LocalExileRoot,
-    [string]$GameRoot = $LocalExileRoot,
     [string]$Out = (Join-Path $PSScriptRoot '..\..\release')
 )
 $ErrorActionPreference = 'Stop'
@@ -32,21 +29,13 @@ try {
 }
 finally { Pop-Location }
 
-# The LECE client half as Waypoint installs it (mod.json nativeClient): client\le-trade-bridge.Client.dll goes to
-# Client\Mods\le-trade-bridge\, client-assets\ holds the Autoprice datpatch (Waypoint merges it) and ItemNoteCode
-# (a stock table, in nativeClient.replaces). client-settings.json stays beside the bridge, which copies it to the client.
+# The LECE client half as Waypoint installs it (mod.json nativeClient): le-trade-bridge.Client.dll at the zip's root goes
+# to Client\Mods\le-trade-bridge\ (a client\ folder would be the default payloadDir, where a DLL fails validation);
+# client-settings.json stays beside the bridge, which copies it to the client. No game tables: Autoprice's would crash a
+# standalone Content.ggpk client (see tools\autoprice-patch).
 if (Test-Path (Join-Path $modOut 'client\le-trade-bridge.Client.dll')) {
-    Step 'Autoprice (ItemNoteCode) ...'
-    $assets = Join-Path $modOut 'client-assets'
-    Copy-Item -Recurse (Join-Path $leTrade 'mod\le-trade-bridge\client-assets') $assets
-    $work = Join-Path $Out 'stage\autoprice'
-    dotnet run --project (Join-Path $leTrade 'tools\autoprice-patch') -c Release -- $GameRoot $work | Out-Host
-    Check 'autoprice patch'
-    New-Item -ItemType Directory -Force (Join-Path $assets 'Data') | Out-Null
-    Copy-Item (Join-Path $work 'data\itemnotecode.datc64') (Join-Path $assets 'Data\ItemNoteCode.datc64')
-    Remove-Item $work -Recurse -Force
+    Copy-Item (Join-Path $modOut 'client\le-trade-bridge.Client.dll') $modOut
     Copy-Item (Join-Path $modOut 'client\settings.json') (Join-Path $modOut 'client-settings.json')
-    Remove-Item (Join-Path $modOut 'client\settings.json'), (Join-Path $modOut 'client\mod.json')
 }
 
 $modZip = Join-Path $Out "le-trade-bridge-$($mod.version).zip"
@@ -55,7 +44,7 @@ Step 'compressing ...'
 # Windows' own tar (bsdtar) writes standard zip paths (/); PowerShell 5.1's Compress-Archive writes "\", which only
 # Explorer unpacks as folders.
 # The LECE client half only when it was built (the LECE SDK was there).
-$client = @(if (Test-Path (Join-Path $modOut 'client\le-trade-bridge.Client.dll')) { 'client', 'client-assets', 'client-settings.json' })
+$client = @(if (Test-Path (Join-Path $modOut 'le-trade-bridge.Client.dll')) { 'le-trade-bridge.Client.dll', 'client-settings.json' })
 & "$env:SystemRoot\System32\tar.exe" -a -c -f $modZip -C $modOut --exclude '*.map' le-trade-bridge.dll mod.json settings.json server overlay @client
 Check 'mod zip'
 $modSha = (Get-FileHash $modZip -Algorithm SHA256).Hash.ToLowerInvariant()

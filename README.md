@@ -9,9 +9,9 @@ Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helpin
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.1.a, mod version 0.4.2 (public test) |
+| **Release** | 0.4.3 (public test) |
 | **Needs** | LocalExile development build `main` at `c23dcebab` (`0.7.3-dev`), game client 3.29.3c or 3.29.3d |
-| **Optional** | LECE (LocalExile Client Extender) for the price menu, the map overlay and Autoprice |
+| **Optional** | LECE (LocalExile Client Extender) for the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
 
 > **Back up your LocalExile folder before installing**, and please report what you run into.
@@ -26,7 +26,7 @@ Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helpin
    offers new versions when they are released.
 4. Start the game. LE.trade starts with it; open `http://localhost:3100/` or type `/letrade` in game chat.
 
-For the in-game features (F8, F9, Autoprice) turn LECE on in **Waypoint -> Settings -> LECE** first, then install or
+For the in-game features (F8, F9) turn LECE on in **Waypoint -> Settings -> LECE** first, then install or
 update LE.trade Bridge.
 
 ### By hand
@@ -67,9 +67,6 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 
 ### With LECE
 
-- **Autoprice:** "Autoprice" is the first entry of the Set Item Price currency list. Pick it and LE.trade sets its own
-  price as the item's note, shown as if you had set it: whole Mirrors from 1 Mirror, whole Divines from 1 Divine,
-  else Chaos.
 - **Map overlay (F9):** map outline, dotted trace lines to waypoints, checkpoints, exits, objectives and bosses,
   monsters by rarity and packs with their size. Off by default; switches in LECE's mod menu.
 - **Price menu (F8):** price factors per item class or item, with the average listing price now and with the factor,
@@ -111,10 +108,11 @@ What changed in each version: the notes of the [releases](../../releases).
   (`0.7.2-beta` and older) are not.
 - **One client patch:** "Client rate limit off" changes 5 bytes of LocalExile's own client copy
   `Client\Game.patched.exe` to turn off the client's Trade Market rate limit ([details](CLIENT-PATCH.md)).
-- **LECE features** (F8, F9, Autoprice) need LECE and a Waypoint install. Autoprice comes from a patch of the game's
-  currency list: if another installed mod adds currency items too, the entry may show another name.
-- **Autoprice** prices only items worth 1 chaos or more that LE.trade can read; otherwise chat tells you to set the
-  price yourself.
+- **LECE features** (F8, F9) need LECE and a Waypoint install.
+- **Autoprice is not in the release:** an "Autoprice" entry in Set Item Price needs changed game tables, and Waypoint
+  cannot build those for a standalone `Content.ggpk` client (0.4.2 crashed such clients at start). The bridge still
+  prices an item noted `~price N autoprice`; the list entry comes only from `le-trade/tools/autoprice-patch`, run by
+  hand, and a Waypoint update removes it again.
 - **Services:** ordering a craft and posting your own Wanted request are not built yet (marked WIP).
 - **Not tradeable:** Heist contracts, Heist gear, Heist objectives and the Mirrored Tablet (LocalExile cannot store them).
 - **Estimated prices:** some item groups (incubators, memories, charms, many Necropolis embers) are priced from similar
@@ -132,7 +130,7 @@ internet services at runtime are out of scope.
 
 - `le-trade/server`: the LE.trade server (market simulation, trade API); `le-trade/web`: its web UI
 - `le-trade/mod/le-trade-bridge`: the LocalExile mod; `le-trade/mod/le-trade-client`: its LECE client half
-- `le-trade/tools/autoprice-patch`: builds the Autoprice entry of the game's currency list
+- `le-trade/tools/autoprice-patch`: builds the Autoprice entry of the game's currency list (by hand, not released)
 - `mods.json`: the index Waypoint reads (its entry `mods/le-trade-bridge` only holds a README: Waypoint wants that
   path; the mod itself is `le-trade/mod/le-trade-bridge`); development: `le-trade/README.md`
 
