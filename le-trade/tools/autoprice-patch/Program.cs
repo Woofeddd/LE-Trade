@@ -1,9 +1,12 @@
 // LE.trade "Autoprice" in the game's Set Item Price currency list (LECE client only).
 // 1. LECE's DatPatchMerger appends a BaseItemTypes row "Autoprice" (a Chaos Orb clone) and its CurrencyItems row
-//    into <LocalExile>\Client\Mods\.merged-cache\Data\, which LECE mounts before the game reads its tables.
+//    into <LocalExile>\Client\Mods\le-trade-bridgeiles\data\: LECE's shim mounts every Client\Mods\<mod>iles\ before
+//    the game reads its tables. Not .merged-cache: Waypoint deletes or rebuilds that one at game start.
 // 2. ItemNoteCode (the list's table; LECE's schema does not know it) is written here: its hidden row 38
 //    ("infused-engineers-orb", flags 0/0) becomes code "autoprice", shown, pointing at the new CurrencyItems row.
 // A price "~price N autoprice" is then replaced by LE.trade's price in the Merchant Tab (MerchantShops.AutoPrice).
+// shortcut: other mods' .merged-cache tables win over files\ (higher priority); if one patches BaseItemTypes or
+// CurrencyItems, Autoprice vanishes; then merge through LECE's datPatches instead.
 // shortcut: row 38 and the 26-byte row layout are 3.29.3c's (checked against the stock table); re-check on a client patch.
 using System.Text;
 using System.Text.Json;
@@ -12,17 +15,19 @@ using LocalExile.Client.AssetPipeline.Dat64;
 if (args.Length < 1) { Console.Error.WriteLine("usage: autoprice-patch <LocalExile folder> [out folder]"); return 2; }
 string root = Path.GetFullPath(args[0]);
 string client = Path.Combine(root, "Client");
-string outDir = args.Length > 1 ? Path.GetFullPath(args[1]) : Path.Combine(client, "Mods", ".merged-cache");
+string outDir = args.Length > 1 ? Path.GetFullPath(args[1]) : Path.Combine(client, "Mods", "le-trade-bridge", "files");
 // The bundle decoder runs LocalExile's own Node (Tools\node) with its ooz worker.
 Environment.SetEnvironmentVariable("PATH", Path.Combine(root, "Tools", "node") + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"));
 using var archive = (IDisposable)GameArchiveReader.Open(client, Path.Combine(root, "Tools", "ooz", "ooz_worker.mjs"));
 var reader = (IGameArchiveReader)archive;
 
+// The merger works in a temp folder; only the tables go to outDir (lower-case paths like other mods' files\).
+string work = Path.Combine(Path.GetTempPath(), "le-trade-autoprice-" + Environment.ProcessId);
 var doc = DatPatchDocument.LoadFromFile(Path.Combine(AppContext.BaseDirectory, "autoprice.datpatch.json"));
-DatPatchMerger.Merge(new ArchiveSource(reader), [doc], null, outDir);
+DatPatchMerger.Merge(new ArchiveSource(reader), [doc], null, work);
 
 // The new CurrencyItems row, from the merge's content-row-map.json.
-using var map = JsonDocument.Parse(File.ReadAllText(Path.Combine(outDir, "content-row-map.json")));
+using var map = JsonDocument.Parse(File.ReadAllText(Path.Combine(work, "content-row-map.json")));
 int currencyRow = FindRow(map.RootElement, "CurrencyItems", "le_trade_autoprice_currency");
 
 const int Row = 38, RowSize = 26;
@@ -43,8 +48,12 @@ BitConverter.TryWriteBytes(patched.AsSpan(r, 8), (long)currencyRow);
 BitConverter.TryWriteBytes(patched.AsSpan(r + 16, 8), (long)(stock.Length - marker));
 patched[r + 24] = 1;
 patched[r + 25] = 1;
-Directory.CreateDirectory(Path.Combine(outDir, "Data"));
-File.WriteAllBytes(Path.Combine(outDir, "Data", "ItemNoteCode.datc64"), patched);
+string data = Path.Combine(outDir, "data");
+Directory.CreateDirectory(data);
+foreach (var t in new[] { "BaseItemTypes", "CurrencyItems" })
+    File.Copy(Path.Combine(work, "Data", t + ".datc64"), Path.Combine(data, t.ToLowerInvariant() + ".datc64"), true);
+File.WriteAllBytes(Path.Combine(data, "itemnotecode.datc64"), patched);
+Directory.Delete(work, true);
 Console.WriteLine($"Autoprice: CurrencyItems row {currencyRow}, ItemNoteCode row {Row} -> {outDir}");
 return 0;
 
