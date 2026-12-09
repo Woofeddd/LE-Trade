@@ -1,0 +1,5437 @@
+{
+  "source": "https://poe.fashion",
+  "fetchedAt": "2026-12-09T20:27:46.037Z",
+  "clientVersion": "3.29.3c",
+  "count": 73,
+  "combos": [
+    {
+      "id": "tiveyqt70bjshmh08t4n73t2",
+      "title": "Lord of Corruption",
+      "author": "Bigpapa223",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/tiveyqt70bjshmh08t4n73t2",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Flesh Warden Helmet",
+          "hash": 2960042970,
+          "recordId": 4786,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFleshWardenHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Wendigo's Crown Helmet Attachment",
+          "hash": 1073538084,
+          "recordId": 5478,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWendigoCrownofHornsHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Hallowed Cryptkeeper Helmet Attachment",
+          "hash": 1731512864,
+          "recordId": 4852,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedCryptkeeperHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Corruption Body Armour",
+          "hash": 2325925815,
+          "recordId": 5635,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Corruption Gloves",
+          "hash": 2594621631,
+          "recordId": 5634,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Corruption Boots",
+          "hash": 529387213,
+          "recordId": 5633,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Corruption Weapon Skin",
+          "hash": 3846057068,
+          "recordId": 5637,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Corrupted Wendigo Weapon Skin",
+          "hash": 3717753394,
+          "recordId": 5476,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Corruption Weapon Effect",
+          "hash": 2469400780,
+          "recordId": 5638,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofCorruptionWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Soulcore Weapon Effect",
+          "hash": 765125838,
+          "recordId": 4604,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSoulcoreWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Cruel Trarthan Executioner Character Effect",
+          "hash": 2021650397,
+          "recordId": 4839,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionCruelTrarthanExecutionerCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Blood Tendrils Footprints Effect",
+          "hash": 467403989,
+          "recordId": 4564,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBloodTendrilsFootprintsEffect"
+        }
+      ],
+      "matched": 13,
+      "total": 13,
+      "unmatched": []
+    },
+    {
+      "id": "kvntq46cqh307ecflfo4yw5i",
+      "title": "Paladin",
+      "author": "SyiLing",
+      "game": "PoE 2",
+      "theme": "Royal",
+      "url": "https://poe.fashion/showcase/kvntq46cqh307ecflfo4yw5i",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Eldritch Royalty Helmet",
+          "hash": 2732053950,
+          "recordId": 4048,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchRoyaltyHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Djinn Helmet Attachment",
+          "hash": 2281728834,
+          "recordId": 4943,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Halo of the Righteous Helmet Attachment",
+          "hash": 3625101350,
+          "recordId": 4629,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHaloOfTheRighteousHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Divinity Body Armour",
+          "hash": 4183936068,
+          "recordId": 5668,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Silver Avian Knight Back Attachment",
+          "hash": 1964428220,
+          "recordId": 5578,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverAvianKnightBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Corrupted Wendigo Gloves",
+          "hash": 1083179900,
+          "recordId": 5467,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Ash Boots",
+          "hash": 2965461568,
+          "recordId": 5648,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Sorcerer Wand",
+          "hash": 2918511145,
+          "recordId": 3526,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSorcererWand"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Remidus Weapon Skin",
+          "hash": 1872670812,
+          "recordId": 5537,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Azmeri Weapon Effect",
+          "hash": 1551221815,
+          "recordId": 5223,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAzmeriWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Nightfowl Weapon Effect",
+          "hash": 3666297230,
+          "recordId": 5686,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Illusionist Character Effect",
+          "hash": 4133841742,
+          "recordId": 3267,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionIllusionistCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Despair Footprints Effect",
+          "hash": 346170636,
+          "recordId": 2815,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDespairFootprintsEffect"
+        }
+      ],
+      "matched": 13,
+      "total": 13,
+      "unmatched": []
+    },
+    {
+      "id": "h2jwua2q9jbuq6qpxnf53mxh",
+      "title": "Sorca",
+      "author": "Marsius",
+      "game": "PoE 2",
+      "theme": "Holy",
+      "url": "https://poe.fashion/showcase/h2jwua2q9jbuq6qpxnf53mxh",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Echoes of the Maven Helmet",
+          "hash": 2897520548,
+          "recordId": 5052,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Djinn Helmet Attachment",
+          "hash": 2281728834,
+          "recordId": 4943,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Golden Horns Helmet Attachment",
+          "hash": 4191321445,
+          "recordId": 5568,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldenHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Echoes of the Maven Body Armour",
+          "hash": 2831446745,
+          "recordId": 5055,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Angelic Wings",
+          "hash": 1336507699,
+          "recordId": 2415,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAngelicWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Echoes of the Maven Gloves",
+          "hash": 2894805696,
+          "recordId": 5054,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Echoes of the Maven Boots",
+          "hash": 2334915033,
+          "recordId": 5053,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Remidus Weapon Skin",
+          "hash": 1872670812,
+          "recordId": 5537,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Djinn Weapon Skin",
+          "hash": 1030433053,
+          "recordId": 4982,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Remidus Knight Weapon Effect",
+          "hash": 1298565052,
+          "recordId": 5540,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Runic Weapon Effect",
+          "hash": 1764670498,
+          "recordId": 5224,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRunicWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Stygian Character Effect",
+          "hash": 4128701317,
+          "recordId": 2235,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionStygianCharacterEffect"
+        }
+      ],
+      "matched": 12,
+      "total": 12,
+      "unmatched": []
+    },
+    {
+      "id": "y1dx1654za4hmm3hduixokdk",
+      "title": "The Silent March of Divinity",
+      "author": "Sagisu",
+      "game": "PoE 2",
+      "theme": "Holy",
+      "url": "https://poe.fashion/showcase/y1dx1654za4hmm3hduixokdk",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Divinity Helmet",
+          "hash": 3713052270,
+          "recordId": 5665,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Liberator of Wraeclast Helmet Attachment",
+          "hash": 1745379481,
+          "recordId": 4595,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Djinn Helmet Attachment",
+          "hash": 2281728834,
+          "recordId": 4943,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Cathedral Body Armour",
+          "hash": 956725885,
+          "recordId": 4047,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCathedralBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Silver-plated Dovecaller Wings",
+          "hash": 2175014833,
+          "recordId": 3717,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverplatedDovecallerWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Ash Gloves",
+          "hash": 252635211,
+          "recordId": 5649,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Knight of Aldur Boots",
+          "hash": 1567943414,
+          "recordId": 5492,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Vaal Chrono Seer Weapon Skin",
+          "hash": 2511093695,
+          "recordId": 5007,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVaalChronoSeerWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Originator's Character Effect",
+          "hash": 2518956319,
+          "recordId": 5249,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionOriginatorsCharacterEffect"
+        },
+        {
+          "slot": 33,
+          "slotLabel": "Hip attachment",
+          "name": "Magus Tome Hip Attachment",
+          "hash": 668155410,
+          "recordId": 5012,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionApprenticeWizardBookHipAttachment"
+        }
+      ],
+      "matched": 12,
+      "total": 12,
+      "unmatched": []
+    },
+    {
+      "id": "t38gugipvsj9di0hwre4ni5t",
+      "title": "Eater Of Abyss",
+      "author": "Zearas",
+      "game": "PoE 2",
+      "theme": "Eldritch",
+      "url": "https://poe.fashion/showcase/t38gugipvsj9di0hwre4ni5t",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Helmet of the Abyssal",
+          "hash": 597298703,
+          "recordId": 4950,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionStygianSkullHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Abyssal Fleshwarden Body Armour",
+          "hash": 2257610071,
+          "recordId": 4986,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalFleshwardenBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Cape of the Abyssal",
+          "hash": 310314151,
+          "recordId": 4953,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCapeOfTheAbyssal"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Abyssal Fleshwarden Gloves",
+          "hash": 4204674074,
+          "recordId": 4985,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalFleshwardenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Abyssal Fleshwarden Boots",
+          "hash": 23584851,
+          "recordId": 4984,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalFleshwardenBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Tukohama's Crusher Mace Skin",
+          "hash": 3115142516,
+          "recordId": 4614,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTukohamasCrusherMaceSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Tukohama's Crusher Mace Skin",
+          "hash": 3115142516,
+          "recordId": 4614,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTukohamasCrusherMaceSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Abyssal Weapon Effect",
+          "hash": 4172294648,
+          "recordId": 5222,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Abyssal Weapon Effect",
+          "hash": 4172294648,
+          "recordId": 5222,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Ghoul Character Effect",
+          "hash": 2325762287,
+          "recordId": 4484,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionGhoulCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Necrotic Footprints Effect",
+          "hash": 489657431,
+          "recordId": 178,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNecroticFootprints"
+        }
+      ],
+      "matched": 11,
+      "total": 11,
+      "unmatched": []
+    },
+    {
+      "id": "v91hg571oq22g527robekh0l",
+      "title": "Archon of Blight",
+      "author": "Zearas",
+      "game": "PoE 2",
+      "theme": "Steampunk",
+      "url": "https://poe.fashion/showcase/v91hg571oq22g527robekh0l",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Blightborn Helmet",
+          "hash": 1224141153,
+          "recordId": 5422,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBlightedHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Wendigo's Crown Helmet Attachment",
+          "hash": 1073538084,
+          "recordId": 5478,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWendigoCrownofHornsHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Phrecian Grand Magistrate Helmet Attachment",
+          "hash": 2523512524,
+          "recordId": 4882,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPhreciaGrandMagistrateHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Goblin Shaman Body Armour",
+          "hash": 2769328874,
+          "recordId": 4971,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoblinShamanBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Archon of Destruction Back Attachment",
+          "hash": 469309745,
+          "recordId": 5661,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Suffering Gloves",
+          "hash": 1403139748,
+          "recordId": 2780,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSufferingGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Destruction Boots",
+          "hash": 3843292036,
+          "recordId": 5658,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Destruction Weapon Skin",
+          "hash": 4034229892,
+          "recordId": 5662,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionWeaponSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Ghoul Character Effect",
+          "hash": 2325762287,
+          "recordId": 4484,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionGhoulCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Harmony Footprints Effect",
+          "hash": 1075541552,
+          "recordId": 3358,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHarmonyFootprintsEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "vira0jtgibnk9992myynykvw",
+      "title": "Chrononancy",
+      "author": "gatssuu",
+      "game": "PoE 2",
+      "theme": "Royal",
+      "url": "https://poe.fashion/showcase/vira0jtgibnk9992myynykvw",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Vaal Chrono Seer Helmet",
+          "hash": 318719016,
+          "recordId": 5002,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVaalChronoSeerHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Hallowed Cryptkeeper Helmet Attachment",
+          "hash": 1731512864,
+          "recordId": 4852,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedCryptkeeperHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Djinn Helmet Attachment",
+          "hash": 2281728834,
+          "recordId": 4943,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Porcelain Marionette Body Armour",
+          "hash": 291004701,
+          "recordId": 5154,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Frigid Stormborne Back Attachment",
+          "hash": 265228773,
+          "recordId": 5139,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Echoes of the Maven Gloves",
+          "hash": 2894805696,
+          "recordId": 5054,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Apostle of Justice Boots",
+          "hash": 2475808528,
+          "recordId": 4909,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionApostleOfJusticeBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Bronze Marionette Weapon Skin",
+          "hash": 2994284386,
+          "recordId": 5158,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeWeapon"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Verisium Weapon Effect",
+          "hash": 1527412194,
+          "recordId": 5427,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVerisiumWeaponEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "iarej39ercsgudhllmc50qu9",
+      "title": "Corrupted Divinity",
+      "author": "Bigpapa223",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/iarej39ercsgudhllmc50qu9",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Corruption Helmet",
+          "hash": 1538678604,
+          "recordId": 5632,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "High Templar's War Regalia Body Armour",
+          "hash": 1431804296,
+          "recordId": 5590,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDeepwaterAtlasPassBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Archon of Corruption Back Attachment",
+          "hash": 1514304520,
+          "recordId": 5636,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Corruption Gloves",
+          "hash": 2594621631,
+          "recordId": 5634,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Divinity Boots",
+          "hash": 258159927,
+          "recordId": 5666,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Core of Corruption Weapon Effect",
+          "hash": 2469400780,
+          "recordId": 5638,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofCorruptionWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divine Surge Character Effect",
+          "hash": 1834361768,
+          "recordId": 5418,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivineSurgeCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Blood Tendrils Footprints Effect",
+          "hash": 467403989,
+          "recordId": 4564,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBloodTendrilsFootprintsEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "q0weazpqnfhs9hk6uxgb95qa",
+      "title": "Frost Mage",
+      "author": "Weld RS",
+      "game": "PoE 2",
+      "theme": "Frost",
+      "url": "https://poe.fashion/showcase/q0weazpqnfhs9hk6uxgb95qa",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "The Stonefist Helmet",
+          "hash": 2218630026,
+          "recordId": 5507,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTheStonefistHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Frigid Stormborne Body Armour",
+          "hash": 1515376507,
+          "recordId": 5135,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Frigid Stormborne Back Attachment",
+          "hash": 265228773,
+          "recordId": 5139,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Arctic Gloves",
+          "hash": 2431158572,
+          "recordId": 408,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArcticGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Arctic Boots",
+          "hash": 3028688517,
+          "recordId": 407,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArcticBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Djinn Weapon Skin",
+          "hash": 1030433053,
+          "recordId": 4982,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Silver Avian Knight Weapon Skin",
+          "hash": 3999953951,
+          "recordId": 5580,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverAvianKnightWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Divergence Weapon Effect",
+          "hash": 4029942712,
+          "recordId": 3383,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivergenceWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Divergence Weapon Effect",
+          "hash": 4029942712,
+          "recordId": 3383,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivergenceWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Fracturing Character Effect",
+          "hash": 873790779,
+          "recordId": 4916,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionFracturingCharacterEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "axbdzek4suvdshk54w4svxo2",
+      "title": "The Crimson Ascendant",
+      "author": "Krangled Exile",
+      "game": "PoE 2",
+      "theme": "Holy",
+      "url": "https://poe.fashion/showcase/axbdzek4suvdshk54w4svxo2",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "The Stonefist Helmet",
+          "hash": 2218630026,
+          "recordId": 5507,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTheStonefistHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Liberator of Wraeclast Helmet Attachment",
+          "hash": 1745379481,
+          "recordId": 4595,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Liberator of Wraeclast Body Armour",
+          "hash": 2741530729,
+          "recordId": 4599,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Archon of Corruption Back Attachment",
+          "hash": 1514304520,
+          "recordId": 5636,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Divinity Gloves",
+          "hash": 3510858599,
+          "recordId": 5667,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Liberator of Wraeclast Boots",
+          "hash": 136685795,
+          "recordId": 4597,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Corruption Weapon Skin",
+          "hash": 3846057068,
+          "recordId": 5637,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Bloodsoaked Character Effect",
+          "hash": 351498662,
+          "recordId": 3663,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionBloodsoakedCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Locust Footprints Effect",
+          "hash": 1087266665,
+          "recordId": 5595,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLocustFootprintsEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "kgr7jd8deei970fphu3uq6dz",
+      "title": "The Hallowed Harbinger",
+      "author": "II Atlas II",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/kgr7jd8deei970fphu3uq6dz",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Knight of Divinity Helmet",
+          "hash": 319156024,
+          "recordId": 5458,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKnightofDivinityHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Djinn Helmet Attachment",
+          "hash": 2281728834,
+          "recordId": 4943,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDjinnHelmetAttachment"
+        },
+        {
+          "slot": 21,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Liberator of Wraeclast Helmet Attachment",
+          "hash": 1745379481,
+          "recordId": 4595,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Infernal Stormborne Body Armour",
+          "hash": 2325155850,
+          "recordId": 5136,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionInfernalStormborneHuntressBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Heritage Cloak",
+          "hash": 989195457,
+          "recordId": 3366,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHeritageCloak"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Divinity Gloves",
+          "hash": 3510858599,
+          "recordId": 5667,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Divinity Boots",
+          "hash": 258159927,
+          "recordId": 5666,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Stormborne Weapon Skin",
+          "hash": 1121048259,
+          "recordId": 5143,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionStormborneHuntressWeapon"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divine Surge Character Effect",
+          "hash": 1834361768,
+          "recordId": 5418,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivineSurgeCharacterEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "c4h4270xrsblcfhkoqxkjw18",
+      "title": "Vaal Shieldmaiden",
+      "author": "Marsius",
+      "game": "PoE 2",
+      "theme": "Vaal",
+      "url": "https://poe.fashion/showcase/c4h4270xrsblcfhkoqxkjw18",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Thaumaturge of the Vaal Helmet",
+          "hash": 1497868590,
+          "recordId": 4591,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionThaumaturgeoftheVaalHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Thaumaturge of the Vaal Body Armour",
+          "hash": 3154011073,
+          "recordId": 4594,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionThaumaturgeoftheVaalBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Gold Avian Knight Back Attachment",
+          "hash": 2604585997,
+          "recordId": 5579,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldAvianKnightBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Thaumaturge of the Vaal Gloves",
+          "hash": 4196597626,
+          "recordId": 4593,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionThaumaturgeoftheVaalGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Thaumaturge of the Vaal Boots",
+          "hash": 3442495214,
+          "recordId": 4592,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionThaumaturgeoftheVaalBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Tyranny's End Spear Skin",
+          "hash": 1635425180,
+          "recordId": 4609,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTyrannysEndSpearSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Destruction Weapon Skin",
+          "hash": 4034229892,
+          "recordId": 5662,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Phrecian Magistrate Weapon Effect",
+          "hash": 2087526039,
+          "recordId": 4884,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPhrecianMagistrateWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Onyx Oblivion Weapon Effect",
+          "hash": 1361247916,
+          "recordId": 3230,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOnyxOblivionWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Phrecian Magistrate Character Effect",
+          "hash": 2761386666,
+          "recordId": 4885,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionPhrecianMagistrateCharacterEffect"
+        }
+      ],
+      "matched": 10,
+      "total": 10,
+      "unmatched": []
+    },
+    {
+      "id": "wv9znn8988hwmwge1pvdnfy2",
+      "title": "Godskin Peeler",
+      "author": "brightoff",
+      "game": "PoE 2",
+      "theme": "Gothic",
+      "url": "https://poe.fashion/showcase/wv9znn8988hwmwge1pvdnfy2",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Fleshveil Marionette Helmet",
+          "hash": 2178602230,
+          "recordId": 5145,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMarionettesRevengeHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Wendigo's Crown Helmet Attachment",
+          "hash": 1073538084,
+          "recordId": 5478,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWendigoCrownofHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Fleshveil Marionette Body Armour",
+          "hash": 1589088060,
+          "recordId": 5148,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMarionettesRevengeBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Sacred Cryptkeeper Back Attachment",
+          "hash": 3864329724,
+          "recordId": 4853,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSacredCryptkeeperCloak"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Knight of Divinity Gloves",
+          "hash": 3197695334,
+          "recordId": 5460,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKnightofDivinityGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Fleshveil Marionette Boots",
+          "hash": 2042563573,
+          "recordId": 5146,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMarionettesRevengeBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Soulcore Weapon Effect",
+          "hash": 765125838,
+          "recordId": 4604,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSoulcoreWeaponEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Blood Tendrils Footprints Effect",
+          "hash": 467403989,
+          "recordId": 4564,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBloodTendrilsFootprintsEffect"
+        }
+      ],
+      "matched": 9,
+      "total": 9,
+      "unmatched": []
+    },
+    {
+      "id": "xjr0do9hsnohlap951vnhosn",
+      "title": "Marksman of Darkness",
+      "author": "Fisho",
+      "game": "PoE 2",
+      "theme": "Assassin",
+      "url": "https://poe.fashion/showcase/xjr0do9hsnohlap951vnhosn",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Darkshard Hood",
+          "hash": 457493207,
+          "recordId": 2874,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDarkshardHood"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Bone Horns Helmet Attachment",
+          "hash": 725186138,
+          "recordId": 5567,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBoneHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Silver Avian Knight Body Armour",
+          "hash": 2366932537,
+          "recordId": 5573,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverAvianKnightBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Silver Avian Knight Back Attachment",
+          "hash": 1964428220,
+          "recordId": 5578,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverAvianKnightBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Darkshard Gloves",
+          "hash": 3530201358,
+          "recordId": 2877,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDarkshardGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Darkshard Boots",
+          "hash": 407514150,
+          "recordId": 2876,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDarkshardBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Destruction Weapon Skin",
+          "hash": 4034229892,
+          "recordId": 5662,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Zarokh's Temporal Weapon Effect",
+          "hash": 1225460895,
+          "recordId": 5550,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionZarokhsTemporalWeaponEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Darkshard Footprints Effect",
+          "hash": 3101429977,
+          "recordId": 2885,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDarkshardFootprintsEffect"
+        }
+      ],
+      "matched": 9,
+      "total": 9,
+      "unmatched": []
+    },
+    {
+      "id": "oyq4iyw86vdjquvw05cugfr5",
+      "title": "Masked Lady Paladin",
+      "author": "AbAeterno",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/oyq4iyw86vdjquvw05cugfr5",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Rebirth Helmet",
+          "hash": 3597795595,
+          "recordId": 5673,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Phrecian Grand Magistrate Helmet Attachment",
+          "hash": 2523512524,
+          "recordId": 4882,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPhreciaGrandMagistrateHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Divine Paladin Body Armour",
+          "hash": 1454026668,
+          "recordId": 4492,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivinePaladinBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Frigid Stormborne Back Attachment",
+          "hash": 265228773,
+          "recordId": 5139,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Divine Paladin Gloves",
+          "hash": 4261758439,
+          "recordId": 4491,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivinePaladinGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Divine Paladin Boots",
+          "hash": 2773121260,
+          "recordId": 4490,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivinePaladinBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Overseer Footprints Effect",
+          "hash": 2101753708,
+          "recordId": 3028,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOverseerFootprintsEffect"
+        }
+      ],
+      "matched": 9,
+      "total": 9,
+      "unmatched": []
+    },
+    {
+      "id": "brsfctwlolu8zkvjv7beuxvo",
+      "title": "Molten Galactic Warrior",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/brsfctwlolu8zkvjv7beuxvo",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Pandemonium Hood",
+          "hash": 1906416023,
+          "recordId": 2440,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumHood"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Pandemonium Body Armour",
+          "hash": 4022762659,
+          "recordId": 2444,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Dark Fae Wings",
+          "hash": 2515066280,
+          "recordId": 4442,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBlackFaeLeafWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Nethermancer Gloves",
+          "hash": 3117272100,
+          "recordId": 4156,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNethermancerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Pandemonium Boots",
+          "hash": 255166386,
+          "recordId": 2442,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Direblade Weapon",
+          "hash": 573668850,
+          "recordId": 3237,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDirebladeWeapon"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Redemption Shield Skin",
+          "hash": 2424120131,
+          "recordId": 4619,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRedemptionShieldSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Astral Weapon Effect",
+          "hash": 2337654957,
+          "recordId": 3142,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAstralWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divergence Character Effect",
+          "hash": 1186904030,
+          "recordId": 3385,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivergenceCharacterEffect"
+        }
+      ],
+      "matched": 9,
+      "total": 9,
+      "unmatched": []
+    },
+    {
+      "id": "bmlx5g87lyrop0z6bzwahnqx",
+      "title": "Nivardens",
+      "author": "Marsius",
+      "game": "PoE 2",
+      "theme": "Fire",
+      "url": "https://poe.fashion/showcase/bmlx5g87lyrop0z6bzwahnqx",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Fire and Ice Helmet",
+          "hash": 3083937345,
+          "recordId": 910,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFireandIceHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Fire and Ice Body Armour",
+          "hash": 3228208420,
+          "recordId": 913,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFireandIceBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Vulcan Cloak",
+          "hash": 1537599328,
+          "recordId": 3432,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVulcanCloak"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Fire and Ice Gloves",
+          "hash": 3437328310,
+          "recordId": 912,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFireandIceGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Fire and Ice Boots",
+          "hash": 2021327029,
+          "recordId": 911,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFireandIceBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Vulcan Weapon",
+          "hash": 161870781,
+          "recordId": 3434,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVulcanWeapon"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Vulcan Shield",
+          "hash": 2002539212,
+          "recordId": 3433,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVulcanShield"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Brimstone Character Effect",
+          "hash": 3288129875,
+          "recordId": 3269,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionBrimstoneCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Arctic Footprints Effect",
+          "hash": 2374138758,
+          "recordId": 174,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArcticFootprints"
+        }
+      ],
+      "matched": 9,
+      "total": 9,
+      "unmatched": []
+    },
+    {
+      "id": "mtz88dkhdryewvfxy64cqbu0",
+      "title": "The Dreamer",
+      "author": "Marsius",
+      "game": "PoE 2",
+      "theme": "Spectral",
+      "url": "https://poe.fashion/showcase/mtz88dkhdryewvfxy64cqbu0",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Fractured Dreamer Helmet",
+          "hash": 2066944180,
+          "recordId": 4956,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Fractured Dreamer Body Armour",
+          "hash": 2479381796,
+          "recordId": 4959,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Fractured Dreamer Back Attachment",
+          "hash": 4069837820,
+          "recordId": 4965,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Fractured Dreamer Gloves",
+          "hash": 1893309114,
+          "recordId": 4958,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Fractured Dreamer Boots",
+          "hash": 2797952726,
+          "recordId": 4957,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Direblade Weapon",
+          "hash": 573668850,
+          "recordId": 3237,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDirebladeWeapon"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Runic Weapon Effect",
+          "hash": 1764670498,
+          "recordId": 5224,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRunicWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Fracturing Character Effect",
+          "hash": 873790779,
+          "recordId": 4916,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionFracturingCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Delirious Footprints Effect",
+          "hash": 344818828,
+          "recordId": 4170,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDeliriousFootprintsEffect"
+        }
+      ],
+      "matched": 9,
+      "total": 9,
+      "unmatched": []
+    },
+    {
+      "id": "xml49sledguvbb89p69tmh4e",
+      "title": "Angelic Matron",
+      "author": "Bigpapa223",
+      "game": "PoE 2",
+      "theme": "Celestial",
+      "url": "https://poe.fashion/showcase/xml49sledguvbb89p69tmh4e",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "High Templar's War Regalia Helmet",
+          "hash": 2212205584,
+          "recordId": 5587,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDeepwaterAtlasPassHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Halo of the Righteous Helmet Attachment",
+          "hash": 3625101350,
+          "recordId": 4629,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHaloOfTheRighteousHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Echoes of the Maven Body Armour",
+          "hash": 2831446745,
+          "recordId": 5055,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Midnight Pact Wings",
+          "hash": 646330544,
+          "recordId": 3036,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMidnightPactWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Echoes of the Maven Gloves",
+          "hash": 2894805696,
+          "recordId": 5054,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEchoesOfTheMavenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Orb Regalia Boots",
+          "hash": 45992605,
+          "recordId": 5399,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOrbRegaliaBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Divergence Footprints Effect",
+          "hash": 1410138388,
+          "recordId": 3384,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivergenceFootprintsEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "yi0hmdbns8rr8rlt6al2od0e",
+      "title": "Chosen of Nurgle",
+      "author": "Fisho",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/yi0hmdbns8rr8rlt6al2od0e",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Awakened Precursor Helmet",
+          "hash": 1853585573,
+          "recordId": 5105,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAwakenedPrecursorHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Wendigo's Crown Helmet Attachment",
+          "hash": 1073538084,
+          "recordId": 5478,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWendigoCrownofHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Plaguebearer Body Armour",
+          "hash": 3659189867,
+          "recordId": 5521,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Incarcerator's Restraints Back Attachment",
+          "hash": 4230460420,
+          "recordId": 5208,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionIncarceratorsRestraintsBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Awakened Precursor Gloves",
+          "hash": 2720949876,
+          "recordId": 5107,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAwakenedPrecursorGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Plaguebearer Boots",
+          "hash": 2848059463,
+          "recordId": 5519,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Plaguebearer Weapon Effect",
+          "hash": 3024838069,
+          "recordId": 5526,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerWeaponEffect"
+        },
+        {
+          "slot": 5,
+          "slotLabel": "Weapon effect (right)",
+          "name": "Plaguebearer Weapon Effect",
+          "hash": 3024838069,
+          "recordId": 5526,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "j7ztgzpitx9uaeusn3idk8kk",
+      "title": "Exotic Merchant",
+      "author": "Drevn",
+      "game": "PoE 2",
+      "theme": "Royal",
+      "url": "https://poe.fashion/showcase/j7ztgzpitx9uaeusn3idk8kk",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Grand Curator of Wisdom Helmet",
+          "hash": 4241600489,
+          "recordId": 5383,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGrandCuratorOfWisdomHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Atlantis Body Armour",
+          "hash": 1847239402,
+          "recordId": 3207,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAtlantisBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Travelling Wisdom Back Attachment",
+          "hash": 262011199,
+          "recordId": 5387,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTravellingWisdomBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Liberator of Wraeclast Gloves",
+          "hash": 3345381043,
+          "recordId": 4598,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Kalguuran Seafarer Boots",
+          "hash": 2920576481,
+          "recordId": 5110,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKalguuranSeafarerBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Remidus Weapon Skin",
+          "hash": 1872670812,
+          "recordId": 5537,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Remidus Weapon Skin",
+          "hash": 1872670812,
+          "recordId": 5537,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Mirage Weapon Effect",
+          "hash": 1570221918,
+          "recordId": 5211,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMirageWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "mcebv754fb5fsjoy7c66grtm",
+      "title": "Fallen Witch",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/mcebv754fb5fsjoy7c66grtm",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Pandemonium Helmet",
+          "hash": 2407341988,
+          "recordId": 2441,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Legion Commander Back Attachment",
+          "hash": 587293867,
+          "recordId": 4464,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLegionCommanderBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Corruption Weapon Skin",
+          "hash": 3846057068,
+          "recordId": 5637,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Soulcore Weapon Effect",
+          "hash": 765125838,
+          "recordId": 4604,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSoulcoreWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "mjxq1g31jl8ck66934j5bzsj",
+      "title": "Goblin Squid Games",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/mjxq1g31jl8ck66934j5bzsj",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Eldritch-touched Assassin Helmet",
+          "hash": 2997746871,
+          "recordId": 5450,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Eldritch-touched Assassin Body Armour",
+          "hash": 3576447909,
+          "recordId": 5453,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Eldritch-touched Assassin Back Attachment",
+          "hash": 3510928916,
+          "recordId": 5455,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Eldritch-touched Assassin Weapon Skin",
+          "hash": 2034241390,
+          "recordId": 5457,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Corruption Weapon Effect",
+          "hash": 2469400780,
+          "recordId": 5638,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofCorruptionWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "vadeytpulelimoospufc3oix",
+      "title": "Green Knight",
+      "author": "HOOVY POTTER",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/vadeytpulelimoospufc3oix",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Rebirth Helmet",
+          "hash": 3597795595,
+          "recordId": 5673,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Gold Avian Knight Body Armour",
+          "hash": 3374686934,
+          "recordId": 5577,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldAvianKnightBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Gold Avian Knight Back Attachment",
+          "hash": 2604585997,
+          "recordId": 5579,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldAvianKnightBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Divinity Gloves",
+          "hash": 3510858599,
+          "recordId": 5667,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Divinity Boots",
+          "hash": 258159927,
+          "recordId": 5666,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divine Surge Character Effect",
+          "hash": 1834361768,
+          "recordId": 5418,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivineSurgeCharacterEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "iu186wxbjwgtp9x8l2jjhaw4",
+      "title": "Hooded One",
+      "author": "gatssuu",
+      "game": "PoE 2",
+      "theme": "Eldritch",
+      "url": "https://poe.fashion/showcase/iu186wxbjwgtp9x8l2jjhaw4",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of the Atlas Helmet",
+          "hash": 2965869235,
+          "recordId": 4900,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonoftheAtlasHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Smoking Pipe Helmet Attachment",
+          "hash": 3752659764,
+          "recordId": 5118,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSmokingPipeHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of the Atlas Body Armour",
+          "hash": 1378686787,
+          "recordId": 4903,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonoftheAtlasBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Midnight Pact Wings",
+          "hash": 646330544,
+          "recordId": 3036,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMidnightPactWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Fractured Dreamer Gloves",
+          "hash": 1893309114,
+          "recordId": 4958,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Grand Verdant Magus Boots",
+          "hash": 3497056800,
+          "recordId": 5026,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGrandVerdantMagusBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Stormborne Weapon Skin",
+          "hash": 1121048259,
+          "recordId": 5143,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionStormborneHuntressWeapon"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Vampire's Weapon Effect",
+          "hash": 3197561244,
+          "recordId": 5376,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVampiricWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "et9f9mhpq4mkliz19qlt3yiu",
+      "title": "Keeper of knowledge",
+      "author": "valencio",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/et9f9mhpq4mkliz19qlt3yiu",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Hallowed Keeper Helmet",
+          "hash": 1611799979,
+          "recordId": 4782,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedKeeperHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 2",
+          "name": "Wendigo's Crown Helmet Attachment",
+          "hash": 1073538084,
+          "recordId": 5478,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWendigoCrownofHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Hallowed Keeper Body Armour",
+          "hash": 559551646,
+          "recordId": 4785,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedKeeperBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Hallowed Keeper Gloves",
+          "hash": 861296929,
+          "recordId": 4784,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedKeeperGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Hallowed Keeper Boots",
+          "hash": 4094997137,
+          "recordId": 4783,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedKeeperBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Gold Avian Knight Weapon Skin",
+          "hash": 2975973976,
+          "recordId": 5581,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldenAvianKnightWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Mirage Weapon Effect",
+          "hash": 1570221918,
+          "recordId": 5211,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMirageWeaponEffect"
+        },
+        {
+          "slot": 33,
+          "slotLabel": "Hip attachment",
+          "name": "Magus Tome Hip Attachment",
+          "hash": 668155410,
+          "recordId": 5012,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionApprenticeWizardBookHipAttachment"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "el4eeznop63smswv6sbkmlt3",
+      "title": "King of the rats",
+      "author": "PraiseLeToucan",
+      "game": "PoE 2",
+      "theme": "Beast",
+      "url": "https://poe.fashion/showcase/el4eeznop63smswv6sbkmlt3",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Scavenger Hood",
+          "hash": 1684880044,
+          "recordId": 3003,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScavengerHood"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Smoking Pipe Helmet Attachment",
+          "hash": 3752659764,
+          "recordId": 5118,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSmokingPipeHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Lord of Ogham Body Armour",
+          "hash": 1278832388,
+          "recordId": 4586,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Nocturne Watchmen Gloves",
+          "hash": 1406192336,
+          "recordId": 5553,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWatchmenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Lord of Ogham Boots",
+          "hash": 2459898924,
+          "recordId": 4584,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Exsanguinator Weapon Effect",
+          "hash": 1398758852,
+          "recordId": 5210,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExsanguinatorWeaponEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Scavenger Footprints Effect",
+          "hash": 1150816243,
+          "recordId": 3014,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScavengerFootprintsEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "lckuib3sg6trctavctajynqs",
+      "title": "Mouth of Corruption",
+      "author": "Bigpapa223",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/lckuib3sg6trctavctajynqs",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Corruption Helmet",
+          "hash": 1538678604,
+          "recordId": 5632,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of the Atlas Body Armour",
+          "hash": 1378686787,
+          "recordId": 4903,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonoftheAtlasBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Hands of Xesht Back Attachment",
+          "hash": 1815188679,
+          "recordId": 4626,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGigaHandsBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Hallowed Cryptkeeper Gloves",
+          "hash": 3937462459,
+          "recordId": 4849,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedCryptkeeperGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Cruel Trarthan Executioner Boots",
+          "hash": 4228989845,
+          "recordId": 4842,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Abyssal Weapon Effect",
+          "hash": 4172294648,
+          "recordId": 5222,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Breachlord's Claw Character Effect",
+          "hash": 3215042814,
+          "recordId": 5045,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionBreachHandsCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Necrotic Footprints Effect",
+          "hash": 489657431,
+          "recordId": 178,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNecroticFootprints"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "s44vud72izokrudhzrbo6wzk",
+      "title": "Nature's Guardian",
+      "author": "Drevn",
+      "game": "PoE 2",
+      "theme": "Nature",
+      "url": "https://poe.fashion/showcase/s44vud72izokrudhzrbo6wzk",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Seer of the Maji Helmet",
+          "hash": 1705184252,
+          "recordId": 5600,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSeerOfTheMajiHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Smoking Pipe Helmet Attachment",
+          "hash": 3752659764,
+          "recordId": 5118,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSmokingPipeHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Seer of the Maji Body Armour",
+          "hash": 975570246,
+          "recordId": 5603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSeerOfTheMajiBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Grand Verdant Magus Back Attachment",
+          "hash": 3915203176,
+          "recordId": 5029,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGrandVerdantMagusBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Rebirth Gloves",
+          "hash": 440814724,
+          "recordId": 5675,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Seer of the Maji Boots",
+          "hash": 3261578333,
+          "recordId": 5601,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSeerOfTheMajiBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Exile's Staff",
+          "hash": 1057684087,
+          "recordId": 4942,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExilesStaff"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Nightfowl Weapon Effect",
+          "hash": 3666297230,
+          "recordId": 5686,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "lnxw3gn3ir8hrym5lisa0zzu",
+      "title": "Silver Divinity",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/lnxw3gn3ir8hrym5lisa0zzu",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Divinity Helmet",
+          "hash": 3713052270,
+          "recordId": 5665,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Porcelain Marionette Body Armour",
+          "hash": 291004701,
+          "recordId": 5154,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Divine Paladin Back Attachment",
+          "hash": 3762319341,
+          "recordId": 4493,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDivinePaladinBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Porcelain Marionette Gloves",
+          "hash": 877797986,
+          "recordId": 5153,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Porcelain Marionette Boots",
+          "hash": 4198162161,
+          "recordId": 5152,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Corruption Weapon Skin",
+          "hash": 3846057068,
+          "recordId": 5637,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divine Surge Character Effect",
+          "hash": 1834361768,
+          "recordId": 5418,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivineSurgeCharacterEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "gt7jrpkqwoixkp9ul2poqdka",
+      "title": "The Breach Conqueror",
+      "author": "Pluteus",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/gt7jrpkqwoixkp9ul2poqdka",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Watcher's Wrath Helmet",
+          "hash": 898493131,
+          "recordId": 4904,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWatchersWrathHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Halo of the Righteous Helmet Attachment",
+          "hash": 3625101350,
+          "recordId": 4629,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHaloOfTheRighteousHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Watcher's Wrath Body Armour",
+          "hash": 1660778585,
+          "recordId": 4907,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWatchersWrathBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Hands of Xesht Back Attachment",
+          "hash": 1815188679,
+          "recordId": 4626,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGigaHandsBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Watcher's Wrath Gloves",
+          "hash": 1279949582,
+          "recordId": 4906,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWatchersWrathGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Watcher's Wrath Boots",
+          "hash": 1308879021,
+          "recordId": 4905,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWatchersWrathBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Watchmen Weapon Skin",
+          "hash": 3026862014,
+          "recordId": 5561,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWeaponSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Breachlord's Claw Character Effect",
+          "hash": 3215042814,
+          "recordId": 5045,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionBreachHandsCharacterEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "dv90zteo2q0y5zjjcd834dom",
+      "title": "The Final Bastion",
+      "author": "Danklin",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/dv90zteo2q0y5zjjcd834dom",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Knight of Divinity Helmet",
+          "hash": 319156024,
+          "recordId": 5458,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKnightofDivinityHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Coliseum Helmet Attachment",
+          "hash": 2621709725,
+          "recordId": 1544,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionColiseumHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Divinity Body Armour",
+          "hash": 4183936068,
+          "recordId": 5668,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "High Templar's War Regalia Gloves",
+          "hash": 3359748373,
+          "recordId": 5589,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDeepwaterAtlasPassGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Liberator of Wraeclast Boots",
+          "hash": 136685795,
+          "recordId": 4597,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "miyi26fagfgi0ic2g1vjoq3d",
+      "title": "The Prisoner",
+      "author": "Pluteus",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/miyi26fagfgi0ic2g1vjoq3d",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Shackled Immortal Helmet",
+          "hash": 3859867379,
+          "recordId": 4191,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Shackled Immortal Body Armour",
+          "hash": 587837076,
+          "recordId": 4194,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Nightfowl Back Attachment",
+          "hash": 1283449757,
+          "recordId": 5683,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Shackled Immortal Gloves",
+          "hash": 2255814915,
+          "recordId": 4193,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Knight of Aldur Boots",
+          "hash": 1567943414,
+          "recordId": 5492,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Nightfowl Weapon Effect",
+          "hash": 3666297230,
+          "recordId": 5686,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Stygian Ghoul Character Effect",
+          "hash": 2901887325,
+          "recordId": 4487,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionStygianGhoulCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Misery Footprints Effect",
+          "hash": 3633524338,
+          "recordId": 2803,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMiseryFootprintsEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "tlesylgoglliyggogs271ql4",
+      "title": "Vampire Lord",
+      "author": "HOOVY POTTER",
+      "game": "PoE 2",
+      "theme": "Vampiric",
+      "url": "https://poe.fashion/showcase/tlesylgoglliyggogs271ql4",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "The Stonefist Helmet",
+          "hash": 2218630026,
+          "recordId": 5507,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTheStonefistHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Golden Horns Helmet Attachment",
+          "hash": 4191321445,
+          "recordId": 5568,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldenHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Elite Bloodreaver Body Armour",
+          "hash": 2312850305,
+          "recordId": 5443,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Elite Bloodreaver Gloves",
+          "hash": 925483912,
+          "recordId": 5442,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Elite Bloodreaver Boots",
+          "hash": 3594174041,
+          "recordId": 5441,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Exsanguinator Weapon Effect",
+          "hash": 1398758852,
+          "recordId": 5210,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExsanguinatorWeaponEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Blood Tendrils Footprints Effect",
+          "hash": 467403989,
+          "recordId": 4564,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBloodTendrilsFootprintsEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "f7eix0u1lopcl6wqoyudrvxu",
+      "title": "Vengeful Paladin",
+      "author": "Marlon",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/f7eix0u1lopcl6wqoyudrvxu",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Hallowed Cryptkeeper Helmet",
+          "hash": 3772207179,
+          "recordId": 4847,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedCryptkeeperHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Coliseum Helmet Attachment",
+          "hash": 2621709725,
+          "recordId": 1544,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionColiseumHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Divinity Body Armour",
+          "hash": 4183936068,
+          "recordId": 5668,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "High Templar's War Regalia Gloves",
+          "hash": 3359748373,
+          "recordId": 5589,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDeepwaterAtlasPassGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Hallowed Cryptkeeper Boots",
+          "hash": 417255917,
+          "recordId": 4848,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHallowedCryptkeeperBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        }
+      ],
+      "matched": 8,
+      "total": 8,
+      "unmatched": []
+    },
+    {
+      "id": "o3f1f4p0g2e2yb5m32l50znf",
+      "title": "Cinderborn",
+      "author": "Zearas",
+      "game": "PoE 2",
+      "theme": "Fire",
+      "url": "https://poe.fashion/showcase/o3f1f4p0g2e2yb5m32l50znf",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Eldritch-touched Assassin Helmet",
+          "hash": 2997746871,
+          "recordId": 5450,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Ash Body Armour",
+          "hash": 3673807467,
+          "recordId": 5650,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Archon of Ash Back Attachment",
+          "hash": 738439996,
+          "recordId": 5655,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshBackAttachment"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Ash Boots",
+          "hash": 2965461568,
+          "recordId": 5648,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Fractured Dreamer Weapon Skin",
+          "hash": 970630933,
+          "recordId": 4980,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Ash Weapon Skin",
+          "hash": 439320314,
+          "recordId": 5651,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshWeaponSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Ghoul Character Effect",
+          "hash": 2325762287,
+          "recordId": 4484,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionGhoulCharacterEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "g5sckbn18pl8rkqgswjt3k0m",
+      "title": "Daywalker",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/g5sckbn18pl8rkqgswjt3k0m",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Stormborne Helmet",
+          "hash": 2194964933,
+          "recordId": 5132,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionStormborneHuntressHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Corruption Body Armour",
+          "hash": 2325925815,
+          "recordId": 5635,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Scarlet Watchmen Back Attachment",
+          "hash": 1276734558,
+          "recordId": 5560,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScarletWatchmenBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Exile's Staff",
+          "hash": 1057684087,
+          "recordId": 4942,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExilesStaff"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Soulcore Weapon Effect",
+          "hash": 765125838,
+          "recordId": 4604,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSoulcoreWeaponEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "ic0eo2pepepmgcvgardlocmo",
+      "title": "Demon of Rebirth",
+      "author": "Pascal",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/ic0eo2pepepmgcvgardlocmo",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Rebirth Helmet",
+          "hash": 3597795595,
+          "recordId": 5673,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Pandemonium Body Armour",
+          "hash": 4022762659,
+          "recordId": 2444,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Hands of Xesht Back Attachment",
+          "hash": 1815188679,
+          "recordId": 4626,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGigaHandsBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Pandemonium Gloves",
+          "hash": 2383504952,
+          "recordId": 2443,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Pandemonium Boots",
+          "hash": 255166386,
+          "recordId": 2442,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumBoots"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divergence Character Effect",
+          "hash": 1186904030,
+          "recordId": 3385,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivergenceCharacterEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "cko1u5cvgbafvcjrrhoxey8z",
+      "title": "Divine White Archer",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/cko1u5cvgbafvcjrrhoxey8z",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Divinity Helmet",
+          "hash": 3713052270,
+          "recordId": 5665,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Black and White Body Armour",
+          "hash": 3578012777,
+          "recordId": 2213,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBlackandWhiteBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Alabaster Gargoyle Wings",
+          "hash": 3814221401,
+          "recordId": 3263,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAlabasterGargoyleWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Black and White Gloves",
+          "hash": 1658547311,
+          "recordId": 2212,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBlackandWhiteGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Black and White Boots",
+          "hash": 2588235327,
+          "recordId": 2211,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBlackandWhiteBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Ash Weapon Skin",
+          "hash": 439320314,
+          "recordId": 5651,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Remidus Knight Weapon Effect",
+          "hash": 1298565052,
+          "recordId": 5540,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightWeaponEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "gru7nak9m2b6llknhkaehvlq",
+      "title": "Divinity",
+      "author": "Shiroken",
+      "game": "PoE 2",
+      "theme": "Holy",
+      "url": "https://poe.fashion/showcase/gru7nak9m2b6llknhkaehvlq",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Angelic Hood",
+          "hash": 1335256600,
+          "recordId": 2409,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAngelicHood"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Halo of the Righteous Helmet Attachment",
+          "hash": 3625101350,
+          "recordId": 4629,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHaloOfTheRighteousHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Angelic Body Armour",
+          "hash": 4071333081,
+          "recordId": 2413,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAngelicBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Sunprism Wings",
+          "hash": 1660546623,
+          "recordId": 3138,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSunprismWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Angelic Gloves",
+          "hash": 1207092369,
+          "recordId": 2412,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAngelicGloves"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Lost Treasure Weapon Skin",
+          "hash": 307063912,
+          "recordId": 5113,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSeaRaiderWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Gold Fluttering Scarab Shield",
+          "hash": 830717334,
+          "recordId": 4537,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldFlutteringScarabShield"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "t09mpatn54pryhgvdmjrn7es",
+      "title": "Ezomyte Winter",
+      "author": "Vian Volaeus",
+      "game": "PoE 2",
+      "theme": "Beast",
+      "url": "https://poe.fashion/showcase/t09mpatn54pryhgvdmjrn7es",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Lord of Ogham Helmet",
+          "hash": 1795222644,
+          "recordId": 4583,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Assassin Body Armour",
+          "hash": 4050500382,
+          "recordId": 1670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAssassinBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Nightfowl Back Attachment",
+          "hash": 1283449757,
+          "recordId": 5683,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Arachnamagus Gloves",
+          "hash": 2859108863,
+          "recordId": 3899,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArachnamagusGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Arachnamagus Boots",
+          "hash": 1665604257,
+          "recordId": 3898,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArachnamagusBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Siren Weapon",
+          "hash": 1202103838,
+          "recordId": 3182,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSirenWeapon"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "uijc9bj1nxf6r96ejzl96dt9",
+      "title": "Levitating Plague Hand",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/uijc9bj1nxf6r96ejzl96dt9",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Remidus Knight Helmet",
+          "hash": 3826992669,
+          "recordId": 5533,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "King of the Faridun Body Armour",
+          "hash": 3341310162,
+          "recordId": 4590,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKingoftheFaridunBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Hands of Xesht Back Attachment",
+          "hash": 1815188679,
+          "recordId": 4626,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGigaHandsBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "King of the Faridun Gloves",
+          "hash": 2659320244,
+          "recordId": 4589,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKingoftheFaridunGloves"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Lich's Gaze Shield",
+          "hash": 1196451581,
+          "recordId": 4952,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLichsGazeShield"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Plaguebearer Weapon Effect",
+          "hash": 3024838069,
+          "recordId": 5526,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerWeaponEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "pqc3ldmkxm3nn1qxq5n4vqee",
+      "title": "Mechanical Witchhunter",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/pqc3ldmkxm3nn1qxq5n4vqee",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Wide-brimmed Witch Hat",
+          "hash": 701034687,
+          "recordId": 5010,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBigWitchHat"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Nocturne Watchmen Body Armour",
+          "hash": 1117489527,
+          "recordId": 5554,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWatchmenBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Liberator of Wraeclast Back Attachment",
+          "hash": 269381907,
+          "recordId": 4600,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Nocturne Watchmen Gloves",
+          "hash": 1406192336,
+          "recordId": 5553,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWatchmenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Deliverance Crossbow Skin",
+          "hash": 3936616141,
+          "recordId": 4617,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDeliveranceCrossbowSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divine Surge Character Effect",
+          "hash": 1834361768,
+          "recordId": 5418,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivineSurgeCharacterEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "qrwnz5ziw2z6cyndn7sorq22",
+      "title": "Nightfall's acolyte",
+      "author": "PraiseLeToucan",
+      "game": "PoE 2",
+      "theme": "Celestial",
+      "url": "https://poe.fashion/showcase/qrwnz5ziw2z6cyndn7sorq22",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Nightfall Helmet",
+          "hash": 3001534175,
+          "recordId": 2588,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfallHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Halo of the Righteous Helmet Attachment",
+          "hash": 3625101350,
+          "recordId": 4629,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHaloOfTheRighteousHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Nightfall Body Armour",
+          "hash": 2855303320,
+          "recordId": 2591,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfallBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Nightfall Gloves",
+          "hash": 2767177681,
+          "recordId": 2590,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfallGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Nightfall Boots",
+          "hash": 2875688216,
+          "recordId": 2589,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfallBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Nightfowl Weapon Effect",
+          "hash": 3666297230,
+          "recordId": 5686,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlWeaponEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Nightfall Footprints Effect",
+          "hash": 470016700,
+          "recordId": 2597,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfallFootprintsEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "grr233hbe946hh4llrypmd6z",
+      "title": "Plaguebearer Sentinel",
+      "author": "Atziricus",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/grr233hbe946hh4llrypmd6z",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Gold Avian Knight Helmet",
+          "hash": 1665013959,
+          "recordId": 5574,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldAvianKnightHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Plaguebearer Body Armour",
+          "hash": 3659189867,
+          "recordId": 5521,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Plaguebearer Gloves",
+          "hash": 2874893470,
+          "recordId": 5520,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Plaguebearer Boots",
+          "hash": 2848059463,
+          "recordId": 5519,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlaguebearerBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Gold Avian Knight Weapon Skin",
+          "hash": 2975973976,
+          "recordId": 5581,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldenAvianKnightWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Plague Weapon Skin",
+          "hash": 1124861121,
+          "recordId": 5525,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPlagueWeaponSkin"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "umdxb718sdcnzjo1b28gyfhq",
+      "title": "The Autumn Knight",
+      "author": "Fisho",
+      "game": "PoE 2",
+      "theme": "Nature",
+      "url": "https://poe.fashion/showcase/umdxb718sdcnzjo1b28gyfhq",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Rebirth Helmet",
+          "hash": 3597795595,
+          "recordId": 5673,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Gold Avian Knight Body Armour",
+          "hash": 3374686934,
+          "recordId": 5577,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoldAvianKnightBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Archon of Rebirth Back Attachment",
+          "hash": 1623833963,
+          "recordId": 5677,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Rebirth Gloves",
+          "hash": 440814724,
+          "recordId": 5675,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthGloves"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Rebirth Weapon Skin",
+          "hash": 1076924332,
+          "recordId": 5678,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofRebirthWeaponSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divine Surge Character Effect",
+          "hash": 1834361768,
+          "recordId": 5418,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivineSurgeCharacterEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "k33uhkoh74goym05fok02z4d",
+      "title": "The Crimson Sovereign",
+      "author": "Zearas",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/k33uhkoh74goym05fok02z4d",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Skull of Undeath",
+          "hash": 4206262166,
+          "recordId": 4875,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCatarinaHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Eradicator of Decay Body Armour",
+          "hash": 3075139298,
+          "recordId": 5405,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEradicatorOfDecayBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Cruel Trarthan Executioner Back Attachment",
+          "hash": 1023089954,
+          "recordId": 4845,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Destruction Gloves",
+          "hash": 2076778667,
+          "recordId": 5659,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Destruction Boots",
+          "hash": 3843292036,
+          "recordId": 5658,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Soulcore Weapon Effect",
+          "hash": 765125838,
+          "recordId": 4604,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSoulcoreWeaponEffect"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Ghoul Character Effect",
+          "hash": 2325762287,
+          "recordId": 4484,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionGhoulCharacterEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "pp2tx0kikxt7e0mqryqg6099",
+      "title": "Underworld Rat King",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/pp2tx0kikxt7e0mqryqg6099",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Scavenger Hood",
+          "hash": 1684880044,
+          "recordId": 3003,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScavengerHood"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Nethermancer Body Armour",
+          "hash": 4004441528,
+          "recordId": 4157,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNethermancerBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Chaotic Stormborne Back Attachment",
+          "hash": 1238370526,
+          "recordId": 5142,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionChaoticStormborneHuntressBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Nethermancer Gloves",
+          "hash": 3117272100,
+          "recordId": 4156,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNethermancerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Nethermancer Boots",
+          "hash": 3298096823,
+          "recordId": 4155,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNethermancerBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Ash Weapon Skin",
+          "hash": 439320314,
+          "recordId": 5651,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Soulcore Weapon Effect",
+          "hash": 765125838,
+          "recordId": 4604,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSoulcoreWeaponEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "y3h14249z926w6vcogrfgg6t",
+      "title": "Unholy Priestess",
+      "author": "brightoff",
+      "game": "PoE 2",
+      "theme": "Holy",
+      "url": "https://poe.fashion/showcase/y3h14249z926w6vcogrfgg6t",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Divinity Helmet",
+          "hash": 3713052270,
+          "recordId": 5665,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Arachnamagus Body Armour",
+          "hash": 1501718903,
+          "recordId": 3900,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArachnamagusBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Cruel Trarthan Executioner Gloves",
+          "hash": 1990671670,
+          "recordId": 4843,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of Destruction Boots",
+          "hash": 3843292036,
+          "recordId": 5658,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Remidus Weapon Skin",
+          "hash": 1872670812,
+          "recordId": 5537,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusWeaponSkin"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Divinity Weapon Skin",
+          "hash": 2251546574,
+          "recordId": 5669,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDivinityWeaponSkin"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Core of Divinity Weapon Effect",
+          "hash": 3874720417,
+          "recordId": 5670,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCoreofDivinityWeaponEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "luheykf5yetdtao5jot6bcsa",
+      "title": "Vivid Witch hunter",
+      "author": "Arthaloss",
+      "game": "PoE 2",
+      "theme": "Gothic",
+      "url": "https://poe.fashion/showcase/luheykf5yetdtao5jot6bcsa",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Corrupted Wendigo Helmet",
+          "hash": 2043621035,
+          "recordId": 5465,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Scarlet Watchmen Body Armour",
+          "hash": 3489308945,
+          "recordId": 5558,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScarletWatchmenBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Nautical Explorer Back Attachment",
+          "hash": 1560300470,
+          "recordId": 5598,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNauticalExplorerBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Cruel Trarthan Executioner Gloves",
+          "hash": 1990671670,
+          "recordId": 4843,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Witchhunter Boots",
+          "hash": 526667534,
+          "recordId": 4686,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWitchhunterBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Exile's Staff",
+          "hash": 1057684087,
+          "recordId": 4942,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExilesStaff"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Nightfowl Weapon Effect",
+          "hash": 3666297230,
+          "recordId": 5686,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlWeaponEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "s6mi9jpwsxvwl0v655ckse10",
+      "title": "Void bird",
+      "author": "HOOVY POTTER",
+      "game": "PoE 2",
+      "theme": "Void",
+      "url": "https://poe.fashion/showcase/s6mi9jpwsxvwl0v655ckse10",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Silver Avian Knight Helmet",
+          "hash": 3374768663,
+          "recordId": 5570,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverAvianKnightHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Bone Horns Helmet Attachment",
+          "hash": 725186138,
+          "recordId": 5567,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBoneHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Feathered Wendigo Body Armour",
+          "hash": 596344048,
+          "recordId": 5472,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFeatheredWendigoBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Nightfowl Back Attachment",
+          "hash": 1283449757,
+          "recordId": 5683,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "King of the Faridun Gloves",
+          "hash": 2659320244,
+          "recordId": 4589,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKingoftheFaridunGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "King of the Faridun Boots",
+          "hash": 3837935107,
+          "recordId": 4588,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKingoftheFaridunBoots"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divergence Character Effect",
+          "hash": 1186904030,
+          "recordId": 3385,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivergenceCharacterEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "vfp60m5c1ihpskb05qyas3ax",
+      "title": "Watcher's nightmare",
+      "author": "Atziricus",
+      "game": "PoE 2",
+      "theme": "Vampiric",
+      "url": "https://poe.fashion/showcase/vfp60m5c1ihpskb05qyas3ax",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Watcher's Wrath Helmet",
+          "hash": 898493131,
+          "recordId": 4904,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWatchersWrathHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Scavenger Body Armour",
+          "hash": 3478598185,
+          "recordId": 3007,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScavengerBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Scarlet Watchmen Gloves",
+          "hash": 390056371,
+          "recordId": 5557,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScarletWatchmenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Scarlet Watchmen Boots",
+          "hash": 1722630843,
+          "recordId": 5556,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScarletWatchmenBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Watchmen Weapon Skin",
+          "hash": 3026862014,
+          "recordId": 5561,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWeaponSkin"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Breachlord's Claw Character Effect",
+          "hash": 3215042814,
+          "recordId": 5045,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionBreachHandsCharacterEffect"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Wild Footprints Effect",
+          "hash": 2534774391,
+          "recordId": 1893,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWildFootprintsEffect"
+        }
+      ],
+      "matched": 7,
+      "total": 7,
+      "unmatched": []
+    },
+    {
+      "id": "zqva5xz55s9io32bzm9p37o8",
+      "title": "Asura Dreamer",
+      "author": "Pascal",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/zqva5xz55s9io32bzm9p37o8",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "The Stonefist Helmet",
+          "hash": 2218630026,
+          "recordId": 5507,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTheStonefistHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Smouldering Horns Helmet Attachment",
+          "hash": 2925223319,
+          "recordId": 5569,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSmoulderingHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Fractured Dreamer Body Armour",
+          "hash": 2479381796,
+          "recordId": 4959,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFracturedDreamerBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Elite Bloodreaver Back Attachment",
+          "hash": 215797365,
+          "recordId": 5444,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of the Atlas Gloves",
+          "hash": 1167471459,
+          "recordId": 4902,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonoftheAtlasGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Archon of the Atlas Boots",
+          "hash": 520406261,
+          "recordId": 4901,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonoftheAtlasBoots"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "kqvhh8ezpiu9chf106lfmjiq",
+      "title": "Bone Wendigo",
+      "author": "Mitch",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/kqvhh8ezpiu9chf106lfmjiq",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Archon of Corruption Helmet",
+          "hash": 1538678604,
+          "recordId": 5632,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Corrupted Wendigo Body Armour",
+          "hash": 3131310308,
+          "recordId": 5468,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Arbiter of Divinity Wings",
+          "hash": 708395831,
+          "recordId": 5420,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArbiterofDivinityWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Ash Gloves",
+          "hash": 252635211,
+          "recordId": 5649,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Corrupted Wendigo Boots",
+          "hash": 1815953498,
+          "recordId": 5466,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Archon of Corruption Weapon Skin",
+          "hash": 3846057068,
+          "recordId": 5637,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofCorruptionWeaponSkin"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "rd71x7kpes34quynyyalc0uz",
+      "title": "Eternal Watchman",
+      "author": "Drevn",
+      "game": "PoE 2",
+      "theme": "Gothic",
+      "url": "https://poe.fashion/showcase/rd71x7kpes34quynyyalc0uz",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Nocturne Watchmen Helmet",
+          "hash": 522412644,
+          "recordId": 5551,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWatchmenHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Remidus Knight Body Armour",
+          "hash": 3386777490,
+          "recordId": 5536,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Exile's Cloak",
+          "hash": 2989301194,
+          "recordId": 4954,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExilesCloak"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Grand Curator of Wisdom Gloves",
+          "hash": 2924255908,
+          "recordId": 5385,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGrandCuratorOfWisdomGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Nocturne Watchmen Boots",
+          "hash": 483121058,
+          "recordId": 5552,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWatchmenBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Watchmen Weapon Skin",
+          "hash": 3026862014,
+          "recordId": 5561,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNocturneWeaponSkin"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "nyxwpsqqy9lw8m2wye8fm6bo",
+      "title": "Faceless Guardian",
+      "author": "Pr0st",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/nyxwpsqqy9lw8m2wye8fm6bo",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Lightbringer Hood",
+          "hash": 3017309588,
+          "recordId": 2858,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLightbringerHood"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Frigid Stormborne Body Armour",
+          "hash": 1515376507,
+          "recordId": 5135,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Silver-plated Dovecaller Wings",
+          "hash": 2175014833,
+          "recordId": 3717,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverplatedDovecallerWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Apostle of Justice Gloves",
+          "hash": 3700944219,
+          "recordId": 4910,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionApostleOfJusticeGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Spirit Warden Boots",
+          "hash": 2419359970,
+          "recordId": 5484,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSpiritWardenBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Bronze Marionette Weapon Skin",
+          "hash": 2994284386,
+          "recordId": 5158,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeWeapon"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "g3e4yyknfkzdxmdmrshpr2t8",
+      "title": "Herald of Despair",
+      "author": "Fisho",
+      "game": "PoE 2",
+      "theme": "Demonic",
+      "url": "https://poe.fashion/showcase/g3e4yyknfkzdxmdmrshpr2t8",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Pandemonium Hood",
+          "hash": 1906416023,
+          "recordId": 2440,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPandemoniumHood"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Smouldering Horns Helmet Attachment",
+          "hash": 2925223319,
+          "recordId": 5569,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSmoulderingHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Infernal Stormborne Body Armour",
+          "hash": 2325155850,
+          "recordId": 5136,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionInfernalStormborneHuntressBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Despair Cloak",
+          "hash": 3413679926,
+          "recordId": 2811,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDespairCloak"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Stormborne Gloves",
+          "hash": 1110691327,
+          "recordId": 5134,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionStormborneHuntressGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Elite Bloodreaver Boots",
+          "hash": 3594174041,
+          "recordId": 5441,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBoots"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "apou2y5x7qyz2hyf3t2wfl67",
+      "title": "Molten exiled scarecrow",
+      "author": "Pluteus",
+      "game": "PoE 2",
+      "theme": "Fire",
+      "url": "https://poe.fashion/showcase/apou2y5x7qyz2hyf3t2wfl67",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Shackled Immortal Helmet",
+          "hash": 3859867379,
+          "recordId": 4191,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Shackled Immortal Body Armour",
+          "hash": 587837076,
+          "recordId": 4194,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Shackled Immortal Gloves",
+          "hash": 2255814915,
+          "recordId": 4193,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Shackled Immortal Boots",
+          "hash": 1563711013,
+          "recordId": 4192,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionShackledImmortalBoots"
+        },
+        {
+          "slot": 1,
+          "slotLabel": "Weapon skin (left)",
+          "name": "Exile's Staff",
+          "hash": 1057684087,
+          "recordId": 4942,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExilesStaff"
+        },
+        {
+          "slot": 13,
+          "slotLabel": "Footprints",
+          "name": "Infernal Footprints Effect",
+          "hash": 3404644851,
+          "recordId": 172,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionInfernalFootprints"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "mdbxj8vo7sbhxbob84rjzwaf",
+      "title": "Ogham Witchhunter",
+      "author": "Vian Volaeus",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/mdbxj8vo7sbhxbob84rjzwaf",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Remidus Knight Helmet",
+          "hash": 3826992669,
+          "recordId": 5533,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Witchhunter Body Armour",
+          "hash": 3364072995,
+          "recordId": 4688,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWitchhunterBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Lord of Ogham Gloves",
+          "hash": 2616361840,
+          "recordId": 4585,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Lord of Ogham Boots",
+          "hash": 2459898924,
+          "recordId": 4584,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBoots"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "s89mf9x1cd6k3nkrgyhd74x1",
+      "title": "Rune Elder",
+      "author": "Zearas",
+      "game": "PoE 2",
+      "theme": "Celestial",
+      "url": "https://poe.fashion/showcase/s89mf9x1cd6k3nkrgyhd74x1",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Knight of Aldur Helmet",
+          "hash": 1394342732,
+          "recordId": 5491,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Knight of Aldur Body Armour",
+          "hash": 1916816350,
+          "recordId": 5494,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Illusionist Back Attachment",
+          "hash": 2488913505,
+          "recordId": 1936,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionIllusionistBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Knight of Aldur Gloves",
+          "hash": 489210865,
+          "recordId": 5493,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Knight of Aldur Boots",
+          "hash": 1567943414,
+          "recordId": 5492,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBoots"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divergence Character Effect",
+          "hash": 1186904030,
+          "recordId": 3385,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivergenceCharacterEffect"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "x99gqurwxk3v3ittlnubdnrf",
+      "title": "Runic Knight",
+      "author": "brightoff",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/x99gqurwxk3v3ittlnubdnrf",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Remidus Knight Helmet",
+          "hash": 3826992669,
+          "recordId": 5533,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Knight of Aldur Body Armour",
+          "hash": 1916816350,
+          "recordId": 5494,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Remidus Knight Back Attachment",
+          "hash": 2674176047,
+          "recordId": 5538,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Knight of Aldur Gloves",
+          "hash": 489210865,
+          "recordId": 5493,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Knight of Aldur Boots",
+          "hash": 1567943414,
+          "recordId": 5492,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBoots"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Archon of Destruction Weapon Skin",
+          "hash": 4034229892,
+          "recordId": 5662,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofDestructionWeaponSkin"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "ov6lw8qja261rddertr7b4aa",
+      "title": "Thor, God of Thunder",
+      "author": "Fisho",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/ov6lw8qja261rddertr7b4aa",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Seer of the Maji Helmet",
+          "hash": 1705184252,
+          "recordId": 5600,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSeerOfTheMajiHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Knight of Aldur Body Armour",
+          "hash": 1916816350,
+          "recordId": 5494,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Nightfowl Back Attachment",
+          "hash": 1283449757,
+          "recordId": 5683,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Misery Gloves",
+          "hash": 2550351057,
+          "recordId": 2795,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMiseryGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Knight of Aldur Boots",
+          "hash": 1567943414,
+          "recordId": 5492,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEzomyteRuneMasterBoots"
+        },
+        {
+          "slot": 4,
+          "slotLabel": "Weapon skin (right)",
+          "name": "Lost Treasure Weapon Skin",
+          "hash": 307063912,
+          "recordId": 5113,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSeaRaiderWeaponSkin"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "o9hoz8vjubeb5uf7j2vqo4e2",
+      "title": "Vampire Queen",
+      "author": "HOOVY POTTER",
+      "game": "PoE 2",
+      "theme": "Vampiric",
+      "url": "https://poe.fashion/showcase/o9hoz8vjubeb5uf7j2vqo4e2",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "The Stonefist Helmet",
+          "hash": 2218630026,
+          "recordId": 5507,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTheStonefistHelmet"
+        },
+        {
+          "slot": 8,
+          "slotLabel": "Helmet attachment 1",
+          "name": "Wendigo's Crown Helmet Attachment",
+          "hash": 1073538084,
+          "recordId": 5478,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWendigoCrownofHornsHelmetAttachment"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Archon of Ash Body Armour",
+          "hash": 3673807467,
+          "recordId": 5650,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Pale Arbiter of Ash Wings",
+          "hash": 24629299,
+          "recordId": 4699,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScourgeArbiterofAshWings"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Archon of Ash Gloves",
+          "hash": 252635211,
+          "recordId": 5649,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArchonofAshGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Feathered Wendigo Boots",
+          "hash": 1538716323,
+          "recordId": 5470,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFeatheredWendigoBoots"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "lde1ztfweqdadsw3342a8g2v",
+      "title": "Wizard of Cthulhu",
+      "author": "HOOVY POTTER",
+      "game": "PoE 2",
+      "theme": "Eldritch",
+      "url": "https://poe.fashion/showcase/lde1ztfweqdadsw3342a8g2v",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Grand Curator of Wisdom Helmet",
+          "hash": 4241600489,
+          "recordId": 5383,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGrandCuratorOfWisdomHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Eldritch-touched Assassin Body Armour",
+          "hash": 3576447909,
+          "recordId": 5453,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Eldritch-touched Assassin Back Attachment",
+          "hash": 3510928916,
+          "recordId": 5455,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Corrupted Wendigo Gloves",
+          "hash": 1083179900,
+          "recordId": 5467,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Corrupted Wendigo Boots",
+          "hash": 1815953498,
+          "recordId": 5466,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCorruptedWendigoBoots"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Divergence Character Effect",
+          "hash": 1186904030,
+          "recordId": 3385,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDivergenceCharacterEffect"
+        }
+      ],
+      "matched": 6,
+      "total": 6,
+      "unmatched": []
+    },
+    {
+      "id": "fq7xd0sjtll3vgfeglw7t246",
+      "title": "Bloodlord Tracker",
+      "author": "Popemaster",
+      "game": "PoE 2",
+      "theme": "Vampiric",
+      "url": "https://poe.fashion/showcase/fq7xd0sjtll3vgfeglw7t246",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Eldritch-touched Assassin Helmet",
+          "hash": 2997746871,
+          "recordId": 5450,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEldritchTouchedAssassinHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Elite Bloodreaver Body Armour",
+          "hash": 2312850305,
+          "recordId": 5443,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Nightfowl Back Attachment",
+          "hash": 1283449757,
+          "recordId": 5683,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNightfowlBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Elite Bloodreaver Gloves",
+          "hash": 925483912,
+          "recordId": 5442,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Elite Bloodreaver Boots",
+          "hash": 3594174041,
+          "recordId": 5441,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Exsanguinator Weapon Effect",
+          "hash": 1398758852,
+          "recordId": 5210,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExsanguinatorWeaponEffect"
+        }
+      ],
+      "matched": 6,
+      "total": 7,
+      "unmatched": [
+        "Weapon skin (left): Witchhunter Crossbow Skin"
+      ]
+    },
+    {
+      "id": "cx8s5vd3xa1jrlygh8e61ths",
+      "title": "Demon Hunter",
+      "author": "Drevn",
+      "game": "PoE 2",
+      "theme": "Gothic",
+      "url": "https://poe.fashion/showcase/cx8s5vd3xa1jrlygh8e61ths",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Witchhunter Helmet",
+          "hash": 3907694682,
+          "recordId": 4685,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWitchhunterHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Eradicator of Decay Body Armour",
+          "hash": 3075139298,
+          "recordId": 5405,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEradicatorOfDecayBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Watcher's Wrath Gloves",
+          "hash": 1279949582,
+          "recordId": 4906,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWatchersWrathGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Liberator of Wraeclast Boots",
+          "hash": 136685795,
+          "recordId": 4597,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLiberatorOfWraeclastBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Exsanguinator Weapon Effect",
+          "hash": 1398758852,
+          "recordId": 5210,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionExsanguinatorWeaponEffect"
+        }
+      ],
+      "matched": 6,
+      "total": 7,
+      "unmatched": [
+        "Weapon skin (left): Ghoulhunter Crossbow Skin"
+      ]
+    },
+    {
+      "id": "bexc6k20v3beru3t148evd2i",
+      "title": "No Mercy Mercenary",
+      "author": "Monke",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/bexc6k20v3beru3t148evd2i",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Skull of Undeath",
+          "hash": 4206262166,
+          "recordId": 4875,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCatarinaHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Cruel Trarthan Executioner Body Armour",
+          "hash": 3698322888,
+          "recordId": 4844,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Cruel Trarthan Executioner Gloves",
+          "hash": 1990671670,
+          "recordId": 4843,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Cruel Trarthan Executioner Boots",
+          "hash": 4228989845,
+          "recordId": 4842,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCruelTrarthanExecutionerBoots"
+        },
+        {
+          "slot": 15,
+          "slotLabel": "Character effect",
+          "name": "Cruel Trarthan Executioner Character Effect",
+          "hash": 2021650397,
+          "recordId": 4839,
+          "mtxId": "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionCruelTrarthanExecutionerCharacterEffect"
+        }
+      ],
+      "matched": 6,
+      "total": 7,
+      "unmatched": [
+        "Weapon skin (left): Ghoulhunter Crossbow Skin"
+      ]
+    },
+    {
+      "id": "xlr5a07f96r7doj911xez8md",
+      "title": "Blood Dragon Knight",
+      "author": "Pascal",
+      "game": "PoE 2",
+      "theme": "Vampiric",
+      "url": "https://poe.fashion/showcase/xlr5a07f96r7doj911xez8md",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Elite Bloodreaver Body Armour",
+          "hash": 2312850305,
+          "recordId": 5443,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Frigid Stormborne Back Attachment",
+          "hash": 265228773,
+          "recordId": 5139,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Elite Bloodreaver Gloves",
+          "hash": 925483912,
+          "recordId": 5442,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Elite Bloodreaver Boots",
+          "hash": 3594174041,
+          "recordId": 5441,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEliteBloodreaverBoots"
+        }
+      ],
+      "matched": 5,
+      "total": 5,
+      "unmatched": []
+    },
+    {
+      "id": "az3u69donj1dul21xptqa4hk",
+      "title": "Elderwood Bone Knight",
+      "author": "Arkanon",
+      "game": "PoE 2",
+      "theme": "Nature",
+      "url": "https://poe.fashion/showcase/az3u69donj1dul21xptqa4hk",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Elven Knight Helmet",
+          "hash": 3866693284,
+          "recordId": 4089,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionElvenKnightHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Elven Knight Body Armour",
+          "hash": 2320927971,
+          "recordId": 4092,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionElvenKnightBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Goblin Shaman Back Attachment",
+          "hash": 4202530966,
+          "recordId": 4951,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoblinShamanBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Elven Knight Gloves",
+          "hash": 821853906,
+          "recordId": 4091,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionElvenKnightGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Abyssal Fleshwarden Boots",
+          "hash": 23584851,
+          "recordId": 4984,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAbyssalFleshwardenBoots"
+        }
+      ],
+      "matched": 5,
+      "total": 5,
+      "unmatched": []
+    },
+    {
+      "id": "gns9w0wfyuenivayhwv6f99j",
+      "title": "Steel Sentinel Monk",
+      "author": "Monke",
+      "game": "PoE 2",
+      "theme": "Steampunk",
+      "url": "https://poe.fashion/showcase/gns9w0wfyuenivayhwv6f99j",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Vanishing Dye",
+          "hash": 1535580561,
+          "recordId": 65,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVanishingDye"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Frigid Stormborne Body Armour",
+          "hash": 1515376507,
+          "recordId": 5135,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFrigidStormborneHuntressBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lightbringer Cloak",
+          "hash": 1773234575,
+          "recordId": 2864,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLightbringerCloak"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Porcelain Marionette Gloves",
+          "hash": 877797986,
+          "recordId": 5153,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Porcelain Marionette Boots",
+          "hash": 4198162161,
+          "recordId": 5152,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPorcelainMarionettesRevengeBoots"
+        }
+      ],
+      "matched": 5,
+      "total": 5,
+      "unmatched": []
+    },
+    {
+      "id": "i1f5h84oeziozlizfyra77mw",
+      "title": "Vampiric Breachlord",
+      "author": "Pascal",
+      "game": "PoE 2",
+      "theme": "Gothic",
+      "url": "https://poe.fashion/showcase/i1f5h84oeziozlizfyra77mw",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "The Stonefist Helmet",
+          "hash": 2218630026,
+          "recordId": 5507,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTheStonefistHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Breachlord's Knight Body Armour",
+          "hash": 162509052,
+          "recordId": 4811,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBreachlordsKnightBodyArmour"
+        },
+        {
+          "slot": 10,
+          "slotLabel": "Back attachment",
+          "name": "Lord of Ogham Back Attachment",
+          "hash": 3625735456,
+          "recordId": 4603,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLordofOghamBackAttachment"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Breachlord's Knight Gloves",
+          "hash": 2159364897,
+          "recordId": 4810,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBreachlordsKnightGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Breachlord's Knight Boots",
+          "hash": 1751014279,
+          "recordId": 4809,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionBreachlordsKnightBoots"
+        }
+      ],
+      "matched": 5,
+      "total": 5,
+      "unmatched": []
+    },
+    {
+      "id": "zmucim1m8s9lg8wfh8h8t6ug",
+      "title": "Verridus",
+      "author": "Marsius",
+      "game": "PoE 2",
+      "theme": "Knight",
+      "url": "https://poe.fashion/showcase/zmucim1m8s9lg8wfh8h8t6ug",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Remidus Knight Helmet",
+          "hash": 3826992669,
+          "recordId": 5533,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Remidus Knight Body Armour",
+          "hash": 3386777490,
+          "recordId": 5536,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Remidus Knight Gloves",
+          "hash": 3996975866,
+          "recordId": 5535,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Remidus Knight Boots",
+          "hash": 1556427665,
+          "recordId": 5534,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemidusKnightBoots"
+        },
+        {
+          "slot": 2,
+          "slotLabel": "Weapon effect (left)",
+          "name": "Verisium Weapon Effect",
+          "hash": 1527412194,
+          "recordId": 5427,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVerisiumWeaponEffect"
+        }
+      ],
+      "matched": 5,
+      "total": 6,
+      "unmatched": [
+        "Character effect: Verisium Character Effect"
+      ]
+    },
+    {
+      "id": "zrsa1yc13ewslr2mx95afgz9",
+      "title": "Witchdoctor x Huntress",
+      "author": "PraiseLeToucan",
+      "game": "PoE 2",
+      "theme": "",
+      "url": "https://poe.fashion/showcase/zrsa1yc13ewslr2mx95afgz9",
+      "pieces": [
+        {
+          "slot": 7,
+          "slotLabel": "Helmet",
+          "name": "Skull of Undeath",
+          "hash": 4206262166,
+          "recordId": 4875,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCatarinaHelmet"
+        },
+        {
+          "slot": 9,
+          "slotLabel": "Body armour",
+          "name": "Goblin Witchdoctor Body Armour",
+          "hash": 1767647116,
+          "recordId": 4976,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGoblinWitchdoctorBodyArmour"
+        },
+        {
+          "slot": 11,
+          "slotLabel": "Gloves",
+          "name": "Scarlet Watchmen Gloves",
+          "hash": 390056371,
+          "recordId": 5557,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScarletWatchmenGloves"
+        },
+        {
+          "slot": 12,
+          "slotLabel": "Boots",
+          "name": "Scarlet Watchmen Boots",
+          "hash": 1722630843,
+          "recordId": 5556,
+          "mtxId": "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScarletWatchmenBoots"
+        }
+      ],
+      "matched": 4,
+      "total": 4,
+      "unmatched": []
+    }
+  ]
+}
