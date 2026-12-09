@@ -6,7 +6,23 @@ export interface WantedMod { trade: string; text: string; min: number }
 export interface Candidate { itemId: number; name: string; where: string }
 export type JobStatus = 'accepted' | 'done' | 'failed' | null
 export type BotRole = 'damage' | 'defense' | 'utility'
-export interface Bot { id: string; name: string; cls: string; level: number; role: BotRole; stage: string; auras: string[]; auraEffect: number; priceChaos: number }
+export interface BotAuraDetail {
+  id: string; name: string; slot: string; gemLevel: number; effectiveLevel: number; quality: number
+  supportEffectPct: number; perAuraEffectPct: number; totalAuraEffectPct: number
+}
+export interface BotAuraEffectBreakdown {
+  tree: number; ascendancy: number; anoint: number; mastery: number; gear: number; clusters: number
+  allyBase: number; base: number; average: number
+}
+export interface Bot {
+  id: string; name: string; cls: string; ascendancy: string; level: number; role: BotRole; stage: string
+  auras: string[]; auraDetails: BotAuraDetail[]
+  auraEffect: number; auraEffectBreakdown: BotAuraEffectBreakdown
+  ascendancyBonuses: string[]
+  build: { id: string; title: string; url: string; treeNodeCount: number }
+  mtx: { id: string; title: string; author: string; theme: string; url: string; pieceCount: number }
+  strength: number; priceDiv: number; priceChaos: number
+}
 export interface Wanted { id: string; buyer: string; slot: string; base?: string; mods: WantedMod[]; payChaos: number; expiresAt: number; candidates: Candidate[] }
 export interface Bulk { id: string; buyer: string; what: string; amount: number; eachChaos: number; marketEachChaos: number; expiresAt: number; have: number }
 export interface Craft { id: string; client: string; slot: string; base: string; ilvl: number; mods: WantedMod[]; rewardChaos: number; minutes: number; expiresAt: number; status: JobStatus; due: number | null; candidates: Candidate[] }

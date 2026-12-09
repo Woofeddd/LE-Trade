@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { fills, rewardOf, Services, WINDOW, type BossJob } from '../src/domain/services.ts'
+import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, fills, rewardOf, Services, WINDOW, type BossJob, type BotRole, type BotStage } from '../src/domain/services.ts'
 import type { Market } from '../src/domain/market.ts'
 import type { RateSource } from '../src/domain/rates.ts'
 import type { Item } from '../src/domain/types.ts'
@@ -44,4 +44,92 @@ test('boss jobs: one boss per run, and they fail when their hour runs out', () =
   // A failed job can be accepted again.
   services.accept('acc@L', 'boss', first[0].id, now)
   assert.equal((services.row(first[0].id, 'acc@L')?.job as BossJob).boss, first[0].boss)
+})
+
+test('aurabots are backed by real player-to-player builds, derived aura effect, strength pricing and verified MTX', () => {
+  assert.equal(AURA_BOTS.length, 9, '3 roles x 3 stages')
+  assert.equal(AURA_BOT_BUILDS.length, AURA_BOTS.length)
+
+  const seenIds = new Set<string>()
+  const seenBuilds = new Set<string>()
+  const seenMtx = new Set<string>()
+  const forbiddenAscendancy = new Set(['Luminary'])
+  const allowedPartyBonuses = new Set(['commander_of_darkness', 'radiant_faith', 'fortitude', 'ascendant_necromancer'])
+
+  for (let i = 0; i < AURA_BOTS.length; i++) {
+    const bot = AURA_BOTS[i]
+    const build = AURA_BOT_BUILDS[i]
+    assert.equal(bot.id, build.id)
+    assert.ok(!seenIds.has(bot.id), `duplicate bot id ${bot.id}`)
+    seenIds.add(bot.id)
+    assert.ok(!seenBuilds.has(build.build.id), `duplicate source build ${build.build.id}`)
+    seenBuilds.add(build.build.id)
+    assert.ok(!seenMtx.has(build.mtx.id), `duplicate MTX combo ${build.mtx.id}`)
+    seenMtx.add(build.mtx.id)
+
+    // Real non-leveling player-to-player build (no Luminary, no Hand of Phrecia).
+    assert.ok(build.build.treeNodeCount >= 60, `${bot.name} treeNodeCount >= 60`)
+    assert.ok(build.passives.length >= 60, `${bot.name} connected passives >= 60`)
+    assert.ok(build.ascendancyNodes.length >= 6, `${bot.name} has full ascendancy nodes`)
+    assert.ok(!forbiddenAscendancy.has(build.ascendancy), `${bot.name} must not use forbidden ascendancy`)
+    assert.ok(build.equipment.length >= 8, `${bot.name} wears real equipment`)
+    for (const eq of build.equipment) {
+      assert.ok(!/hand of phrecia/i.test(eq.label) && !/hand of phrecia/i.test(eq.spec.unique ?? ''),
+        `${bot.name} must not equip The Hand of Phrecia`)
+    }
+
+    // Auras strictly come from equipped gem groups; auraEffect matches derived breakdown.
+    const equippedAuraIds = new Set(
+      build.equipment.flatMap(e => e.gemGroups.flatMap(g => g.map(m => m.auraId).filter((x): x is string => Boolean(x)))),
+    )
+    assert.ok(build.auras.length >= 4, `${bot.name} runs >= 4 shared auras`)
+    for (const a of build.auras) {
+      assert.ok(equippedAuraIds.has(a.id), `${bot.name} aura ${a.id} must exist in equipped gem groups`)
+      assert.ok(a.totalAuraEffectPct >= build.auraEffectBreakdown.base, `${bot.name} ${a.id} total effect >= base`)
+    }
+    assert.equal(bot.auraEffect, build.auraEffectBreakdown.average)
+    assert.ok(bot.auraEffect > 0, `${bot.name} has positive derived aura effect`)
+
+    // Only LocalExile-implemented party ascendancy bonuses count toward strength & price.
+    for (const bonus of build.ascendancyBonuses) {
+      assert.ok(allowedPartyBonuses.has(bonus.id), `${bot.name} bonus ${bonus.id} must be implemented in LocalExile`)
+    }
+
+    // Transparent strength-based pricing (never hardcoded).
+    assert.equal(bot.strength, botStrength(build).total)
+    assert.equal(bot.priceDiv, botPriceDiv(build))
+    assert.ok(bot.priceDiv >= 0.1, `${bot.name} priceDiv >= 0.10`)
+    assert.equal(Math.round(bot.priceDiv * 20), bot.priceDiv * 20, `${bot.name} priceDiv rounded to 0.05 div`)
+
+    // Verified offline poe.fashion MTX combo.
+    assert.ok(build.mtx.pieces.length >= 4, `${bot.name} MTX combo has >= 4 pieces`)
+    assert.ok(build.mtx.pieces.some(p => p.slot === 1), `${bot.name} MTX combo includes Body Armour`)
+    const slots = new Set<number>()
+    for (const p of build.mtx.pieces) {
+      assert.ok(p.slot >= 1 && p.slot < 50, `${bot.name} MTX slot ${p.slot} in client range`)
+      assert.ok(!slots.has(p.slot), `${bot.name} duplicate MTX slot ${p.slot}`)
+      slots.add(p.slot)
+      assert.ok(p.hash > 0 && p.recordId > 0, `${bot.name} MTX ${p.name} has valid hash & recordId`)
+    }
+
+    // Bridge payload contains the full build.
+    const payload = botBridgePayload(bot.id)
+    assert.ok(payload, `${bot.name} bridge payload exists`)
+    assert.equal(payload.name, bot.name)
+    assert.equal(payload.ascendancy, bot.ascendancy)
+    assert.equal(payload.passives.length, build.passives.length)
+    assert.equal(payload.equipment.length, build.equipment.length)
+    assert.equal(payload.mtx.length, build.mtx.pieces.length)
+  }
+
+  assert.equal(botBridgePayload('nonexistent'), null)
+
+  // Within each role, Mid maps -> Late maps -> Endgame prices increase strictly.
+  const stages: BotStage[] = ['Mid maps', 'Late maps', 'Endgame']
+  for (const role of ['damage', 'defense', 'utility'] as BotRole[]) {
+    const byStage = stages.map(st => AURA_BOTS.find(b => b.role === role && b.stage === st))
+    assert.ok(byStage.every(Boolean), `role ${role} covers all 3 stages`)
+    assert.ok(byStage[0]!.priceDiv < byStage[1]!.priceDiv, `${role}: Mid maps < Late maps`)
+    assert.ok(byStage[1]!.priceDiv < byStage[2]!.priceDiv, `${role}: Late maps < Endgame`)
+  }
 })

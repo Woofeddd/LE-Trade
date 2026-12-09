@@ -12,15 +12,18 @@ using AccountCharacter = GameServer.Core.Accounts.Character;
 namespace LeTrade.Bridge;
 
 /// <summary>
-/// LE.trade's aura bots: a rented bot is a character the server drives (Program.DriveByServer), spawned beside its renter
-/// and following them into every area for the rental's minutes. It never fights: no orders, no skills used, it only walks
-/// after the renter. Its auras are shared through LocalExile's native SharedAuras / ZoneKind.SharedAuras pipeline so the
-/// renter receives full AuraCatalog.Bonus + RawStats + ResistanceStats + Watcher's Eye effects and top-left buff bar icons
-/// (AreaBuffs / 0x01c1) while in range outside towns; allies and minions also benefit.
-/// Rented bots also join the renter's party via Social's PartyRoster (showing them in the party panel together with the
-/// native 0x0231 extra-difficulty and MF/loot bonus icons), scale newly spawned monsters' life (+50%/+60%/+80%/+100% per
-/// extra member across 2-6 players while preserving solo-life stun and elemental ailment thresholds), and grant party
-/// currency (+23% per extra member via LocalExile's PartyCurrency).
+/// LE.trade's aura bots: a rented bot is a real build-backed character (passive tree, ascendancy, masteries, equipment,
+/// linked leveled gems, jewels/cluster jewels and an offline poe.fashion MTX outfit) driven by the server
+/// (Program.DriveByServer), spawned beside its renter and following them into every area for the rental's minutes.
+/// It never fights: no orders, no attacks, it only walks after the renter. Its auras, aura effect, Commander of Darkness
+/// stamps, Champion Fortification share and Guardian Radiant Faith are evaluated live by LocalExile's own character
+/// pipeline (PrepareCharacterForArea, ReconcileOwnAuras, RadiantFaithTick, PublishPlayerPose) and shared through
+/// SharedAuras / ZoneKind.SharedAuras outside towns so the renter, allies and minions receive full aura benefits and
+/// top-left buff bar icons (AreaBuffs / 0x01c1).
+/// Rented bots also join the renter's party via Social's PartyRoster (showing them in the party panel together with their
+/// ascendancy, portrait/frame and the native 0x0231 extra-difficulty/MF icons), scale newly spawned monsters' life
+/// (+50%/+60%/+80%/+100% per extra member across 2-6 players while preserving solo-life stun and chill/shock thresholds),
+/// and grant party currency (+23% per extra member via LocalExile's PartyCurrency).
 /// Paid at once from the renter's personal stash: Chaos Orbs, else whole Divine Orbs with the change in Chaos to the
 /// Earnings. Rentals are kept in data/mods/le-trade-bridge/aura-bots.json and outlast a Gateway restart (the clock runs on).
 ///
@@ -36,8 +39,27 @@ sealed class AuraBots : IDisposable
     static readonly string File_ = Path.Combine("data", "mods", "le-trade-bridge", "aura-bots.json");
     const string AccountMark = "LeTradeAuraBot:";
 
-    public sealed record Aura(string Id, int Level);
-    public sealed record Spec(string Name, CharacterClass Class, int Level, List<Aura> Auras, int AuraEffect);
+    public sealed record Aura(string Id, int Level, int EffectPct = 0);
+    public sealed record Mastery(ushort Node, ushort Effect);
+    public sealed record Gem(string Name, int Level, int Quality = 0, bool IsSupport = false);
+    public sealed record Equipment(string Slot, JsonObject Spec, ushort? AnointNodeId = null, List<List<Gem>>? GemGroups = null);
+    public sealed record Jewel(ushort SocketNodeId, JsonObject Spec, ushort? ParentSocketNodeId = null, bool IsCluster = false);
+    public sealed record MtxPiece(byte Slot, string Name, uint Hash, uint RecordId = 0);
+    public sealed record Spec(
+        string Name,
+        CharacterClass Class,
+        int Level,
+        List<Aura> Auras,
+        int AuraEffect = 0,
+        string? Ascendancy = null,
+        string? Stage = null,
+        string? BuildId = null,
+        List<ushort>? Passives = null,
+        List<ushort>? AscendancyNodes = null,
+        List<Mastery>? Masteries = null,
+        List<Equipment>? Equipment = null,
+        List<Jewel>? Jewels = null,
+        List<MtxPiece>? Mtx = null);
     sealed class Rental
     {
         public required string Leader;
@@ -48,6 +70,7 @@ sealed class AuraBots : IDisposable
         public (int X, int Y)? ZoneAt;
         public uint PartyId;
         public bool PartyJoined;
+        public bool SavePrepared;
     }
 
     sealed class ReceivedSnapshot { public (int Count, ulong Digest) Last; }
@@ -72,8 +95,9 @@ sealed class AuraBots : IDisposable
         _ = Task.Run(Loop);
     }
 
-    /// <summary>The "aurabot" request: <c>{account, bot: {name, class, level, auras: [{id, level}], auraEffect}, minutes,
-    /// priceChaos, divineChaos}</c>. Pays from the stash and puts the bot beside the account's character in game.</summary>
+    /// <summary>The "aurabot" request: <c>{account, bot: {name, class, ascendancy, level, passives, ascendancyNodes,
+    /// masteries, equipment, jewels, auras, mtx}, minutes, priceChaos, divineChaos}</c>. Builds the bot's character save,
+    /// pays from the stash and puts the bot beside the account's character in game.</summary>
     public (bool Ok, string Message, JsonObject? Data) Rent(JsonObject request)
     {
         string account = (string?)request["account"] ?? "";
@@ -90,7 +114,12 @@ sealed class AuraBots : IDisposable
             if (_rentals.Any(r => r.Spec.Name == spec.Name)) return (false, $"{spec.Name} is with another player right now.", null);
             if (_rentals.Count(r => r.Leader == name) >= MaxPerPlayer) return (false, $"You already have {MaxPerPlayer} bots.", null);
         }
-        try { CharacterOf(spec); }
+        AccountCharacter character;
+        try
+        {
+            character = CharacterOf(spec);
+            PrepareBotSave(spec, character);
+        }
         catch (Exception e) when (e is InvalidOperationException or IOException) { return (false, $"{spec.Name} could not be made: {e.Message}", null); }
 
         // Chaos first; else whole Divines, the change back in Chaos to the Earnings.
@@ -107,15 +136,15 @@ sealed class AuraBots : IDisposable
             paidWith = $"{divines} Divine Orb{(divines == 1 ? "" : "s")}" + (change is null ? "" : $", {back} Chaos change in Faustus's Earnings");
         }
         var until = DateTime.UtcNow.AddMinutes(minutes);
-        lock (_lock) { _rentals.Add(new Rental { Leader = name, Spec = spec, Until = until }); Save(); }
-        _mod.Log($"aura bot {spec.Name} rented by {name} for {minutes} min, paid {paidWith}");
+        lock (_lock) { _rentals.Add(new Rental { Leader = name, Spec = spec, Until = until, SavePrepared = true }); Save(); }
+        _mod.Log($"aura bot {spec.Name} ({spec.Class}/{spec.Ascendancy ?? "Base"} L{spec.Level}, build {spec.BuildId ?? "legacy"}) rented by {name} for {minutes} min, paid {paidWith}");
         return (true, $"{spec.Name} joins you for {minutes} minutes (paid {paidWith}).", new JsonObject { ["until"] = until.ToString("O") });
     }
 
     uint Hash(string currency) => InstanceEntities.ObjectTypeHash(_notes.MetadataOf(currency) ?? throw new InvalidOperationException($"no {currency}"));
 
     /// <summary>The bot's character in the save database, made once on an account no one can log in to (its password hash
-    /// is a mark, as PlayerBots' accounts). It wears nothing: it is there to be seen and to give its auras.</summary>
+    /// is a mark, as PlayerBots' accounts). Its gear, tree, ascendancy, jewels and MTX are written by <see cref="PrepareBotSave"/>.</summary>
     AccountCharacter CharacterOf(Spec spec)
     {
         if (_accounts.FindCharacter(spec.Name) is { } existing)
@@ -133,6 +162,223 @@ sealed class AuraBots : IDisposable
         var character = new AccountCharacter(Guid.NewGuid(), account.Id, spec.Name, spec.Class, spec.Level, "Standard", "1_1_town", now, now, "1_1_town");
         _accounts.AddCharacter(character);
         return character;
+    }
+
+    static int StableSeed(string text)
+    {
+        unchecked
+        {
+            uint h = 2166136261;
+            foreach (char c in text) { h ^= c; h *= 16777619; }
+            return (int)h;
+        }
+    }
+
+    static byte? EquipmentRow(string slot) => slot switch
+    {
+        "BodyArmour" => PlayerInventories.BodyArmour,
+        "Weapon1" => PlayerInventories.Weapon1,
+        "Offhand1" => PlayerInventories.Offhand1,
+        "Helmet" => PlayerInventories.Helmet,
+        "Amulet" => PlayerInventories.Amulet,
+        "Ring1" => PlayerInventories.Ring1,
+        "Ring2" => PlayerInventories.Ring2,
+        "Gloves" => PlayerInventories.Gloves,
+        "Boots" => PlayerInventories.Boots,
+        "Belt" => PlayerInventories.Belt,
+        _ => null,
+    };
+
+    /// <summary>Writes the bot's complete character save (equipment, linked leveled gems, jewels &amp; cluster jewels,
+    /// passive tree, ascendancy, masteries, active auras and offline poe.fashion MTX) so LocalExile evaluates the
+    /// character through its real stats, aura and cosmetic pipelines.</summary>
+    void PrepareBotSave(Spec spec, AccountCharacter character)
+    {
+        if (spec.Equipment is not { Count: > 0 } && spec.Passives is not { Count: > 0 }) return;
+        string charName = character.Name ?? spec.Name;
+        var rng = new Random(StableSeed(spec.BuildId ?? spec.Name));
+        var inventories = new Dictionary<byte, List<CharacterSaves.SavedPlacement>>();
+        uint nextId = 1;
+
+        foreach (var eq in spec.Equipment ?? [])
+        {
+            if (EquipmentRow(eq.Slot) is not byte row) continue;
+            var item = SpecItems.Build(eq.Spec, rng, out string? error, out string? warning);
+            if (warning is not null) _mod.Log($"aura bot {spec.Name} {eq.Slot}: {warning}");
+            if (item is null)
+            {
+                _mod.Log($"aura bot {spec.Name} {eq.Slot}: item build failed ({error})");
+                if (eq.GemGroups is not { Count: > 0 } || Items.Find((string?)eq.Spec["base"] ?? "") is not { } fallbackType)
+                    continue;
+                item = ItemCatalog.Create(fallbackType) with { ItemLevel = (byte)Math.Clamp(spec.Level, 1, 100), Identified = true };
+            }
+            item = item with { Identified = true };
+            if (eq.AnointNodeId is ushort anoint && Items.Mods.ById("GrantedPassive") is { } grantedPassive
+                && !item.Mods.Any(m => m.Hash == grantedPassive.Hash && m.Section == ModSection.Enchant))
+            {
+                item = item with { Mods = [.. item.Mods, new ItemMod(ModSection.Enchant, grantedPassive.Hash, [anoint])] };
+            }
+            if (eq.GemGroups is { Count: > 0 } groups)
+            {
+                var sockets = new List<ItemSocket>();
+                var links = new List<byte>();
+                foreach (var group in groups)
+                {
+                    byte linked = 0;
+                    foreach (var g in group)
+                    {
+                        var gemSpec = new JsonObject
+                        {
+                            ["gem"] = new JsonObject { ["name"] = g.Name, ["level"] = g.Level, ["quality"] = g.Quality },
+                        };
+                        if (g.Level > 20) gemSpec["states"] = new JsonArray("corrupted");
+                        var gem = SpecItems.Build(gemSpec, rng, out string? gemErr, out _);
+                        if (gem is null) { _mod.Log($"aura bot {spec.Name} {eq.Slot} gem {g.Name}: {gemErr}"); continue; }
+                        sockets.Add(new ItemSocket(SocketColour.White, gem));
+                        linked++;
+                    }
+                    if (linked > 0) links.Add(linked);
+                }
+                if (sockets.Count > 0) item = item with { Sockets = sockets, Links = links };
+            }
+            inventories[row] = [new(nextId++, 0, 0, CharacterSaves.ToSaved(item, Items.Mods))];
+        }
+
+        // Passive tree jewels first (depth 0), then nested cluster/regular jewels inside open parent cluster sockets.
+        var passiveJewels = new List<CharacterSaves.SavedPlacement>();
+        var placedByNode = new Dictionary<ushort, (byte Cell, Item Item)>();
+        var usedCells = new HashSet<byte>();
+        var clusterItems = new List<(byte Cell, Item Item)>();
+        var pendingNested = new List<Jewel>();
+        var ordinarySet = (spec.Passives ?? []).Where(n => Program.Passives.Find(n) is { IsAscendancy: false }).Distinct().ToList();
+        var ordinaryHash = ordinarySet.ToHashSet();
+
+        foreach (var j in spec.Jewels ?? [])
+        {
+            if (j.ParentSocketNodeId is not null) { pendingNested.Add(j); continue; }
+            if (!ordinaryHash.Contains(j.SocketNodeId)) continue;
+            if (Program.Passives.JewelSlotForNode(j.SocketNodeId) is not int s || s is < 0 or > 255) continue;
+            byte cell = (byte)s;
+            if (usedCells.Contains(cell)) continue;
+            var item = SpecItems.Build(j.Spec, rng, out string? jErr, out _);
+            if (item is null) { _mod.Log($"aura bot {spec.Name} jewel @{j.SocketNodeId}: {jErr}"); continue; }
+            item = item with { Identified = true };
+            if (!JewelFitsCell(cell, item)) { _mod.Log($"aura bot {spec.Name} jewel @{j.SocketNodeId} does not fit cell {cell}"); continue; }
+            usedCells.Add(cell);
+            passiveJewels.Add(new(nextId++, cell, 0, CharacterSaves.ToSaved(item, Items.Mods)));
+            placedByNode[j.SocketNodeId] = (cell, item);
+            if (global::Game.ClusterSize(item) is not null) clusterItems.Add((cell, item));
+        }
+
+        bool progressed = true;
+        while (progressed && pendingNested.Count > 0)
+        {
+            progressed = false;
+            for (int i = 0; i < pendingNested.Count; i++)
+            {
+                var j = pendingNested[i];
+                if (j.ParentSocketNodeId is not ushort parentNode || !placedByNode.TryGetValue(parentNode, out var parent)) continue;
+                var item = SpecItems.Build(j.Spec, rng, out string? jErr, out _);
+                if (item is null) { _mod.Log($"aura bot {spec.Name} nested jewel @{j.SocketNodeId}: {jErr}"); pendingNested.RemoveAt(i--); continue; }
+                item = item with { Identified = true };
+                IEnumerable<int> candidates = ClusterJewelLayout.For(parent.Cell, parent.Item) is { } parentLayout
+                    ? parentLayout.ChildSockets.Keys.Order()
+                    : Program.Passives.ClusterSlots(parent.Cell);
+                int chosen = candidates.FirstOrDefault(c => c is >= 0 and <= 255 && !usedCells.Contains((byte)c) && JewelFitsCell(c, item), -1);
+                if (chosen >= 0)
+                {
+                    byte cell = (byte)chosen;
+                    usedCells.Add(cell);
+                    passiveJewels.Add(new(nextId++, cell, 0, CharacterSaves.ToSaved(item, Items.Mods)));
+                    placedByNode[j.SocketNodeId] = (cell, item);
+                    if (global::Game.ClusterSize(item) is not null) clusterItems.Add((cell, item));
+                    progressed = true;
+                }
+                pendingNested.RemoveAt(i--);
+            }
+        }
+        if (passiveJewels.Count > 0) inventories[PlayerInventories.PassiveJewels] = passiveJewels;
+
+        var clusterPassives = new List<ushort>();
+        ushort fallbackClusterId = 1000;
+        foreach (var (cell, item) in clusterItems)
+        {
+            if (ClusterJewelLayout.For(cell, item) is { } layout)
+            {
+                foreach (var kv in layout.ByOffset.OrderBy(k => k.Key))
+                    if (kv.Value != ClusterJewelLayout.Kind.None)
+                        clusterPassives.Add((ushort)(layout.Base + kv.Key));
+            }
+            else
+            {
+                for (int n = 0, budget = global::Game.ClusterNodeBudget(item); n < budget; n++)
+                    clusterPassives.Add(fallbackClusterId++);
+            }
+        }
+
+        AscendancyProgress? mainAsc = null;
+        if (!string.IsNullOrWhiteSpace(spec.Ascendancy) && spec.AscendancyNodes is { Count: > 0 } ascNodes)
+        {
+            byte baseClass = (byte)Program.Skills.ClassFor(Program.Skills.RowOfClass((int)spec.Class)).IntegerId;
+            if (global::Game.Ascendancies.Find(baseClass, AscendancyFamily.Normal, spec.Ascendancy) is { } def)
+            {
+                var candidate = new AscendancyProgress(
+                    new AscendancyIdentity(AscendancyFamily.Normal, def.Identity.Id, AscendancyCatalog.Revision),
+                    [.. ascNodes.Distinct()],
+                    [.. AscendancyRules.AwardKeys]);
+                try
+                {
+                    global::Game.AscendancyRules.Validate(baseClass, candidate);
+                    mainAsc = candidate;
+                }
+                catch (Exception e) { _mod.Log($"aura bot {spec.Name} ascendancy {spec.Ascendancy} rejected: {e.Message}"); }
+            }
+        }
+
+        var masteries = new Dictionary<ushort, ushort>();
+        foreach (var m in spec.Masteries ?? [])
+            if (ordinaryHash.Contains(m.Node)) masteries[m.Node] = m.Effect;
+
+        var cosmetics = new Dictionary<byte, CharacterSaves.SavedCosmetic>();
+        foreach (var piece in spec.Mtx ?? [])
+        {
+            if (piece.Slot >= InstanceMicrotransactions.SlotCount) continue;
+            if (ResolveMtxRecord(piece) is { } rec)
+                cosmetics[piece.Slot] = new CharacterSaves.SavedCosmetic(rec.Id, Option: 0, Hash: rec.MtxTypeHash);
+        }
+
+        ushort extraPoints = (ushort)Math.Clamp(Math.Max(24, ordinarySet.Count - Math.Max(0, spec.Level - 1)), 0, ushort.MaxValue);
+        var save = new CharacterSaves.Save(
+            Inventories: inventories,
+            Experience: CharacterStats.ExperienceFor(spec.Level),
+            Passives: ordinarySet,
+            ExtraPassivePoints: extraPoints,
+            MasteryEffects: masteries.Count > 0 ? masteries : null,
+            Cosmetics: cosmetics.Count > 0 ? cosmetics : null,
+            ActiveAuras: [.. spec.Auras.Select(a => a.Id).Distinct(StringComparer.Ordinal)],
+            MainAscendancy: mainAsc,
+            ClusterPassives: clusterPassives.Count > 0 ? clusterPassives : null);
+
+        CharacterSaves.Write(charName, save);
+        PlayerInventories.Invalidate(charName);
+        CharacterSaves.ForgetExperience(charName);
+    }
+
+    static InstanceMicrotransactions.Record? ResolveMtxRecord(MtxPiece piece) =>
+        global::Game.Mtx.ByHash(piece.Hash) ?? (piece.RecordId != 0 ? global::Game.Mtx.Find(piece.RecordId) : null);
+
+    static List<InstanceMicrotransactions.Equipped> ResolveMtx(IReadOnlyList<MtxPiece>? pieces)
+    {
+        if (pieces is not { Count: > 0 }) return [];
+        var list = new List<InstanceMicrotransactions.Equipped>(pieces.Count);
+        var seenSlots = new HashSet<byte>();
+        foreach (var p in pieces)
+        {
+            if (p.Slot >= InstanceMicrotransactions.SlotCount || !seenSlots.Add(p.Slot)) continue;
+            if (ResolveMtxRecord(p) is not { } rec) continue;
+            list.Add(new InstanceMicrotransactions.Equipped(p.Slot, rec.Id, rec.MtxTypeHash, rec.Qword, 0));
+        }
+        return [.. list.OrderBy(e => e.Slot)];
     }
 
     // ---- The bodies' loop ----
@@ -168,13 +414,19 @@ sealed class AuraBots : IDisposable
             bool first = r.Body is null && !r.PartyJoined;
             Dismiss(r, leaveParty: false);
             if (_accounts.FindCharacter(r.Spec.Name) is not { } record) return;
-            var shared = r.Shared ??= BuildSharedAuras(leader, r.Spec);
+            if (!r.SavePrepared)
+            {
+                PrepareBotSave(r.Spec, record);
+                r.SavePrepared = true;
+            }
             body = Open(record, record.Name + "_letrade", leader);
-            try { await Initialize(body, leader, shared, _stop.Token); }
+            IReadOnlyList<SharedAura> shared;
+            try { shared = await Initialize(body, leader, r.Spec, _stop.Token); }
             catch { Close(body); throw; }
             lock (_lock)
             {
                 r.Body = body;
+                r.Shared = shared;
                 r.ZoneAt = null;
                 if (first) _tell.Add((r.Leader, $"LE.trade: {r.Spec.Name} is here and follows you ({string.Join(", ", r.Spec.Auras.Select(a => a.Id))})."));
             }
@@ -228,7 +480,7 @@ sealed class AuraBots : IDisposable
         lock (_lock)
         {
             foreach (var r in _rentals)
-                if (r.Leader == name && r.Shared is { Count: > 0 } && r.Body is { Closed: false, Connection.PlayerSent: true } b
+                if (r.Leader == name && r.Body is { Closed: false, Connection.PlayerSent: true } b
                     && ReferenceEquals(b.Instance, player.Instance))
                     (mine ??= []).Add(r);
             if (_tell.Count > 0)
@@ -242,7 +494,9 @@ sealed class AuraBots : IDisposable
             double now = AreaTime(player);
             foreach (var r in mine)
             {
-                if (r.Body is not { Closed: false } body || r.Shared is not { Count: > 0 } shared || !ReferenceEquals(body.Instance, player.Instance)) continue;
+                if (r.Body is not { Closed: false } body || !ReferenceEquals(body.Instance, player.Instance)) continue;
+                RadiantFaithTick(body, now);
+                if (r.Shared is not { Count: > 0 } shared) continue;
                 var at = body.Walk.Position(now);
                 if (r.ZoneAt != at || !ReferenceEquals(body.SharedAuras, shared))
                 {
@@ -281,7 +535,8 @@ sealed class AuraBots : IDisposable
         string account = spec.Name + "_letrade";
         byte level = (byte)Math.Clamp(spec.Level, 1, 100);
         return new(account, spec.Name,
-            InstanceSocial.KnownPlayer(account, spec.Name, body.Layout.Hash, PackedClass(body), 0, 0, "", level));
+            InstanceSocial.KnownPlayer(account, spec.Name, body.Layout.Hash, PackedClass(body),
+                body.Character.PortraitFrame, WornPortrait(body), "", level));
     }
 
     async Task SyncPartyJoin(Rental r, Player leader, Player body)
@@ -378,19 +633,37 @@ sealed class AuraBots : IDisposable
         }
     }
 
-    /// <summary>The bot's shared auras at the gem level its character level supports, scaled by the bot's increased aura effect.</summary>
-    IReadOnlyList<SharedAura> BuildSharedAuras(Player player, Spec spec)
+    /// <summary>Uses LocalExile's live SharedAuras (computed by RefreshPeerScale from the bot's real tree, ascendancy,
+    /// masteries, equipment, jewels and socketed gems) with a minimum follow-radius clamp. Only if an advertised aura
+    /// could not fit reservation outside towns (or for legacy pre-build rentals) is that single aura supplemented using
+    /// the bot's live Pools.AuraEffectPct (never a hardcoded value for build-backed bots).</summary>
+    IReadOnlyList<SharedAura> FinalizeSharedAuras(Player body, Spec spec)
     {
-        var skills = SkillsFor(player);
-        var shared = new List<SharedAura>(spec.Auras.Count);
-        ushort skillId = SkillCatalog.FirstSkillId;
+        if (InTown(body)) return [];
+        var live = body.SharedAuras ?? [];
+        var shared = new List<SharedAura>(Math.Max(live.Count, spec.Auras.Count));
+        var present = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var a in live)
+        {
+            shared.Add(a with { Radius = Math.Max(MinAuraRadius, a.Radius) });
+            present.Add(AuraCatalog.Family(a.Aura.EffectId));
+        }
+
+        bool hasBuild = spec.Equipment is { Count: > 0 };
+        var skills = SkillsFor(body);
+        ushort nextSkillId = (ushort)Math.Max((int)SkillCatalog.FirstSkillId,
+            shared.Select(s => (int)s.Aura.SkillId).DefaultIfEmpty(SkillCatalog.FirstSkillId - 0x40).Max() + 0x40);
         foreach (var aura in spec.Auras)
         {
+            if (present.Contains(AuraCatalog.Family(aura.Id))) continue;
             int effect = AuraCatalog.Supported(aura.Id) && AuraCatalog.Shared(aura.Id) ? skills.EffectRow(aura.Id) : -1;
             if (effect < 0) { _mod.Log($"aura bot {spec.Name}: {aura.Id} is not a shared aura the server models"); continue; }
-            int gemLevel = skills.MaxLevelAt(effect, aura.Level);
+            int effectPct = hasBuild ? body.Pools.AuraEffectPct : spec.AuraEffect;
+            if (hasBuild)
+                _mod.Log($"aura bot {spec.Name}: {aura.Id} not admitted by live reservation ({live.Count}/{spec.Auras.Count}); supplementing with live AuraEffect={effectPct}%");
+            int gemLevel = Math.Max(1, aura.Level);
             var record = new AuraCatalog.Aura(
-                SkillId: skillId,
+                SkillId: nextSkillId,
                 Effect: effect,
                 EffectId: aura.Id,
                 Name: aura.Id,
@@ -399,10 +672,11 @@ sealed class AuraBots : IDisposable
                 ManaFlat: 0,
                 ManaPercent: 0,
                 Level: gemLevel,
-                SupportEffectPct: spec.AuraEffect);
-            int radius = Math.Max(MinAuraRadius, AuraRadius.Of(record, 0, skills, Stats));
-            shared.Add(new SharedAura(record, radius, spec.AuraEffect));
-            skillId += 0x40;
+                SupportEffectPct: 0);
+            int radius = Math.Max(MinAuraRadius, AuraRadius.Of(record, body.Pools.AuraAreaPct, skills, Stats));
+            shared.Add(new SharedAura(record, radius, effectPct));
+            present.Add(AuraCatalog.Family(aura.Id));
+            nextSkillId += 0x40;
         }
         return shared;
     }
@@ -483,11 +757,20 @@ sealed class AuraBots : IDisposable
         return player;
     }
 
-    static async Task Initialize(Player player, Player leader, IReadOnlyList<SharedAura> shared, CancellationToken stop)
+    async Task<IReadOnlyList<SharedAura>> Initialize(Player player, Player leader, Spec spec, CancellationToken stop)
     {
         RegisterVitalsAdmission(player);
         PrepareCharacterForArea(player, player.Pools.Level);
         InitializeCharacterVitals(player);
+        if (spec.Mtx is { Count: > 0 } mtx)
+            player.Character.WornCosmetics = ResolveMtx(mtx);
+        player.Character.PortraitFrame = WornFrame(player);
+        if (!InTown(player))
+        {
+            ReconcileOwnAuras(player, validateSkills: true);
+            _ = CharacterStatSources(player);
+            RadiantFaithTick(player, AreaTime(player));
+        }
         PlanOf(player).Prepared = true;
         var at = FollowPoint(player, leader, arrival: true, AreaTime(player));
         player.Walk.Teleport(at.X, at.Y, AreaTime(player));
@@ -498,19 +781,22 @@ sealed class AuraBots : IDisposable
         player.Connection.PlayerSent = player.Connection.PlayerObjectCreated = true;
         Program.InGame[player] = 0;
         global::HotReload.Register(player);
-        Task Join() => JoinArea(player, shared, at);
-        if (player.Frames.Running) await player.Frames.Run(Join).WaitAsync(stop);
-        else await Join();
+        Task<IReadOnlyList<SharedAura>> Join() => JoinArea(player, spec, at);
+        return player.Frames.Running ? await player.Frames.Run(Join).WaitAsync(stop) : await Join();
     }
 
-    static async Task JoinArea(Player player, IReadOnlyList<SharedAura> shared, (int X, int Y) at)
+    async Task<IReadOnlyList<SharedAura>> JoinArea(Player player, Spec spec, (int X, int Y) at)
     {
-        if (player.Closed) return;
+        if (player.Closed) return [];
         await PopulateArea(player);
-        if (player.Closed) return;
+        if (player.Closed) return [];
         PublishPlayerPose(player);
-        if (player.Area.Owned) SyncBotAuras(player, shared, at);
-        else if (player.Frames.Running) await player.Frames.Run(() => SyncBotAuras(player, shared, at));
+        var shared = FinalizeSharedAuras(player, spec);
+        if (shared.Count > 0)
+        {
+            if (player.Area.Owned) SyncBotAuras(player, shared, at);
+            else if (player.Frames.Running) await player.Frames.Run(() => SyncBotAuras(player, shared, at));
+        }
         // The clients already past their first frame create it now; the others get it with their own join.
         if (player.Frames.Running && player.Instance.PlayersExcept(player.Id).Any(p => p.HasClient && !p.Frames.WaitingFirstFrame(p)))
         {
@@ -518,6 +804,7 @@ sealed class AuraBots : IDisposable
             finally { player.Area.Delta.RemoveViewer(player); }
         }
         EnsurePlayerUpdates(player);
+        return shared;
     }
 
     /// <summary>Ends a bot's player as a connection ends: out of the game and its instance, saved after its last update.</summary>
@@ -527,6 +814,7 @@ sealed class AuraBots : IDisposable
         var updates = player.PlayerUpdatesState is PlayerUpdatesState state ? state.Completion : Task.CompletedTask;
         player.Closed = true;
         player.SharedAuras = [];
+        RadiantFaithLeaving(player);
         Program.GameLogicOrNull?.Closing(player);
         Program.InGame.TryRemove(player, out _);
         player.Instance.RemovePlayer(player.Id);

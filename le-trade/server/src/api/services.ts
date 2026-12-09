@@ -8,7 +8,7 @@
 //  POST /api/le/profiles/:p/services/bosses/:id/accept          take a boss job (the mod watches the fight)
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { BridgeClient } from '../domain/localexile.ts'
-import { AURA_BOTS, BOT_MINUTES, MAX_BOSS_JOBS, MAX_BOTS, rewardOf, ServiceError, type BossJob, type GameOwner, type JobRow, type Services } from '../domain/services.ts'
+import { AURA_BOTS, BOT_MINUTES, botBridgePayload, MAX_BOSS_JOBS, MAX_BOTS, rewardOf, ServiceError, type BossJob, type GameOwner, type JobRow, type Services } from '../domain/services.ts'
 import type { WealthTracker } from '../domain/wealth.ts'
 
 const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
@@ -82,9 +82,11 @@ export function registerServicesApi(app: FastifyInstance, services: Services, we
     const now = Date.now()
     if (services.rows(o.key, 'bot').filter(r => (r.due ?? 0) > now).length >= MAX_BOTS) return reply.code(409).send({ error: `You already have ${MAX_BOTS} bots.` })
     const priceChaos = Math.max(1, Math.round(bot.priceDiv * services.divineChaos))
+    const botPayload = botBridgePayload(bot.id)
+    if (!botPayload) return reply.code(500).send({ error: 'bot build data unavailable' })
     const r = await mod!.request<{ until: string }>('aurabot', {
       account: o.account, league: o.league, minutes: BOT_MINUTES, priceChaos, divineChaos: Math.round(services.divineChaos),
-      bot: { name: bot.name, class: bot.cls, level: bot.level, auras: bot.auras.map(id => ({ id, level: bot.level })), auraEffect: bot.auraEffect },
+      bot: botPayload,
     })
     if (!r.ok) return reply.code(409).send({ error: r.message })
     services.save({ id: `${bot.id}@${now}`, owner: o.key, kind: 'bot', status: 'done', at: now, due: Date.parse(r.data?.until ?? '') || now + BOT_MINUTES * 60_000, job: bot, note: r.message, filled: 0 })

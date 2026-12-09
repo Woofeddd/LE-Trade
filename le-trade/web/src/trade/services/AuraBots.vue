@@ -3,7 +3,7 @@
 // else whole Divines with the change to Faustus's Earnings); the bot appears beside your character and follows you.
 import { computed, ref } from 'vue'
 import Price from './Price.vue'
-import { act, auraName, minutesLeft, type Bot, type BotRole, type Svc } from './svc'
+import { act, auraName, minutesLeft, type Bot, type BotAuraDetail, type BotRole, type Svc } from './svc'
 
 const props = defineProps<{ svc: Svc }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -19,6 +19,23 @@ function why(b: Bot): string | null {
   if (props.svc.myBots.length >= props.svc.maxBots) return `You have ${props.svc.maxBots} bots`
   return null
 }
+function effectBreakdownTitle(b: Bot): string {
+  const e = b.auraEffectBreakdown
+  if (!e) return `+${b.auraEffect}% Aura Effect`
+  const parts: string[] = []
+  if (e.tree) parts.push(`Tree +${e.tree}%`)
+  if (e.ascendancy) parts.push(`Ascendancy +${e.ascendancy}%`)
+  if (e.anoint) parts.push(`Anoint +${e.anoint}%`)
+  if (e.mastery) parts.push(`Mastery +${e.mastery}%`)
+  if (e.gear) parts.push(`Gear +${e.gear}%`)
+  if (e.clusters) parts.push(`Clusters +${e.clusters}%`)
+  return `Avg +${e.average}% aura effect (base +${e.base}%: ${parts.join(', ') || 'base'})`
+}
+function auraTitle(a: BotAuraDetail): string {
+  const gen = a.supportEffectPct ? `, incl. +${a.supportEffectPct}% Generosity` : ''
+  const per = a.perAuraEffectPct ? `, +${a.perAuraEffectPct}% gem-specific` : ''
+  return `${a.name} — Gem Lv ${a.gemLevel} (Eff Lv ${a.effectiveLevel}), +${a.totalAuraEffectPct}% effect${gen}${per} (${a.slot})`
+}
 async function rent(b: Bot) {
   busy.value = true
   try { if (await act('/bots', { botId: b.id })) emit('changed') } finally { busy.value = false }
@@ -30,7 +47,7 @@ async function rent(b: Bot) {
     <ol class="sv-steps">
       <li>Pick what you need: damage, defense or utility.</li>
       <li>Rent it: paid at once from your stash in game.</li>
-      <li>It appears beside you, follows you and buffs you for {{ svc.botMinutes }} minutes.</li>
+      <li>It appears beside you in full build gear and MTX, follows you and buffs you for {{ svc.botMinutes }} minutes.</li>
     </ol>
 
     <div class="sv-bar">
@@ -50,14 +67,22 @@ async function rent(b: Bot) {
           <span class="ab-name">{{ b.name }}</span>
           <span class="ab-role" :class="b.role">{{ ROLE_LABEL[b.role] }}</span>
         </div>
-        <div class="ab-what">{{ ROLE_HINT[b.role] }}</div>
-        <ul class="ab-gives">
+        <div class="ab-what">{{ b.cls }} · {{ b.ascendancy }} · Lv {{ b.level }} · <b>{{ b.stage }}</b></div>
+        <ul v-if="b.auraDetails?.length" class="ab-gives">
+          <li v-for="a in b.auraDetails" :key="a.id" :title="auraTitle(a)">
+            {{ a.name }} <span class="ab-lvl">Lv{{ a.effectiveLevel }}</span>
+          </li>
+        </ul>
+        <ul v-else class="ab-gives">
           <li v-for="a in b.auras" :key="a">{{ auraName(a) }}</li>
         </ul>
+        <div v-if="b.ascendancyBonuses?.length" class="ab-bonuses">
+          <span v-for="bonus in b.ascendancyBonuses" :key="bonus" class="ab-bonus">{{ bonus }}</span>
+        </div>
         <div class="ab-facts">
-          <span>{{ b.cls }} level <b>{{ b.level }}</b></span>
-          <span>Stage <b>{{ b.stage }}</b></span>
-          <span>Aura effect <b>+{{ b.auraEffect }}%</b></span>
+          <span :title="effectBreakdownTitle(b)">Aura effect <b>+{{ b.auraEffect }}%</b></span>
+          <span v-if="b.build" :title="`${b.build.title} (${b.build.id})`">Build <b>{{ b.build.treeNodeCount }} pts</b></span>
+          <span v-if="b.mtx" :title="`poe.fashion: ${b.mtx.title} by ${b.mtx.author} (${b.mtx.pieceCount} pieces)`">Style <b>{{ b.mtx.title }}</b></span>
         </div>
         <div class="ab-buy">
           <Price :amount="b.priceChaos" />
@@ -79,10 +104,14 @@ async function rent(b: Bot) {
 .ab-role.damage { color: #e07b5a; border-color: #7a3b28; }
 .ab-role.defense { color: #8fb3d9; border-color: #34506e; }
 .ab-role.utility { color: #a8d58f; border-color: #4b6b3c; }
-.ab-what { font-size: 13px; color: var(--text); }
+.ab-what { font-size: 12px; color: var(--text); }
+.ab-what b { color: var(--text-light); font-weight: normal; }
 .ab-gives { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .ab-gives li { padding: 2px 7px; font-size: 12px; color: #8888ff; background: rgba(20, 20, 40, 0.6); border: 1px solid #2c2c4c; }
-.ab-facts { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #9c8a6c; }
+.ab-lvl { font-size: 10px; color: #b5b5e8; margin-left: 2px; }
+.ab-bonuses { display: flex; flex-wrap: wrap; gap: 4px; }
+.ab-bonus { padding: 1px 7px; font-size: 11px; color: #e6c67c; background: rgba(65, 50, 20, 0.45); border: 1px solid #6b5324; }
+.ab-facts { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #9c8a6c; }
 .ab-facts b { color: var(--text-light); font-weight: normal; }
 .ab-buy { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid #2c2418; }
 .ab-buy .sv-btn { margin-left: auto; }

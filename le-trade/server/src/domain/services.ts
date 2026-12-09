@@ -9,6 +9,7 @@
 // The boards are made per two-hour window from the market (Wanted and crafting jobs from listed items, their Fair Value),
 // Faustus's exchange (bulk, boss keys) and the league seed; what a player took or did is kept in service_jobs.
 import type { DatabaseSync } from 'node:sqlite'
+import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage } from './aurabots.ts'
 import { exchangeChaos, exchangeData } from './faustus.ts'
 import { fromGameItem, GameItemError } from './game-item.ts'
 import type { Market } from './market.ts'
@@ -29,18 +30,7 @@ export interface WantedItem { id: string; buyer: string; slot: string; base?: st
 export interface WantedBulk { id: string; buyer: string; what: string; type: string; amount: number; eachChaos: number; marketEachChaos: number; expiresAt: number }
 export interface CraftJob { id: string; client: string; slot: string; base: string; ilvl: number; mods: WantedMod[]; rewardChaos: number; minutes: number; expiresAt: number }
 export interface BossJob { id: string; client: string; boss: string; key: string; keyChaos: number; rewardChaos: number; arm: string[]; kill: string[]; expiresAt: number }
-export type BotRole = 'damage' | 'defense' | 'utility'
-export interface AuraBot { id: string; name: string; cls: string; level: number; role: BotRole; stage: string; auras: string[]; auraEffect: number; priceDiv: number }
-
-/** The bots for rent. Aura ids are GrantedEffects ids the server models (AuraCatalog); level is the bot's (its gems'). */
-export const AURA_BOTS: AuraBot[] = [
-  { id: 'sefa', name: 'Sefa', cls: 'Scion', level: 70, role: 'damage', stage: 'Mid maps', auras: ['Hatred', 'Precision'], auraEffect: 90, priceDiv: 0.15 },
-  { id: 'velka', name: 'Velka', cls: 'Witch', level: 82, role: 'damage', stage: 'Late maps', auras: ['Hatred', 'Anger', 'Wrath'], auraEffect: 150, priceDiv: 0.6 },
-  { id: 'orrin', name: 'Orrin', cls: 'Templar', level: 92, role: 'damage', stage: 'Endgame', auras: ['Zealotry', 'Hatred', 'Wrath', 'Anger'], auraEffect: 225, priceDiv: 1.4 },
-  { id: 'ashveil', name: 'Ashveil', cls: 'Templar', level: 82, role: 'defense', stage: 'Late maps', auras: ['Determination', 'Grace', 'PurityOfElements'], auraEffect: 140, priceDiv: 0.4 },
-  { id: 'tamsin', name: 'Tamsin', cls: 'Marauder', level: 92, role: 'defense', stage: 'Endgame', auras: ['Determination', 'Grace', 'Discipline', 'PurityOfElements'], auraEffect: 210, priceDiv: 0.9 },
-  { id: 'kesh', name: 'Kesh', cls: 'Shadow', level: 80, role: 'utility', stage: 'Late maps', auras: ['Haste', 'Vitality', 'Clarity'], auraEffect: 120, priceDiv: 0.3 },
-]
+export { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage }
 
 /** Bosses LocalExile fights (Agents/status): their key (Faustus's exchange ids), what arms a job (present in the area)
  *  and whose kill pays it. Sirus forms from his throne; the Uber Elder pays on the Elder's death. */
