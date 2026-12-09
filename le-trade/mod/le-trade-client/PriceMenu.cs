@@ -44,11 +44,13 @@ public sealed class PriceMenu : IClientMod
         _overlay = context.Game.Overlay;
         _overlay.PassthroughHotkeyPressed += OnHotkey;
         context.TrackDisposable(_overlay.RegisterRenderer("le-trade.prices", Window, priority: 50, drawWhenHidden: true));
+        MapHack.Load(context);
         _ = Reload();
     }
 
     public void Unload()
     {
+        MapHack.Unload();
         if (_overlay is not null) _overlay.PassthroughHotkeyPressed -= OnHotkey;
         _http.Dispose();
         _rebuildHttp.Dispose();

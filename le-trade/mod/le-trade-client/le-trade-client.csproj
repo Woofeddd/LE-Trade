@@ -12,5 +12,22 @@
     <Reference Remove="@(Reference)" />
     <Reference Include="LocalExile.Client.Sdk" HintPath="$(LeceSdk)" Private="false" />
     <None Remove="mod.json" />
+    <None Remove="settings.json" />
   </ItemGroup>
+  <!-- The client half as LECE loads it: <output>\client\ holds the DLL, settings.json (the MapHack switches LECE's mod menu
+       shows) and the bridge's mod.json without its server dependencies (the client loader would refuse them). A build
+       into a LocalExile folder (no ModOutput) also puts it into <LocalExile>\Client\Mods\le-trade-bridge\. -->
+  <Target Name="LeceClientFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <ClientDir>$(OutputPath)client\</ClientDir>
+      <ClientManifest>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\le-trade-bridge\mod.json')), '"depends":\s*\[[^\]]*\]', '"depends": []'))</ClientManifest>
+    </PropertyGroup>
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll;settings.json" DestinationFolder="$(ClientDir)" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(ClientDir)mod.json" Lines="$(ClientManifest)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <ClientFiles Include="$(ClientDir)*" />
+    </ItemGroup>
+    <Copy Condition="'$(ModOutput)' == '' and '$(LocalExileRoot)' != ''" SourceFiles="@(ClientFiles)"
+          DestinationFolder="$(LocalExileDir)Client\Mods\$(ModId)\" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

@@ -40,6 +40,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     FaustusExchange? _exchange;
     ServiceDesk _desk = null!;
     AuraBots _bots = null!;
+    MapMobs? _mapMobs;
     bool _disposed;
     bool _serverEnsured;
 
@@ -145,6 +146,8 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         GameEvents.BeforeEnterMessages.Add(id, _bots.OnBeforeEnter);
         GameEvents.EnterMessages.Add(id, _bots.OnEnter);
         GameEvents.AreaPopulated.Add(id, _bots.OnAreaPopulated);
+        // Phase 2 MapHack: broadcasts whole-area hostile monster positions over LECE 0x02C9/0x02CA slot 0xA0 only when subscribed.
+        _mapMobs = new MapMobs(mod);
         // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).
         if (_choices.FaustusExchange && _choices.Autostart) _exchange = new FaustusExchange(mod, () => _choices.Port);
         _scan = new Timer(_ => Scan(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(250));
@@ -268,6 +271,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         _overlay?.Stop("the mod unloads");
         lock (_scanning) _disposed = true;
         _exchange?.Dispose();
+        _mapMobs?.Dispose();
         _bots?.Dispose();
         using (var stopped = new ManualResetEvent(false))
             if (_scan?.Dispose(stopped) == true) stopped.WaitOne(TimeSpan.FromSeconds(2));
