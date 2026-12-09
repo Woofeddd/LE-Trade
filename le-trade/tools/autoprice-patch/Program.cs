@@ -1,10 +1,13 @@
 // LE.trade "Autoprice" in the game's Set Item Price currency list (LECE client only).
 // 1. LECE's DatPatchMerger appends a BaseItemTypes row "Autoprice" (a Chaos Orb clone) and its CurrencyItems row
-//    into <LocalExile>\Client\Mods\le-trade-bridgeiles\data\: LECE's shim mounts every Client\Mods\<mod>iles\ before
+//    into <LocalExile>\Client\Mods\le-trade-bridge\files\data\: LECE's shim mounts every Client\Mods\<mod>\files\ before
 //    the game reads its tables. Not .merged-cache: Waypoint deletes or rebuilds that one at game start.
 // 2. ItemNoteCode (the list's table; LECE's schema does not know it) is written here: its hidden row 38
 //    ("infused-engineers-orb", flags 0/0) becomes code "autoprice", shown, pointing at the new CurrencyItems row,
 //    and moves to the top so it is the first and preselected entry.
+// Releases: Waypoint merges the datpatch (mod.json nativeClient.datPatches) into .merged-cache itself; package-release.ps1
+// runs this tool only for ItemNoteCode, shipped as client-assets\Data\ItemNoteCode.datc64 (nativeClient.replaces).
+// Without a release (by hand): run it with no out folder.
 // A price "~price N autoprice" is then replaced by LE.trade's price in the Merchant Tab (MerchantShops.AutoPrice).
 // shortcut: other mods' .merged-cache tables win over files\ (higher priority); if one patches BaseItemTypes or
 // CurrencyItems, Autoprice vanishes; then merge through LECE's datPatches instead.

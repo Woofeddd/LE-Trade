@@ -10,6 +10,6 @@
   <ItemGroup>
     <Reference Include="LocalExile.Client.AssetPipeline" HintPath="$(LeceAssetPipeline)" />
     <Reference Include="OozSharp" HintPath="$([System.IO.Path]::GetDirectoryName('$(LeceAssetPipeline)'))\OozSharp.dll" />
-    <None Include="autoprice.datpatch.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\mod\le-trade-bridge\client-assets\patches\autoprice.datpatch.json" Link="autoprice.datpatch.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
