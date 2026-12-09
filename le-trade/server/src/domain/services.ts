@@ -29,17 +29,17 @@ export interface WantedMod { trade: string; text: string; min: number }
 export interface WantedItem { id: string; buyer: string; slot: string; base?: string; mods: WantedMod[]; payChaos: number; expiresAt: number }
 export interface WantedBulk { id: string; buyer: string; what: string; type: string; amount: number; eachChaos: number; marketEachChaos: number; expiresAt: number }
 export interface CraftJob { id: string; client: string; slot: string; base: string; ilvl: number; mods: WantedMod[]; rewardChaos: number; minutes: number; expiresAt: number }
-export interface BossJob { id: string; client: string; boss: string; key: string; keyChaos: number; rewardChaos: number; arm: string[]; kill: string[]; expiresAt: number }
+export interface BossJob { id: string; client: string; boss: string; key: string; keyChaos: number; rewardChaos: number; arm: string[]; kill: string[]; areas?: string[]; expiresAt: number }
 export { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage }
 
 /** Bosses LocalExile fights (Agents/status): their key (Faustus's exchange ids), what arms a job (present in the area)
  *  and whose kill pays it. Sirus forms from his throne; the Uber Elder pays on the Elder's death. */
 const BOSSES = [
-  { boss: 'The Shaper', key: 'Shaper fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyShaperFragment${i}`), arm: ['Metadata/Monsters/AtlasBosses/TheShaperBoss'], kill: ['Metadata/Monsters/AtlasBosses/TheShaperBoss'] },
-  { boss: 'The Elder', key: 'Elder fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyElderFragment${i}`), arm: ['Metadata/Monsters/AtlasBosses/TheElder/TheElder'], kill: ['Metadata/Monsters/AtlasBosses/TheElder/TheElder'] },
-  { boss: 'The Uber Elder', key: 'Uber Elder fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyUberElderFragment${i}`), arm: ['Metadata/Monsters/AtlasBosses/TheElder/TheElderUber', 'Metadata/Monsters/AtlasBosses/TheShaperBossUberElder'], kill: ['Metadata/Monsters/AtlasBosses/TheElder/TheElderUber'] },
-  { boss: 'Sirus, Awakener of Worlds', key: "Four Conquerors' Crests", keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencySirusFragment${i}`), arm: ['Metadata/Monsters/AtlasExiles/AtlasExile5Throne', 'Metadata/Monsters/AtlasExiles/AtlasExile5'], kill: ['Metadata/Monsters/AtlasExiles/AtlasExile5'] },
-  { boss: 'The Maven', key: "The Maven's Writ", keys: ['Metadata/Items/MapFragments/CurrencyMavenKey'], arm: ['Metadata/Monsters/MavenBoss/TheMaven'], kill: ['Metadata/Monsters/MavenBoss/TheMaven'] },
+  { boss: 'The Shaper', key: 'Shaper fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyShaperFragment${i}`), areas: ['MapWorldsShapersRealm', 'MapAtlasShapersRealm'], arm: ['Metadata/Monsters/AtlasBosses/TheShaperBoss'], kill: ['Metadata/Monsters/AtlasBosses/TheShaperBoss'] },
+  { boss: 'The Elder', key: 'Elder fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyElderFragment${i}`), areas: ['MapWorldsElderArena'], arm: ['Metadata/Monsters/AtlasBosses/TheElder/TheElder'], kill: ['Metadata/Monsters/AtlasBosses/TheElder/TheElder'] },
+  { boss: 'The Uber Elder', key: 'Uber Elder fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyUberElderFragment${i}`), areas: ['MapWorldsElderArenaUber'], arm: ['Metadata/Monsters/AtlasBosses/TheElder/TheElderUber', 'Metadata/Monsters/AtlasBosses/TheShaperBossUberElder'], kill: ['Metadata/Monsters/AtlasBosses/TheElder/TheElderUber'] },
+  { boss: 'Sirus, Awakener of Worlds', key: "Four Conquerors' Crests", keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencySirusFragment${i}`), areas: ['AtlasExilesBoss5'], arm: ['Metadata/Monsters/AtlasExiles/AtlasExile5Throne', 'Metadata/Monsters/AtlasExiles/AtlasExile5'], kill: ['Metadata/Monsters/AtlasExiles/AtlasExile5'] },
+  { boss: 'The Maven', key: "The Maven's Writ", keys: ['Metadata/Items/MapFragments/CurrencyMavenKey'], areas: ['MavenBoss'], arm: ['Metadata/Monsters/MavenBoss/TheMaven'], kill: ['Metadata/Monsters/MavenBoss/TheMaven'] },
 ]
 
 const BULK_CATS = new Set(['Currency/Currency', 'Scarabs', 'Essences', 'Delve/Fossils', 'Oils/Oils', 'Delirium/Delirium Orbs', 'Catalysts/Catalysts', 'Fragments/Elder & Uber Elder'])
@@ -115,14 +115,14 @@ export class Services {
       return out
     }
     const wanted: WantedItem[] = [], crafts: CraftJob[] = []
-    for (let i = 0; i < 8 && rares.length; i++) {
+    for (let i = 0; i < 30 && rares.length; i++) {
       const o = rares[rng.int(0, rares.length - 1)]
       const mods = statsOf(o.item, rng.int(2, 3), 0.85)
       if (mods.length < 2) continue
       wanted.push({ id: `w${w}-${i}`, buyer: who(), slot: o.item.class ?? o.item.slot, ...(rng.next() < 0.3 ? { base: o.item.baseType } : {}),
         mods, payChaos: Math.max(1, Math.round(o.fairValueChaos * (1 + 0.25 * rng.next()))), expiresAt })
     }
-    for (let i = 0; i < 4 && rares.length; i++) {
+    for (let i = 0; i < 15 && rares.length; i++) {
       const o = rares[rng.int(0, rares.length - 1)]
       const mods = statsOf(o.item, 2, 0.95)
       if (mods.length < 2) continue
@@ -132,7 +132,7 @@ export class Services {
     const stackables = exchangeData ? Object.entries(exchangeData.items).filter(([, v]) => v.src === 'ninja' && v.league
       && (BULK_CATS.has(`${v.cat}/${v.sub}`) || BULK_CATS.has(v.cat))) : []
     const bulk: WantedBulk[] = []
-    for (let i = 0; i < 5 && stackables.length; i++) {
+    for (let i = 0; i < 20 && stackables.length; i++) {
       const [type, v] = stackables[rng.int(0, stackables.length - 1)]
       const each = exchangeChaos(type, day, this.market.leagueSeed)
       if (each == null || each < 0.1 || each > 300 || bulk.some(b => b.type === type)) continue
@@ -143,9 +143,9 @@ export class Services {
     for (const b of BOSSES) {
       const keyChaos = Math.round(b.keys.reduce((s, k) => s + (exchangeChaos(k, day, this.market.leagueSeed) ?? 0), 0))
       if (keyChaos <= 0) continue
-      for (let i = 0, n = rng.int(1, 4); i < n; i++)
-        bosses.push({ id: `b${w}-${bosses.length}`, client: who(), boss: b.boss, key: b.key, keyChaos, rewardChaos: Math.round(keyChaos * (0.35 + 0.35 * rng.next())),
-          arm: b.arm, kill: b.kill, expiresAt })
+      for (let i = 0, n = rng.int(4, 12); i < n; i++)
+        bosses.push({ id: `b${w}-${bosses.length}`, client: who(), boss: b.boss, key: b.key, keyChaos, rewardChaos: Math.round(keyChaos * (1.2 + 0.4 * rng.next())),
+          arm: b.arm, kill: b.kill, areas: b.areas, expiresAt })
     }
     return { wanted, bulk, crafts, bosses }
   }

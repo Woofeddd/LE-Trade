@@ -444,7 +444,11 @@ sealed class AuraBots : IDisposable
     {
         if (!player.HasClient) return [];
         int desired = ExpectedPartySize(player);
-        if (desired > player.PartySize) player.PartySize = desired;
+        string name = CharacterName(player);
+        // Boss clients count only in their boss's arena: put the party size back to bots and real members when leaving it.
+        if (_desk.BossClientsIn(player, player.Layout.Id) > 0) { lock (_lock) _bossBoosted.Add(name); player.PartySize = desired; }
+        else if (RemoveBoosted(name)) player.PartySize = desired;
+        else if (desired > player.PartySize) player.PartySize = desired;
         return [];
     }
 
@@ -518,6 +522,9 @@ sealed class AuraBots : IDisposable
             foreach (var t in tell) await PlayerOf(player).Tell(t);
     }
 
+    readonly HashSet<string> _bossBoosted = new(StringComparer.Ordinal);
+    bool RemoveBoosted(string name) { lock (_lock) return _bossBoosted.Remove(name); }
+
     int ExpectedPartySize(Player player)
     {
         int fromRoster = PartyRoster.PartyOf(player) is var p and not 0 ? PartyRoster.Size(p) : 1;
@@ -527,7 +534,8 @@ sealed class AuraBots : IDisposable
         lock (_lock)
             foreach (var r in _rentals)
                 if (r.Leader == name && r.Until > now) bots++;
-        return Math.Clamp(Math.Max(fromRoster, 1 + bots), 1, PartyRoster.Capacity);
+        int clients = _desk.BossClientsIn(player, player.Layout.Id);
+        return Math.Clamp(Math.Max(fromRoster, 1 + bots) + clients, 1, PartyRoster.Capacity);
     }
 
     static PartyCompanion CompanionOf(Player body, Spec spec)
@@ -576,7 +584,7 @@ sealed class AuraBots : IDisposable
         lock (_lock)
             foreach (var r in _rentals)
                 if (r.Leader == name && r.Until > now && r.Body is { Closed: false }) bots++;
-        return Program.SetPartySize(leader, Math.Clamp(1 + bots, 1, PartyRoster.Capacity));
+        return Program.SetPartySize(leader, Math.Clamp(1 + bots + _desk.BossClientsIn(leader, leader.Layout.Id), 1, PartyRoster.Capacity));
     }
 
     void LeaveParty(Rental r)

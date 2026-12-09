@@ -35,6 +35,10 @@ test('boss jobs: one boss per run, and they fail when their hour runs out', () =
   const byBoss = Map.groupBy(bosses, b => b.boss)
   const [first, ...others] = [...byBoss.values()]
   assert.ok(first.length >= 1 && others.length >= 1, 'every boss has clients')
+  for (const b of bosses) {
+    assert.ok(b.rewardChaos > b.keyChaos, `${b.boss}: one client pays more than the key`)
+    assert.ok(b.areas?.length, `${b.boss}: arena known for the client life scaling`)
+  }
   services.accept('acc@L', 'boss', first[0].id, now)
   assert.throws(() => services.accept('acc@L', 'boss', others[0][0].id, now), /another boss/)
   assert.throws(() => services.accept('acc@L', 'boss', first[0].id, now), /already accepted/)

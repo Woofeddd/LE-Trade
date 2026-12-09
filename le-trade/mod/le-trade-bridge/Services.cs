@@ -22,6 +22,8 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
         public required string Id, Boss, Account, League;
         /// <summary>Varieties whose kill pays it, and those whose presence in the area starts the fight.</summary>
         public required HashSet<string> Varieties, Arm;
+        /// <summary>The boss's arena (area ids): there the client counts as a party member (more monster life).</summary>
+        public required HashSet<string> Areas;
         public required JsonNode? Reward;
         public InstanceState? Armed;
     }
@@ -112,12 +114,22 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
                     Id = id, Boss = (string?)j["boss"] ?? "the boss", Account = account, League = league, Reward = j["reward"]?.DeepClone(),
                     Varieties = Set(j["varieties"]),
                     Arm = Set(j["arm"] ?? j["varieties"]),
+                    Areas = Set(j["areas"]),
                 };
             }
             foreach (var id in _boss.Values.Where(b => string.Equals(b.Account, account, StringComparison.OrdinalIgnoreCase) && !keep.Contains(b.Id)).Select(b => b.Id).ToList())
                 _boss.Remove(id);
             return (true, $"{keep.Count} boss job(s)");
         }
+    }
+
+    /// <summary>Accepted boss clients of this player whose boss lives in the area <paramref name="areaId"/>: each joins the
+    /// party there as in a real carry, so the boss has more life (AuraBots.ExpectedPartySize).</summary>
+    public int BossClientsIn(Player player, string areaId)
+    {
+        string account = player.Character.Account ?? CharacterName(player);
+        lock (_bossLock)
+            return _boss.Values.Count(b => string.Equals(b.Account, account, StringComparison.OrdinalIgnoreCase) && b.Areas.Contains(areaId));
     }
 
     static HashSet<string> Set(JsonNode? list) =>
