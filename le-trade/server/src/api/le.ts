@@ -24,6 +24,7 @@ import { catalogBases, catalogUniques } from '../domain/catalog.ts'
 import { catalogGems } from '../domain/gems.ts'
 import { miscData } from '../domain/misc.ts'
 import { parsePriceAdjust, priceAdjust, setPriceAdjust } from '../domain/price-adjust.ts'
+import { fromGameItem, GameItemError, type GameItem } from '../domain/game-item.ts'
 
 const lines = (item: Item) => [...implicitLines(item), ...explicitLines(item)]
 const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
@@ -197,6 +198,14 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
   app.delete<{ Params: { profile: string; id: string } }>('/api/le/profiles/:profile/listings/:id', async (req, reply) => {
     const p = profileOf(req.params.profile, reply); if (!p) return
     try { market.cancelListing(p, req.params.id); return { ok: true } } catch (e) { return fail(reply, e) }
+  })
+
+  // Auto-Price (Merchant Tab, option B): an item placed without a price gets LE.trade's Fair Value as its Price Note,
+  // written the way the game writes a player's own price (with the price menu's factors).
+  app.post<{ Body: { items?: { itemId: number; item: GameItem }[] } }>('/api/le/game/autoprice', async (req, reply) => {
+    const list = req.body?.items
+    if (!Array.isArray(list) || list.length > 500) return reply.code(400).send({ error: 'items: an array of at most 500' })
+    return { notes: autoPriceNotes(market, list) }
   })
 
   // ---- Buying in the game (ADR 0006, phase C) ----
@@ -381,4 +390,19 @@ function travelTarget(o: Offer) {
   return o.game
     ? { kind: 'player', owner: o.game.character, account: o.game.account, league: o.game.league, itemId: o.game.itemId }
     : { kind: 'market', owner: o.merchant?.character ?? '', offerId: o.id }
+}
+
+/** The Price Notes for unpriced Merchant Tab items, by item id: Fair Value in whole Chaos or Divines; none below 1 chaos
+ *  or for items LE.trade cannot read. */
+export function autoPriceNotes(market: Pick<Market, 'fairValue' | 'toPrice'>, list: { itemId: number; item: GameItem }[], toItem = fromGameItem): Record<string, string> {
+  const notes: Record<string, string> = {}
+  for (const e of list) {
+    let fair: number
+    try { fair = market.fairValue(toItem(e.item, `auto:${e.itemId}`)) }
+    catch (err) { if (err instanceof GameItemError || err instanceof TypeError) continue; throw err }
+    if (!(fair >= 1)) continue
+    const p = market.toPrice(fair)
+    notes[e.itemId] = `~price ${p.amount} ${p.currency}`
+  }
+  return notes
 }

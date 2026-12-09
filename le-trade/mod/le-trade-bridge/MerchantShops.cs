@@ -15,8 +15,11 @@ namespace LeTrade.Bridge;
 /// changes. LE.trade turns the priced items into Listings and drops the ones that left. A snapshot stays when its character
 /// logs out, so the Listings stay buyable (offline sales). Read on the character's own connection tick, once a second.
 /// </summary>
-sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSales sales)
+sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSales sales, Func<int> port)
 {
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    /// <summary>Items Auto-Price already asked LE.trade about ("account@league/itemId"): each gets one price, never a second.</summary>
+    readonly ConcurrentDictionary<string, byte> _autoTried = new(StringComparer.OrdinalIgnoreCase);
     public static readonly string Folder = Path.Combine("data", "mods", "le-trade-bridge", "merchant");
     static readonly JsonSerializerOptions Compact = new() { WriteIndented = false };
 
@@ -59,6 +62,45 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
                 mod.Log($"merchant tab {t.Index} \"{t.Name}\" of {player.Character.Account ?? CharacterName(player)}: made Public, so price notes survive placing items");
     }
 
+    /// <summary>Auto-Price (option B): an item in the Merchant Tab without a note gets LE.trade's Fair Value as its Price Note,
+    /// shown under the item as if the player had set it; the player can change it like any price. Asked once per item.</summary>
+    async Task AutoPrice(Player player, AccountStash trade, string key, ItemCatalog catalog)
+    {
+        var want = new List<(int Tab, uint Id)>();
+        var body = new JsonArray();
+        for (int tab = 0; tab < trade.Count; tab++)
+        {
+            var (_, inside) = trade.Inventory(tab);
+            foreach (var placed in inside)
+                if (string.IsNullOrWhiteSpace(placed.Item.Note) && !_cursorNotes.ContainsKey(placed.Id) && _autoTried.TryAdd($"{key}/{placed.Id}", 0))
+                {
+                    want.Add((tab, placed.Id));
+                    body.Add(new JsonObject { ["itemId"] = placed.Id, ["item"] = Describe(placed.Item, catalog) });
+                }
+        }
+        if (want.Count == 0) return;
+        JsonNode? notesById;
+        try
+        {
+            using var r = await Http.PostAsync($"http://127.0.0.1:{port()}/api/le/game/autoprice",
+                new StringContent(new JsonObject { ["items"] = body }.ToJsonString(), System.Text.Encoding.UTF8, "application/json"));
+            r.EnsureSuccessStatusCode();
+            notesById = JsonNode.Parse(await r.Content.ReadAsStringAsync())?["notes"];
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            // LE.trade not up yet: ask again on a later tick.
+            foreach (var (_, id) in want) _autoTried.TryRemove($"{key}/{id}", out _);
+            return;
+        }
+        foreach (var (tab, id) in want)
+        {
+            if ((string?)notesById?[id.ToString(CultureInfo.InvariantCulture)] is not { } note || trade.SetItemNote(tab, id, note) is not { } priced) continue;
+            await SendTabChange(player, trade, tab, [priced.Id], [priced], $"le-trade-bridge: auto price \"{note}\" on item {id}");
+            mod.Log($"merchant tab of {key}: auto price \"{note}\" on item {id}");
+        }
+    }
+
     /// <summary>The tick work: reads the character's Merchant Tab once a second and writes its snapshot when it changed.</summary>
     public async Task Tick(Player player, double seconds)
     {
@@ -77,6 +119,7 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
         // Sales LE.trade carried out since the last look (phase B): tell this client before reading the tab again.
         await sales.Deliver(player, trade, key);
         var catalog = ItemsFor(player);
+        await AutoPrice(player, trade, key, catalog);
         var items = new JsonArray();
         var unreadable = new List<(uint Id, string Name, string Note)>();
         for (int tab = 0; tab < trade.Count; tab++)

@@ -122,7 +122,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         GameEvents.EnterMessages.Add(id, Greet);
         var notes = new PriceNotes(Path.Combine(mod.Folder, "server"));
         _sales = new MerchantSales(mod, notes);
-        var shops = new MerchantShops(mod, notes, _sales);
+        var shops = new MerchantShops(mod, notes, _sales, () => _choices.Port);
         GameEvents.AreaTick.Add(id, GameEvents.Always(shops.Tick));
         GameEvents.Packet(InstanceItems.SetItemNoteId).Add(id, shops.OnSetNote);
         // C->S 0x01a2 (Ctrl + click with a price into a merchant tab) is LocalExile's own since LocalExile#1643.
