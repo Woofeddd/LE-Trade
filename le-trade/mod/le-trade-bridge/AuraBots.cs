@@ -19,8 +19,8 @@ namespace LeTrade.Bridge;
 /// (AreaBuffs / 0x01c1) while in range outside towns; allies and minions also benefit.
 /// Rented bots also join the renter's party via Social's PartyRoster (showing them in the party panel together with the
 /// native 0x0231 extra-difficulty and MF/loot bonus icons), scale newly spawned monsters' life (+50%/+60%/+80%/+100% per
-/// extra member across 2-6 players while preserving solo-life stun and elemental ailment thresholds), and grant nearby party
-/// currency (via LocalExile's PartyCurrency), item quantity/rarity (GameEvents.Drops), and flask charge gains (GameEvents.Stats).
+/// extra member across 2-6 players while preserving solo-life stun and elemental ailment thresholds), and grant party
+/// currency (+23% per extra member via LocalExile's PartyCurrency).
 /// Paid at once from the renter's personal stash: Chaos Orbs, else whole Divine Orbs with the change in Chaos to the
 /// Earnings. Rentals are kept in data/mods/le-trade-bridge/aura-bots.json and outlast a Gateway restart (the clock runs on).
 ///
@@ -32,13 +32,7 @@ sealed class AuraBots : IDisposable
 {
     public const int MaxPerPlayer = 2;
     const int MinAuraRadius = 80;
-    const double PartyDropRange = 130;
-    const int FlaskChargesPctPerBot = 20;
     const string SoloThresholdKey = "letrade:party_solo";
-    // Nearby party IIQ / IIR multipliers by extra nearby party members (0..5 -> 1..6 players; poewiki / poedb).
-    // LocalExile's Game.PartyCurrency adds +23% currency per extra player on top of the roll.
-    static readonly double[] PartyQuantityTable = [1.0, 1.27, 1.51, 1.73, 1.93, 2.12];
-    static readonly double[] PartyRarityTable = [1.0, 1.17, 1.31, 1.44, 1.55, 1.65];
     static readonly string File_ = Path.Combine("data", "mods", "le-trade-bridge", "aura-bots.json");
     const string AccountMark = "LeTradeAuraBot:";
 
@@ -221,28 +215,6 @@ sealed class AuraBots : IDisposable
         return Task.CompletedTask;
     }
 
-    /// <summary>GameEvents.Drops: scales item quantity and item rarity for nearby rented party bots (poewiki / poedb
-    /// party bonus; LocalExile's PartyCurrency separately adds +23% currency per extra player).</summary>
-    public void OnDrops(DropRoll roll)
-    {
-        var player = roll.Player;
-        if (!player.HasClient) return;
-        int nearby = CountNearbyBots(player, (roll.Monster.X, roll.Monster.Y), PartyDropRange);
-        if (nearby <= 0) return;
-        int extra = Math.Clamp(nearby, 0, PartyQuantityTable.Length - 1);
-        roll.Quantity *= PartyQuantityTable[extra];
-        roll.Rarity *= PartyRarityTable[extra];
-    }
-
-    /// <summary>GameEvents.Stats: nearby rented aura bots grant increased Flask Charges gained (+20% per bot outside towns).</summary>
-    public void AddPartyStats(StatSheet sheet)
-    {
-        var player = sheet.Player;
-        if (!player.HasClient || InTown(player)) return;
-        int bots = CountActiveBotsInArea(player);
-        if (bots > 0) sheet.Add(Stat.FlaskChargesGainedPlusPct, bots * FlaskChargesPctPerBot);
-    }
-
     /// <summary>Tick of a real player (on its area frame): keeps its bots' shared aura zones on their current cells,
     /// keeps dynamically spawned party monsters on solo stun/ailment thresholds, republishes aura/party stats whenever
     /// ReceivedAuras changes (RawStats-only auras do not alter Pools), and delivers chat lines.</summary>
@@ -302,35 +274,6 @@ sealed class AuraBots : IDisposable
             foreach (var r in _rentals)
                 if (r.Leader == name && r.Until > now) bots++;
         return Math.Clamp(Math.Max(fromRoster, 1 + bots), 1, PartyRoster.Capacity);
-    }
-
-    int CountActiveBotsInArea(Player player)
-    {
-        string name = CharacterName(player);
-        int count = 0;
-        lock (_lock)
-            foreach (var r in _rentals)
-                if (r.Leader == name && r.Body is { Closed: false, Connection.PlayerSent: true } body
-                    && ReferenceEquals(body.Instance, player.Instance))
-                    count++;
-        return count;
-    }
-
-    int CountNearbyBots(Player player, (int X, int Y) monsterAt, double range)
-    {
-        string name = CharacterName(player);
-        double now = AreaTime(player);
-        var playerAt = player.Walk.Position(now);
-        int count = 0;
-        lock (_lock)
-            foreach (var r in _rentals)
-            {
-                if (r.Leader != name || r.Body is not { Closed: false, Connection.PlayerSent: true } body
-                    || !ReferenceEquals(body.Instance, player.Instance)) continue;
-                var botAt = body.Walk.Position(now);
-                if (Dist(botAt, monsterAt) <= range || Dist(botAt, playerAt) <= range) count++;
-            }
-        return count;
     }
 
     static PartyCompanion CompanionOf(Player body, Spec spec)
@@ -403,6 +346,11 @@ sealed class AuraBots : IDisposable
             _ = SyncFallbackPartySize(leader);
     }
 
+    /// <summary>PoE uses solo monster life for stun and status ailment thresholds even in parties (poewiki: Partying).
+    /// LocalExile keeps MaxLifeWithoutParty only for corpse explosions and passes party-scaled MaxLife into HitReaction.TryFlinch
+    /// (linear stun threshold) and MonsterAilments.AilmentThresholdOf -> MonsterElementalAilments.Effectiveness (power 0.4,
+    /// multiplicative target EffectModifier). Freeze duration is NOT compensated here because BaseSelfFreezeDurationMinusPct is
+    /// applied additively after the 3 s base freeze cap (MonsterElementalAilments.cs:406, 705-706) and would overshoot the cap.</summary>
     static void SyncSoloThresholds(Player player)
     {
         if (player.PartySize <= 1 || player.Frames.Area is not { } area) return;
@@ -421,13 +369,11 @@ sealed class AuraBots : IDisposable
             double ailmentFactor = Math.Pow(lifeRatio, 0.4) - 1.0;
             int chillDelta = (int)Math.Round(ailmentFactor * (100.0 + existingChill));
             int shockDelta = (int)Math.Round(ailmentFactor * (100.0 + existingShock));
-            int freezeMinusDelta = -(int)Math.Round((lifeRatio - 1.0) * 100.0);
             m.SetTemporaryStats(SoloThresholdKey, new Dictionary<uint, int>
             {
                 [Stat.StunThresholdPlusPct] = stunDelta,
                 [Stat.ChillEffectivenessOnSelfPlusPct] = chillDelta,
                 [Stat.ShockedEffectOnSelfPlusPct] = shockDelta,
-                [Stat.BaseSelfFreezeDurationMinusPct] = freezeMinusDelta,
             });
         }
     }
