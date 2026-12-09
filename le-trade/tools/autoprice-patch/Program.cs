@@ -3,7 +3,8 @@
 //    into <LocalExile>\Client\Mods\le-trade-bridgeiles\data\: LECE's shim mounts every Client\Mods\<mod>iles\ before
 //    the game reads its tables. Not .merged-cache: Waypoint deletes or rebuilds that one at game start.
 // 2. ItemNoteCode (the list's table; LECE's schema does not know it) is written here: its hidden row 38
-//    ("infused-engineers-orb", flags 0/0) becomes code "autoprice", shown, pointing at the new CurrencyItems row.
+//    ("infused-engineers-orb", flags 0/0) becomes code "autoprice", shown, pointing at the new CurrencyItems row,
+//    and moves to the top so it is the first and preselected entry.
 // A price "~price N autoprice" is then replaced by LE.trade's price in the Merchant Tab (MerchantShops.AutoPrice).
 // shortcut: other mods' .merged-cache tables win over files\ (higher priority); if one patches BaseItemTypes or
 // CurrencyItems, Autoprice vanishes; then merge through LECE's datPatches instead.
@@ -48,6 +49,11 @@ BitConverter.TryWriteBytes(patched.AsSpan(r, 8), (long)currencyRow);
 BitConverter.TryWriteBytes(patched.AsSpan(r + 16, 8), (long)(stock.Length - marker));
 patched[r + 24] = 1;
 patched[r + 25] = 1;
+// Autoprice first: the list follows row order and preselects row 0 (user, 2026-12-09). Rows 0..37 move down one;
+// nothing references ItemNoteCode by row (prices are stored as note text), and string offsets are unchanged.
+byte[] row = patched[r..(r + RowSize)];
+Array.Copy(stock, 4, patched, 4 + RowSize, Row * RowSize);
+row.CopyTo(patched, 4);
 string data = Path.Combine(outDir, "data");
 Directory.CreateDirectory(data);
 foreach (var t in new[] { "BaseItemTypes", "CurrencyItems" })
