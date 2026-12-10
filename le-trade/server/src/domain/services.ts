@@ -129,9 +129,11 @@ export function difficultyOf(tiers: { tier: number; tierCount?: number }[]): num
 const atLeast = (text: string, min: number) => `${text.replace(/\d+(\.\d+)?/, String(min))} or more`
 
 /** Whether an item fills a request: same item class (and base when named), and every wanted stat at least its minimum
- *  (summed over the item's implicit and explicit lines of that trade stat). */
-export function fills(item: Item, want: { slot: string; base?: string; mods: WantedMod[] }): boolean {
+ *  (summed over the item's implicit and explicit lines of that trade stat). A craft job (it names an ilvl) also wants
+ *  an item still craftable: not corrupted, not mirrored, at least that item level. */
+export function fills(item: Item, want: { slot: string; base?: string; ilvl?: number; mods: WantedMod[] }): boolean {
   if ((item.class ?? item.slot) !== want.slot || (want.base && item.baseType !== want.base)) return false
+  if (want.ilvl !== undefined && (item.corrupted || item.mirrored || item.ilvl < want.ilvl)) return false
   const lines = [...(item.implicits ?? []), ...(item.mods ?? [])].flatMap(m => m.lines)
   return want.mods.every(w => lines.filter(l => l.trade === w.trade).reduce((s, l) => s + (l.value ?? 0), 0) >= w.min)
 }
@@ -273,7 +275,7 @@ export class Services {
   }
 
   /** The player's items (stash tabs and bag) that fill a request: [{itemId, name, where}]. */
-  candidates(s: StashSnapshot, want: { slot: string; base?: string; mods: WantedMod[] }) {
+  candidates(s: StashSnapshot, want: { slot: string; base?: string; ilvl?: number; mods: WantedMod[] }) {
     const out: { itemId: number; name: string; where: string }[] = []
     const look = (entries: StashSnapshot['inventory'], where: string) => {
       for (const e of entries) {

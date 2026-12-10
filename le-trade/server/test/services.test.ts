@@ -25,6 +25,13 @@ test('an item fills a request by class, base and each stat summed over its lines
   assert.ok(!fills(item, { slot: 'Boots', mods: [{ trade: 'life', text: '', min: 80 }] }))
   assert.ok(!fills(item, { slot: 'Gloves', mods: [{ trade: 'life', text: '', min: 10 }] }))
   assert.ok(!fills(item, { slot: 'Boots', base: 'Slink Boots', mods: [{ trade: 'life', text: '', min: 10 }] }))
+  // craft jobs name an ilvl: the item must reach it and still be craftable
+  const craft = { slot: 'Boots', ilvl: 84, mods: [{ trade: 'life', text: '', min: 70 }] }
+  assert.ok(fills(item, craft))
+  assert.ok(!fills(item, { ...craft, ilvl: 85 }))
+  assert.ok(!fills({ ...item, corrupted: true } as Item, craft))
+  assert.ok(!fills({ ...item, mirrored: true } as Item, craft))
+  assert.ok(fills({ ...item, corrupted: true } as Item, { slot: 'Boots', mods: craft.mods }), 'wanted items may be corrupted')
 })
 
 test('boss jobs: one boss per run, and they fail when their hour runs out', () => {

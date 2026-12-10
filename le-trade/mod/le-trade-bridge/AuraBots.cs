@@ -143,9 +143,12 @@ sealed class AuraBots : IDisposable
         if (!_desk.TakeFromStash(leader, Hash("chaos"), price, $"aura bot {spec.Name} paid"))
         {
             int divines = (price + divine - 1) / divine, back = divines * divine - price;
-            var (change, _) = back > 0
+            var (change, error) = back > 0
                 ? _sales.PrepareReward(account, leader.Character.League ?? "", new JsonArray(new JsonObject { ["currency"] = "chaos", ["amount"] = back }), $"Change for {spec.Name}")
                 : (null, null);
+            // No Divine taken when the change cannot be paid back (e.g. no Merchant Tab), so nothing is lost.
+            if (back > 0 && change is null)
+                return (false, $"Pay {price} Chaos Orbs instead: the {back} Chaos change for your Divine cannot be paid back ({error ?? "no Earnings"}).", null);
             if (!_desk.TakeFromStash(leader, Hash("divine"), divines, $"aura bot {spec.Name} paid"))
                 return (false, $"Your stash holds neither {price} Chaos Orbs nor {divines} Divine Orb{(divines == 1 ? "" : "s")}.", null);
             change?.Invoke();
@@ -583,7 +586,7 @@ sealed class AuraBots : IDisposable
         Player? best = null;
         lock (_lock)
             foreach (var r in _rentals)
-                if (r.Leader == name && r.Spec.Role == "mf" && r.Body is { Closed: false } b && ReferenceEquals(b.Instance, roll.Player.Instance)
+                if (r.Leader == name && r.Spec.Role == "mf" && r.Body is { Closed: false, PlayerLife: > 0 } b && ReferenceEquals(b.Instance, roll.Player.Instance)
                     && (best is null || LootModifiersOf(b).MonsterIncreasedRarityPct > LootModifiersOf(best).MonsterIncreasedRarityPct))
                     best = b;
         if (best is null) return;
