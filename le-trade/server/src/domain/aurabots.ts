@@ -7,7 +7,9 @@ import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import type { GiveSpec } from './item-spec.ts'
 
-export type BotRole = 'damage' | 'defense' | 'utility'
+/** Aura bots: damage/defense/utility. Support bots: link (links its skill onto the renter), curse (Blasphemy curses
+ * on the monsters around it), mf (culls the renter's rare and unique kills with its own Item Rarity / Quantity). */
+export type BotRole = 'damage' | 'defense' | 'utility' | 'link' | 'curse' | 'mf'
 export type BotStage = 'Mid maps' | 'Late maps' | 'Endgame'
 
 export interface BotAuraDetail {
@@ -20,6 +22,15 @@ export interface BotAuraDetail {
   supportEffectPct: number
   perAuraEffectPct: number
   totalAuraEffectPct: number
+}
+
+/** A link or curse gem of a support bot (LinkSkills / CurseCatalog id). */
+export interface BotSupportGem {
+  id: string
+  name: string
+  slot: string
+  gemLevel: number
+  quality: number
 }
 
 export interface BotGemSpec {
@@ -97,6 +108,10 @@ export interface BotBuildRecord {
   equipment: BotEquipmentSpec[]
   jewels: BotJewelSpec[]
   auras: BotAuraDetail[]
+  links: BotSupportGem[]
+  curses: BotSupportGem[]
+  /** Item Rarity / Quantity on the build's gear (estimate; the bridge reads the live stats). */
+  mf: { iir: number; iiq: number }
   auraEffectBreakdown: BotAuraEffectBreakdown
   mtx: BotMtxCombo
 }
@@ -112,6 +127,9 @@ export interface AuraBot {
   /** Aura ids in GrantedEffects format (derived strictly from the build's active gem groups). */
   auras: string[]
   auraDetails: BotAuraDetail[]
+  links: BotSupportGem[]
+  curses: BotSupportGem[]
+  mf: { iir: number; iiq: number }
   /** Average effective Aura Effect % derived from tree, ascendancy, masteries, gear, clusters & Generosity. */
   auraEffect: number
   auraEffectBreakdown: BotAuraEffectBreakdown
@@ -141,28 +159,41 @@ export const STAGE_PRICE_FACTOR: Record<BotStage, number> = {
 /** Pricing constant: Divines per 30-min unit of weighted strength at Late maps (M=1.0). */
 export const DIV_PER_STRENGTH = 0.055
 
-/** Transparent strength score from actual derived aura levels, aura effects, and active LocalExile party ascendancies. */
-export function botStrength(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonuses'>): {
+/** Support-bot weights per gem (at gem level 20) and per point of Item Rarity / Quantity. */
+export const LINK_WEIGHT = 2.5
+export const CURSE_WEIGHT = 1.5
+export const IIR_PER_POINT = 1 / 25
+export const IIQ_PER_POINT = 1 / 8
+
+const levelFactor = (level: number) => Math.max(0.7, 1 + 0.04 * (level - 20))
+
+/** Transparent strength score from actual derived aura levels, aura effects, active LocalExile party ascendancies,
+ * and a support bot's links, curses and Item Rarity / Quantity. */
+export function botStrength(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonuses'> & Partial<Pick<BotBuildRecord, 'links' | 'curses' | 'mf'>>): {
   aurasScore: number
   ascendancyScore: number
+  supportScore: number
   total: number
 } {
   let aurasScore = 0
   for (const a of bot.auras) {
-    const levelFactor = Math.max(0.7, 1 + 0.04 * (a.effectiveLevel - 20))
     const effectFactor = 1 + a.totalAuraEffectPct / 100
-    aurasScore += auraWeight(a.id) * levelFactor * effectFactor
+    aurasScore += auraWeight(a.id) * levelFactor(a.effectiveLevel) * effectFactor
   }
   const ascendancyScore = bot.ascendancyBonuses.reduce((s, b) => s + b.strengthWeight, 0)
+  const supportScore = (bot.links ?? []).reduce((s, l) => s + LINK_WEIGHT * levelFactor(l.gemLevel), 0)
+    + (bot.curses ?? []).reduce((s, c) => s + CURSE_WEIGHT * levelFactor(c.gemLevel), 0)
+    + (bot.mf ? bot.mf.iir * IIR_PER_POINT + bot.mf.iiq * IIQ_PER_POINT : 0)
   return {
     aurasScore: +aurasScore.toFixed(2),
     ascendancyScore: +ascendancyScore.toFixed(2),
-    total: +(aurasScore + ascendancyScore).toFixed(2),
+    supportScore: +supportScore.toFixed(2),
+    total: +(aurasScore + ascendancyScore + supportScore).toFixed(2),
   }
 }
 
 /** Derived 30-minute rental price in Divines, rounded to 0.05 div (minimum 0.10 div). */
-export function botPriceDiv(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonuses' | 'stage'>): number {
+export function botPriceDiv(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonuses' | 'stage'> & Partial<Pick<BotBuildRecord, 'links' | 'curses' | 'mf'>>): number {
   const { total } = botStrength(bot)
   const raw = DIV_PER_STRENGTH * total * (STAGE_PRICE_FACTOR[bot.stage] ?? 1)
   return Math.max(0.1, Math.round(raw * 20) / 20)
@@ -191,6 +222,9 @@ export const AURA_BOTS: AuraBot[] = raw.bots.map(b => {
     stage: b.stage,
     auras: b.auras.map(a => a.id),
     auraDetails: b.auras,
+    links: b.links,
+    curses: b.curses,
+    mf: b.mf,
     auraEffect: b.auraEffectBreakdown.average,
     auraEffectBreakdown: b.auraEffectBreakdown,
     ascendancyBonuses: b.ascendancyBonuses.map(x => x.label),
@@ -207,6 +241,7 @@ export function botBridgePayload(botId: string) {
   if (!b) return null
   return {
     name: b.name,
+    role: b.role,
     class: b.cls,
     ascendancy: b.ascendancy,
     level: b.level,
@@ -228,6 +263,8 @@ export function botBridgePayload(botId: string) {
       spec: j.spec,
     })),
     auras: b.auras.map(a => ({ id: a.id, level: a.effectiveLevel, effectPct: a.totalAuraEffectPct })),
+    links: b.links.map(l => ({ id: l.id, level: l.gemLevel })),
+    curses: b.curses.map(c => ({ id: c.id, level: c.gemLevel })),
     mtx: b.mtx.pieces.map(p => ({ slot: p.slot, name: p.name, hash: p.hash, recordId: p.recordId })),
   }
 }

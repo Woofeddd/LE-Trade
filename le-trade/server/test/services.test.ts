@@ -51,7 +51,7 @@ test('boss jobs: one boss per run, and they fail when their hour runs out', () =
 })
 
 test('aurabots are backed by real player-to-player builds, derived aura effect, strength pricing and verified MTX', () => {
-  assert.equal(AURA_BOTS.length, 9, '3 roles x 3 stages')
+  assert.equal(AURA_BOTS.length, 18, '6 roles (3 aura, link, curse, mf) x 3 stages')
   assert.equal(AURA_BOT_BUILDS.length, AURA_BOTS.length)
 
   const seenIds = new Set<string>()
@@ -75,7 +75,8 @@ test('aurabots are backed by real player-to-player builds, derived aura effect, 
     assert.ok(build.build.treeNodeCount >= 60, `${bot.name} treeNodeCount >= 60`)
     assert.ok(build.passives.length >= 60, `${bot.name} connected passives >= 60`)
     assert.ok(build.ascendancyNodes.length >= 6, `${bot.name} has full ascendancy nodes`)
-    assert.ok(!forbiddenAscendancy.has(build.ascendancy), `${bot.name} must not use forbidden ascendancy`)
+    // Luminary only for link bots: the 3.29 link supports are Luminary builds (its merc nodes do nothing on a bot).
+    assert.ok(bot.role === 'link' || !forbiddenAscendancy.has(build.ascendancy), `${bot.name} must not use forbidden ascendancy`)
     assert.ok(build.equipment.length >= 8, `${bot.name} wears real equipment`)
     for (const eq of build.equipment) {
       assert.ok(!/hand of phrecia/i.test(eq.label) && !/hand of phrecia/i.test(eq.spec.unique ?? ''),
@@ -86,13 +87,25 @@ test('aurabots are backed by real player-to-player builds, derived aura effect, 
     const equippedAuraIds = new Set(
       build.equipment.flatMap(e => e.gemGroups.flatMap(g => g.map(m => m.auraId).filter((x): x is string => Boolean(x)))),
     )
-    assert.ok(build.auras.length >= 4, `${bot.name} runs >= 4 shared auras`)
+    const support = bot.role === 'link' || bot.role === 'curse' || bot.role === 'mf'
+    if (!support) assert.ok(build.auras.length >= 4, `${bot.name} runs >= 4 shared auras`)
+    // A support bot gives what its role says, from its own gem groups or gear; nobody else carries links, curses or MF.
+    const gemIds = (key: 'linkId' | 'curseId') => new Set(build.equipment.flatMap(e => e.gemGroups.flatMap(g => g.map(m => m[key]).filter(Boolean))))
+    assert.equal(build.links.length > 0, bot.role === 'link', `${bot.name} links`)
+    assert.equal(build.curses.length > 0, bot.role === 'curse', `${bot.name} curses`)
+    assert.equal(build.mf.iir + build.mf.iiq > 0, bot.role === 'mf', `${bot.name} item rarity / quantity`)
+    for (const l of build.links) assert.ok(gemIds('linkId').has(l.id), `${bot.name} link ${l.id} is socketed`)
+    for (const c of build.curses) {
+      assert.ok(gemIds('curseId').has(c.id), `${bot.name} curse ${c.id} is socketed`)
+      assert.ok(build.equipment.some(e => e.gemGroups.some(g => g.some(m => m.curseId === c.id) && g.some(m => /Blasphemy Support$/.test(m.name)))),
+        `${bot.name} curse ${c.id} runs under Blasphemy`)
+    }
     for (const a of build.auras) {
       assert.ok(equippedAuraIds.has(a.id), `${bot.name} aura ${a.id} must exist in equipped gem groups`)
       assert.ok(a.totalAuraEffectPct >= build.auraEffectBreakdown.base, `${bot.name} ${a.id} total effect >= base`)
     }
     assert.equal(bot.auraEffect, build.auraEffectBreakdown.average)
-    assert.ok(bot.auraEffect > 0, `${bot.name} has positive derived aura effect`)
+    if (!support) assert.ok(bot.auraEffect > 0, `${bot.name} has positive derived aura effect`)
 
     // Only LocalExile-implemented party ascendancy bonuses count toward strength & price.
     for (const bonus of build.ascendancyBonuses) {
@@ -124,13 +137,16 @@ test('aurabots are backed by real player-to-player builds, derived aura effect, 
     assert.equal(payload.passives.length, build.passives.length)
     assert.equal(payload.equipment.length, build.equipment.length)
     assert.equal(payload.mtx.length, build.mtx.pieces.length)
+    assert.equal(payload.role, bot.role)
+    assert.deepEqual(payload.links.map(l => l.id), build.links.map(l => l.id))
+    assert.deepEqual(payload.curses.map(c => c.id), build.curses.map(c => c.id))
   }
 
   assert.equal(botBridgePayload('nonexistent'), null)
 
   // Within each role, Mid maps -> Late maps -> Endgame prices increase strictly.
   const stages: BotStage[] = ['Mid maps', 'Late maps', 'Endgame']
-  for (const role of ['damage', 'defense', 'utility'] as BotRole[]) {
+  for (const role of ['damage', 'defense', 'utility', 'link', 'curse', 'mf'] as BotRole[]) {
     const byStage = stages.map(st => AURA_BOTS.find(b => b.role === role && b.stage === st))
     assert.ok(byStage.every(Boolean), `role ${role} covers all 3 stages`)
     assert.ok(byStage[0]!.priceDiv < byStage[1]!.priceDiv, `${role}: Mid maps < Late maps`)

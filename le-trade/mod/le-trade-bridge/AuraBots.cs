@@ -59,7 +59,20 @@ sealed class AuraBots : IDisposable
         List<Mastery>? Masteries = null,
         List<Equipment>? Equipment = null,
         List<Jewel>? Jewels = null,
-        List<MtxPiece>? Mtx = null);
+        List<MtxPiece>? Mtx = null,
+        string? Role = null,
+        List<Aura>? Links = null,
+        List<Aura>? Curses = null)
+    {
+        /// <summary>What the bot is rented for, in its arrival line.</summary>
+        public string Gives => Role switch
+        {
+            "link" => $"links {string.Join(", ", (Links ?? []).Select(l => l.Id))} to you",
+            "curse" => $"curses the monsters around it: {string.Join(", ", (Curses ?? []).Select(c => c.Id))}",
+            "mf" => "culls your rare and unique kills with its own Item Rarity and Quantity",
+            _ => string.Join(", ", Auras.Select(a => a.Id)),
+        };
+    }
     sealed class Rental
     {
         public required string Leader;
@@ -71,6 +84,9 @@ sealed class AuraBots : IDisposable
         public uint PartyId;
         public bool PartyJoined;
         public bool SavePrepared;
+        /// <summary>Area time of the next link attempt and of the next curse step.</summary>
+        public double LinkAt, CurseAt;
+        public (int X, int Y)? CursedAt;
     }
 
     sealed class ReceivedSnapshot { public (int Count, ulong Digest) Last; }
@@ -105,7 +121,7 @@ sealed class AuraBots : IDisposable
         try { spec = request["bot"]?.Deserialize<Spec>(Json); }
         catch (JsonException e) { return (false, $"bot: {e.Message}", null); }
         int minutes = (int?)request["minutes"] ?? 30, price = (int?)request["priceChaos"] ?? 0, divine = (int?)request["divineChaos"] ?? 0;
-        if (account.Length == 0 || spec is null || spec.Name.Length == 0 || spec.Auras is not { Count: > 0 } || minutes <= 0 || price <= 0 || divine <= 0)
+        if (account.Length == 0 || spec is null || spec.Name.Length == 0 || (spec.Auras is not { Count: > 0 } && spec.Links is not { Count: > 0 } && spec.Curses is not { Count: > 0 } && spec.Role != "mf") || minutes <= 0 || price <= 0 || divine <= 0)
             return (false, "account, bot, minutes, priceChaos and divineChaos are required", null);
         if (ServiceDesk.Online(account) is not { } leader) return (false, "Log in with a character of that account first: the bot joins you in game.", null);
         string name = CharacterName(leader);
@@ -355,7 +371,8 @@ sealed class AuraBots : IDisposable
             ExtraPassivePoints: extraPoints,
             MasteryEffects: masteries.Count > 0 ? masteries : null,
             Cosmetics: cosmetics.Count > 0 ? cosmetics : null,
-            ActiveAuras: [.. spec.Auras.Select(a => a.Id).Distinct(StringComparer.Ordinal)],
+            // Blasphemy curses are auras too: LocalExile turns them on from ActiveAuras like any other.
+            ActiveAuras: [.. spec.Auras.Concat(spec.Curses ?? []).Select(a => a.Id).Distinct(StringComparer.Ordinal)],
             MainAscendancy: mainAsc,
             ClusterPassives: clusterPassives.Count > 0 ? clusterPassives : null);
 
@@ -428,7 +445,7 @@ sealed class AuraBots : IDisposable
                 r.Body = body;
                 r.Shared = shared;
                 r.ZoneAt = null;
-                if (first) _tell.Add((r.Leader, $"LE.trade: {r.Spec.Name} is here and follows you ({string.Join(", ", r.Spec.Auras.Select(a => a.Id))})."));
+                if (first) _tell.Add((r.Leader, $"LE.trade: {r.Spec.Name} is here and follows you ({r.Spec.Gives})."));
             }
             await SyncPartyJoin(r, leader, body);
             return;
@@ -500,6 +517,7 @@ sealed class AuraBots : IDisposable
             {
                 if (r.Body is not { Closed: false } body || !ReferenceEquals(body.Instance, player.Instance)) continue;
                 RadiantFaithTick(body, now);
+                await SupportTick(r, body, player, now);
                 if (r.Shared is not { Count: > 0 } shared) continue;
                 var at = body.Walk.Position(now);
                 if (r.ZoneAt != at || !ReferenceEquals(body.SharedAuras, shared))
@@ -520,6 +538,59 @@ sealed class AuraBots : IDisposable
         }
         if (tell is not null)
             foreach (var t in tell) await PlayerOf(player).Tell(t);
+    }
+
+    /// <summary>A link bot keeps its link on the renter (LinkSkills.StartLink, recast when it ends) and pays for it
+    /// (LinkSkillsTick: bots get no PlayerMinions frame of their own). A curse bot steps its Blasphemy curse zones
+    /// (EnemyDebuffsTick) where it stands: its zones follow its id, which is in no area grid, so they sit at the point of
+    /// the last step.</summary>
+    static async Task SupportTick(Rental r, Player body, Player leader, double now)
+    {
+        if (InTown(body)) return;
+        if (r.Spec.Links is { Count: > 0 } links)
+        {
+            await LinkSkillsTick(body, now);
+            if (now >= r.LinkAt && !body.Links.All.Any(l => l.Target == leader.Id))
+            {
+                r.LinkAt = now + 2;
+                var wanted = links.Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
+                var skills = SkillsFor(body);
+                foreach (var gem in GemSkillEffects(body))
+                    if (skills.EffectId(gem.Effect) is { } effect && wanted.Contains(effect))
+                    {
+                        await StartLink(body, gem.Id, leader.Id);
+                        break; // one link per renter: a second would replace the first
+                    }
+            }
+        }
+        if (r.Spec.Curses is { Count: > 0 })
+        {
+            var at = body.Walk.Position(now);
+            if (r.CursedAt != at || now >= r.CurseAt)
+            {
+                (r.CursedAt, r.CurseAt) = (at, now + 0.5);
+                await EnemyDebuffsTick(body, now);
+            }
+        }
+    }
+
+    /// <summary>GameEvents.Drops: an MF bot culls the renter's rare and unique kills. Like a culler in a party, its own
+    /// Item Rarity and Quantity count instead of the renter's where they are higher (the area's own share cancels out).</summary>
+    public void OnDrops(DropRoll roll)
+    {
+        if (roll.Monster.Rarity is not (MonsterRarity.Rare or MonsterRarity.Unique) || !roll.Player.HasClient) return;
+        string name = CharacterName(roll.Player);
+        Player? best = null;
+        lock (_lock)
+            foreach (var r in _rentals)
+                if (r.Leader == name && r.Spec.Role == "mf" && r.Body is { Closed: false } b && ReferenceEquals(b.Instance, roll.Player.Instance)
+                    && (best is null || IncreasedItemRarity(b) > IncreasedItemRarity(best)))
+                    best = b;
+        if (best is null) return;
+        double rarity = (100.0 + IncreasedItemRarity(best)) / (100.0 + IncreasedItemRarity(roll.Player));
+        double quantity = ItemQuantityFactor(best) / Math.Max(0.01, ItemQuantityFactor(roll.Player));
+        if (rarity > 1) roll.Rarity *= rarity;
+        if (quantity > 1) roll.Quantity *= quantity;
     }
 
     readonly HashSet<string> _bossBoosted = new(StringComparer.Ordinal);
@@ -843,11 +914,18 @@ sealed class AuraBots : IDisposable
         }
     }
 
+    // shortcut: Core's link end on leave is internal; reflection until LocalExile makes it public or adds a mod hook.
+    static readonly System.Reflection.MethodInfo? EndLinks = typeof(global::Game).GetMethod("EndOutgoingPlayerLinksOnLeave",
+        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+
     static void RemoveObjects(Player player)
     {
         if (!player.Area.Owned) return;
         player.SharedAuras = [];
         DropZones(player, player.Id, ZoneKind.SharedAuras);
+        // Its link on the renter ends: Core does that on PlayerLeaving, which the bot never raises (see Close).
+        if (player.Links.Count > 0) EndLinks?.Invoke(null, [player, "aura bot left"]);
+        DropZones(player, player.Id, ZoneKind.EnemyAuras);
         foreach (var ally in player.Frames.Players()) PresentNearby(ally);
         foreach (uint id in player.MinionOrigins.Keys.Prepend(player.Id))
         {
