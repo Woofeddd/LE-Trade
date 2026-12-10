@@ -584,11 +584,11 @@ sealed class AuraBots : IDisposable
         lock (_lock)
             foreach (var r in _rentals)
                 if (r.Leader == name && r.Spec.Role == "mf" && r.Body is { Closed: false } b && ReferenceEquals(b.Instance, roll.Player.Instance)
-                    && (best is null || IncreasedItemRarity(b) > IncreasedItemRarity(best)))
+                    && (best is null || LootModifiersOf(b).MonsterIncreasedRarityPct > LootModifiersOf(best).MonsterIncreasedRarityPct))
                     best = b;
         if (best is null) return;
-        double rarity = (100.0 + IncreasedItemRarity(best)) / (100.0 + IncreasedItemRarity(roll.Player));
-        double quantity = ItemQuantityFactor(best) / Math.Max(0.01, ItemQuantityFactor(roll.Player));
+        double rarity = (100.0 + LootModifiersOf(best).MonsterIncreasedRarityPct) / (100.0 + LootModifiersOf(roll.Player).MonsterIncreasedRarityPct);
+        double quantity = LootModifiersOf(best).MonsterQuantityFactor / Math.Max(0.01, LootModifiersOf(roll.Player).MonsterQuantityFactor);
         if (rarity > 1) roll.Rarity *= rarity;
         if (quantity > 1) roll.Quantity *= quantity;
     }
