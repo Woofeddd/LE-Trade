@@ -129,6 +129,9 @@ sealed class AuraBots : IDisposable
         {
             if (_rentals.Any(r => r.Spec.Name == spec.Name)) return (false, $"{spec.Name} is with another player right now.", null);
             if (_rentals.Count(r => r.Leader == name) >= MaxPerPlayer) return (false, $"You already have {MaxPerPlayer} bots.", null);
+            // A second link bot overwrites the first link, a second MF bot never counts (OnDrops takes the best one).
+            if (spec.Role is "link" or "mf" && _rentals.Any(r => r.Leader == name && r.Spec.Role == spec.Role))
+                return (false, $"You already have a{(spec.Role == "mf" ? "n MF" : " link")} bot.", null);
         }
         AccountCharacter character;
         try
