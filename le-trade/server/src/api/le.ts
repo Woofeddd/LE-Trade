@@ -4,7 +4,7 @@ import type { InventoryBridge } from '../domain/bridge.ts'
 import { phaseTable } from '../domain/data.ts'
 import { explicitLines, implicitLines } from '../domain/catalog.ts'
 import { itemJson } from './item-json.ts'
-import { MarketError, type Market } from '../domain/market.ts'
+import { MarketError, PRICE_ROUNDING, type Market } from '../domain/market.ts'
 import { SpecError, toGiveSpec } from '../domain/item-spec.ts'
 import type { RateSource } from '../domain/rates.ts'
 import type { Item, Offer, Price } from '../domain/types.ts'
@@ -393,7 +393,8 @@ function travelTarget(o: Offer) {
 }
 
 /** The Price Notes for Merchant Tab items priced "Autoprice", by item id: Fair Value in whole Mirrors from 1 Mirror, in
- *  whole Divines from 1 Divine, else in Chaos (user, 2026-12-09); none below 1 chaos or for items LE.trade cannot read. */
+ *  whole Divines from 5 Divines; between 1 and 5 Divines whole Divines only when within 5% (as Market.toPrice), else
+ *  Chaos (user, 2026-12-10); none below 1 chaos or for items LE.trade cannot read. */
 export function autoPriceNotes(market: Pick<Market, 'fairValue' | 'toChaos'>, list: { itemId: number; item: GameItem }[], toItem = fromGameItem): Record<string, string> {
   const notes: Record<string, string> = {}
   for (const e of list) {
@@ -402,8 +403,11 @@ export function autoPriceNotes(market: Pick<Market, 'fairValue' | 'toChaos'>, li
     catch (err) { if (err instanceof GameItemError || err instanceof TypeError) continue; throw err }
     if (!(fair >= 1)) continue
     const unit = (['mirror', 'divine'] as const).find(c => { const each = market.toChaos({ amount: 1, currency: c }); return each > 0 && fair >= each })
-    const amount = unit ? Math.max(1, Math.round(fair / market.toChaos({ amount: 1, currency: unit }))) : Math.round(fair)
-    notes[e.itemId] = `~price ${amount} ${unit ?? 'chaos'}`
+    const each = unit ? market.toChaos({ amount: 1, currency: unit }) : 1
+    const whole = Math.max(1, Math.round(fair / each))
+    // 1-5 Div: 1.5 div stays 315c instead of jumping to 1 or 2 div
+    const exact = unit !== 'divine' || fair >= 5 * each || Math.abs(whole * each - fair) <= fair * PRICE_ROUNDING
+    notes[e.itemId] = unit && exact ? `~price ${whole} ${unit}` : `~price ${Math.round(fair)} chaos`
   }
   return notes
 }

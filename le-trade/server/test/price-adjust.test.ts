@@ -17,6 +17,7 @@ test('group and item factors multiply the Fair Value and persist', () => {
 
   m.savePriceAdjust({ groups: { [top]: 2 }, items: {} })
   assert.ok(Math.abs(fairValueChaos(item, m.phase) - 2 * before) <= 1)
+  assert.equal(offer.baseFair, undefined, 'listed offers drop their kept value, the living revalue reprices them')
   m.savePriceAdjust({ groups: { [top]: 2, [item.category!]: 0.5 }, items: { [item.name.replace(/^Foulborn /, '')]: 3 } })
   assert.ok(Math.abs(fairValueChaos(item, m.phase) - 1.5 * before) <= 1, 'longest group wins, times the item factor')
 

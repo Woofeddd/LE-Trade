@@ -62,7 +62,7 @@ export interface MerchantShop {
   items: { itemId: number; tab: number; x: number; y: number; note: string | null; offerId: string | null; item: Item | null }[]
 }
 /** How far a whole-divine price may be off the value before the price is given in chaos instead. */
-const PRICE_ROUNDING = 0.05
+export const PRICE_ROUNDING = 0.05
 
 export class MarketError extends Error {
   constructor(message: string, public status = 400) { super(message) }
@@ -344,7 +344,9 @@ export class Market {
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
     const minutes = expectedMinutes(item, fair, fair, this.phase)
-    const price = this.toPrice(Math.max(1, fair * askingFactor(this.rng, st, item) * demandMarkup(minutes, this.marketMinutes(minutes)) * (farmed?.markup ?? 1), this.farmedFloor(farmed)))
+    // A crafter's markup is its asking factor, not on top of it (was up to ~10x FV); drawn anyway so the rng stream stays.
+    const asking = askingFactor(this.rng, st, item)
+    const price = this.toPrice(Math.max(1, fair * (farmed?.markup ?? asking) * demandMarkup(minutes, this.marketMinutes(minutes)), this.farmedFloor(farmed)))
     const lifetime = this.phase.offerLifetimeHours * HOUR
     // Ages skew young (most items sell or get repriced soon), with a tail up to the lifetime.
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
@@ -464,9 +466,11 @@ export class Market {
     }
   }
 
-  /** Sets and keeps the manual price factors (price-adjust.ts); new listings and repricing use them. */
+  /** Sets and keeps the manual price factors (price-adjust.ts); new listings and repricing use them. Listed offers drop
+   *  their kept model value, so the living revalue prices them with the new factors on their next turn. */
   savePriceAdjust(a: PriceAdjust): void {
     setPriceAdjust(a)
+    for (const o of this.offers.values()) o.baseFair = undefined
     this.db.prepare("INSERT INTO meta (key, value) VALUES ('priceAdjust', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(a))
   }
 
