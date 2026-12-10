@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { MAP_PROPERTY_STATS, baseByName, computeStats } from './catalog.ts'
 import { generateUnique, poolOf, rareName, rollMod } from './generator.ts'
-import { blightedMapPrice } from './misc.ts'
+import { blightedMapPrice, pointsAt } from './misc.ts'
 import type { Rng } from './rng.ts'
 import type { Item, ItemMod, Phase } from './types.ts'
 
@@ -28,8 +28,19 @@ export const uniqueMaps = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'uniqu
 
 /** 1c at tier 1 up to 5c at tier 16 (whole chaos). */
 export const mapTierPrice = (tier: number) => Math.round(1 + 4 * (Math.min(16, Math.max(1, tier)) - 1) / 15)
-/** Fun-league prices of the special maps (chaos): a Nightmare Map, Originator influence (x the map's price), a unique map. */
-export const NIGHTMARE_PRICE = 25
+/** Daily Nightmare Map (tier 17) chaos prices from poe.ninja Allflame (change points [day, chaos, ...], 30c-95c). */
+const NIGHTMARE_PRICES = [
+  0, 35, 2, 40, 3, 32, 4, 33, 6, 35, 7, 34, 8, 30, 10, 33, 11, 36, 12, 39, 13, 40, 14, 42, 15, 43, 16, 40,
+  18, 38, 19, 40, 20, 45, 21, 46, 22, 50, 23, 45, 24, 47, 25, 50, 26, 52, 27, 54, 28, 55, 30, 60, 32, 62,
+  33, 65, 34, 68, 35, 60, 36, 54, 37, 50, 38, 49, 39, 50, 40, 52, 41, 55, 42, 54, 43, 55, 44, 50, 45, 58,
+  46, 65, 47, 70, 48, 75, 49, 79, 50, 90, 53, 95, 55, 94, 56, 90, 59, 95, 60, 90, 61, 88, 62, 90, 64, 84,
+  65, 77, 66, 75, 70, 67, 71, 65, 72, 50, 73, 49, 74, 45, 76, 40, 77, 44, 79, 45, 80, 41, 81, 40, 82, 45,
+  83, 40, 84, 45, 86, 47, 87, 45, 88, 50, 89, 49, 90, 50, 93, 45, 94, 44, 95, 41, 96, 40, 98, 39, 100, 40,
+  104, 35, 105, 30, 106, 44, 107, 45, 108, 50, 109, 55, 110, 57,
+]
+/** Fun-league fallback price of a Nightmare Map (day 0), Originator influence (x the map's price), a unique map. */
+export const NIGHTMARE_PRICE = NIGHTMARE_PRICES[1]!
+export const nightmareMapPrice = (day: number): number => pointsAt(NIGHTMARE_PRICES, day) || NIGHTMARE_PRICE
 const ORIGINATOR_FACTOR = 3, EIGHT_MOD_FACTOR = 2
 export const NIGHTMARE_MAP_ID = 'Metadata/Items/Maps/MapKeyNightmareBoss'
 const uniqueMapPrice = (tier: number) => 4 + tier
@@ -40,7 +51,7 @@ export function mapPrice(item: Item, price: (unique: Item) => number, day = 0): 
   const m = item.map
   if (m?.reward) return price(m.reward)
   if (m?.blight) return blightedMapPrice(m.tier, m.blight === 'ravaged', day) ?? mapTierPrice(m.tier)
-  const base = item.rarity === 'unique' ? uniqueMapPrice(m?.tier ?? 1) : item.baseType === NIGHTMARE ? NIGHTMARE_PRICE : mapTierPrice(m?.tier ?? 1)
+  const base = item.rarity === 'unique' ? uniqueMapPrice(m?.tier ?? 1) : item.baseType === NIGHTMARE ? nightmareMapPrice(day) : mapTierPrice(m?.tier ?? 1)
   return base * (m?.originator ? ORIGINATOR_FACTOR : 1) * ((item.mods?.length ?? 0) > 6 ? EIGHT_MOD_FACTOR : 1)
 }
 

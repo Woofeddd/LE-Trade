@@ -9,11 +9,14 @@
 // The boards are made per two-hour window from the market (Wanted and crafting jobs from listed items, their Fair Value),
 // Faustus's exchange (bulk, boss keys) and the league seed; what a player took or did is kept in service_jobs.
 import type { DatabaseSync } from 'node:sqlite'
-import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage } from './aurabots.ts'
+import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, effectiveMf, levelFactor, PARTY_SLOT_BASE_DIV, type AuraBot, type BotBuildRecord, type BotRole, type BotStage } from './aurabots.ts'
+import { baseByName } from './catalog.ts'
+import { specialsTable } from './data.ts'
 import { exchangeChaos, exchangeData } from './faustus.ts'
 import { fromGameItem, GameItemError } from './game-item.ts'
-import { NIGHTMARE_MAP_ID, NIGHTMARE_PRICE } from './maps.ts'
+import { NIGHTMARE_MAP_ID, nightmareMapPrice } from './maps.ts'
 import { entryPrice, miscEntry } from './misc.ts'
+import { isModUseful } from './mod-profile.ts'
 import type { Market } from './market.ts'
 import type { RateSource } from './rates.ts'
 import { Rng } from './rng.ts'
@@ -32,7 +35,7 @@ export interface WantedItem { id: string; buyer: string; slot: string; base?: st
 export interface WantedBulk { id: string; buyer: string; what: string; type: string; amount: number; eachChaos: number; marketEachChaos: number; expiresAt: number }
 export interface CraftJob { id: string; client: string; slot: string; base: string; ilvl: number; mods: WantedMod[]; rewardChaos: number; minutes: number; expiresAt: number }
 export interface BossJob { id: string; client: string; boss: string; key: string; keyChaos: number; rewardChaos: number; tier?: 1 | 2 | 3; arm: string[]; kill: string[]; areas?: string[]; uber?: boolean; killAll?: boolean; expiresAt: number }
-export { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage }
+export { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, effectiveMf, levelFactor, PARTY_SLOT_BASE_DIV, type AuraBot, type BotBuildRecord, type BotRole, type BotStage }
 
 /** Bosses LocalExile fights (Agents/status; ids from client.db MonsterVarieties / WorldAreas / MapDeviceRecipes): their
  *  key (Faustus's exchange ids, misc.json, or the Nightmare Map), what arms a job (present in the area) and whose kill pays
@@ -84,19 +87,100 @@ export const BOSSES: BossDef[] = [
 /** Reward per tier: the key x a factor in `mult`, at least the key plus `floor` (chaos; tier 3 in Divines): never free,
  *  every client pays a profit over the key the player brings. */
 export const BOSS_TIERS = { 1: { mult: [1.2, 1.45], floor: 30 }, 2: { mult: [1.25, 1.55], floor: 50 }, 3: { mult: [1.3, 1.7], floorDiv: 1 } } as const
+/** Share of a boss job's solo carry fee paid by additional accepted clients (2nd, 3rd) on the same run. */
+export const BOSS_EXTRA_FEE_SHARE = 0.55
 /** A boss job's reward from its key's price: never below the key plus the tier's floor. */
 export function bossReward(keyChaos: number, tier: 1 | 2 | 3, roll: number, divineChaos: number): number {
   const t = BOSS_TIERS[tier], [lo, hi] = t.mult
   const floor = 'floor' in t ? t.floor : t.floorDiv * divineChaos
   return Math.round(Math.max(keyChaos * (lo + (hi - lo) * roll), keyChaos + floor))
 }
+/** Additional accepted client on a shared boss run: only the extra carry fee (no second key refund). */
+export function bossExtraReward(soloRewardChaos: number, keyChaos: number): number {
+  const soloFee = Math.max(0, soloRewardChaos - keyChaos)
+  return Math.max(1, Math.round(soloFee * BOSS_EXTRA_FEE_SHARE))
+}
 /** One key's price on a league day: Faustus's exchange, else misc.json (the Eldritch invitations), else the Nightmare Map's. */
 function keyPrice(id: string, day: number, seed: number): number {
   const ex = exchangeChaos(id, day, seed)
   if (ex != null) return ex
-  if (id === NIGHTMARE_MAP_ID) return NIGHTMARE_PRICE
+  if (id === NIGHTMARE_MAP_ID) return nightmareMapPrice(day)
   const e = miscEntry(id)
   return e ? entryPrice(e, day) : 0
+}
+
+export const WANTED_MULT = [1.0, 1.12] as const
+export const CRAFT_MULT = [1.25, 1.55] as const
+export const BULK_MULT = [1.03, 1.12] as const
+export const BULK_MIN_SHARE = 0.25
+
+/** Strips a donor rare down to the bare requested target: same base & ilvl, native base implicits only, and only the
+ *  picked explicit mods (no influence, fracture, links, corruption, quality or collector flags). */
+export function stripForTarget(item: Item, pickedMods: ItemMod[]): Item {
+  const nativeIds = new Set(baseByName.get(item.baseType)?.implicits ?? [])
+  const implicits = (item.implicits ?? []).filter(m => nativeIds.has(m.id))
+  const mods: ItemMod[] = pickedMods.map(({ fractured: _f, crafted: _c, veiled: _v, mutated: _m, ...rest }) => rest)
+  return {
+    id: item.id,
+    name: item.name,
+    baseType: item.baseType,
+    slot: item.slot,
+    rarity: 'rare',
+    ...(item.category ? { category: item.category } : {}),
+    ...(item.class ? { class: item.class } : {}),
+    ilvl: item.ilvl,
+    w: item.w,
+    h: item.h,
+    meta: item.meta,
+    ...(item.icon ? { icon: item.icon } : {}),
+    ...(implicits.length ? { implicits } : {}),
+    mods,
+  }
+}
+
+/** Wanted-item payout from the stripped target's Fair Value: 1.00-1.12x (capped at +15% over target FV). */
+export function wantedPayChaos(targetFairChaos: number, modCount: number, roll: number): number {
+  const [lo, hi] = modCount >= 3 ? [1.04, WANTED_MULT[1]] : [WANTED_MULT[0], 1.08]
+  const mult = lo + (hi - lo) * roll
+  const cap = Math.max(1, Math.floor(targetFairChaos * 1.15))
+  return Math.max(1, Math.min(cap, Math.round(targetFairChaos * mult)))
+}
+
+/** Crafting-job reward from the stripped target's Fair Value: 1.25-1.55x by requested mod count. */
+export function craftRewardChaos(targetFairChaos: number, modCount: number, roll: number): number {
+  const [lo, hi] = modCount >= 4 ? [1.45, CRAFT_MULT[1]] : modCount === 3 ? [1.35, 1.45] : [CRAFT_MULT[0], 1.35]
+  const mult = lo + (hi - lo) * roll
+  return Math.max(5, Math.round(targetFairChaos * mult))
+}
+
+/** Bulk buyer unit price: 1.03-1.12x Faustus, rising with lot value/size. */
+export function bulkEachChaos(marketEach: number, amount: number, roll: number): number {
+  const lotChaos = marketEach * amount
+  const sizeFactor = Math.min(1, Math.max(0, (Math.log10(Math.max(10, lotChaos)) - 1) / 2))
+  const mult = BULK_MULT[0] + (BULK_MULT[1] - BULK_MULT[0]) * (0.65 * sizeFactor + 0.35 * roll)
+  let price = +(marketEach * mult).toFixed(2)
+  const m = +marketEach.toFixed(2)
+  if (price <= m && m + 0.01 <= marketEach * BULK_MULT[1] + 1e-9) price = +(m + 0.01).toFixed(2)
+  return price
+}
+
+/** Minimum units required for a bulk hand-in: at least 25% of the requested amount, or the remaining amount. */
+export function minBulkHandIn(totalAmount: number, filled = 0): number {
+  const remaining = Math.max(0, totalAmount - filled)
+  if (remaining <= 0) return 0
+  return Math.min(remaining, Math.max(1, Math.ceil(totalAmount * BULK_MIN_SHARE)))
+}
+
+/** Support-bot roles capped to one active rented bot at a time (a second link or MF culler cannot stack in game). */
+export const UNIQUE_BOT_ROLES: ReadonlySet<BotRole> = new Set(['link', 'mf'])
+
+/** Throws ServiceError if renting `bot` would exceed MAX_BOTS or duplicate a unique role (link / mf). */
+export function checkBotRental(active: Pick<AuraBot, 'role'>[], bot: Pick<AuraBot, 'role'>): void {
+  if (active.length >= MAX_BOTS) throw new ServiceError(`You already have ${MAX_BOTS} bots.`)
+  if (UNIQUE_BOT_ROLES.has(bot.role) && active.some(b => b.role === bot.role)) {
+    const label = bot.role === 'mf' ? 'MF' : 'Link'
+    throw new ServiceError(`You already have a ${label} bot (at most one ${label} bot at a time).`)
+  }
 }
 
 const BULK_CATS = new Set(['Currency/Currency', 'Scarabs', 'Essences', 'Delve/Fossils', 'Oils/Oils', 'Delirium/Delirium Orbs', 'Catalysts/Catalysts', 'Fragments/Elder & Uber Elder'])
@@ -165,38 +249,43 @@ export class Services {
     const expiresAt = (w + 1) * WINDOW
     const day = this.market.phase.leagueDay
     const who = () => rng.pick(NAMES)
-    // Rare equipment listed on the market, with mods the trade site searches by.
+    // Rare equipment listed on the market, with useful mods the trade site searches by.
     const rares = [...this.market.offers.values()].filter(o => o.item.rarity === 'rare' && o.item.identified !== false && o.fairValueChaos >= 5
-      && (o.item.mods ?? []).some(m => m.lines.some(l => l.trade && l.value != null)))
-    const statsOf = (item: Item, n: number, share: number): { mods: WantedMod[]; score: number } => {
+      && (o.item.mods ?? []).some(m => isModUseful(m.id) && m.lines.some(l => l.trade && l.value != null)))
+    const statsOf = (item: Item, n: number, share: number): { mods: WantedMod[]; from: ItemMod[]; score: number } => {
       const seen = new Set<string>()
-      const lines = (item.mods ?? []).flatMap(m => m.lines.map(l => ({ l, m })))
+      const lines = (item.mods ?? [])
+        .filter(m => isModUseful(m.id))
+        .flatMap(m => m.lines.map(l => ({ l, m })))
         .filter(({ l }) => l.trade && l.value != null && l.value > 0 && !seen.has(l.trade) && seen.add(l.trade))
       const mods: WantedMod[] = [], from: ItemMod[] = []
       while (mods.length < n && lines.length) {
         const { l, m } = lines.splice(rng.int(0, lines.length - 1), 1)[0]
         const min = Math.max(1, Math.floor(l.value! * share))
         mods.push({ trade: l.trade!, text: atLeast(l.text, min), min })
-        from.push(m)
+        if (!from.includes(m)) from.push(m)
       }
-      return { mods, score: difficultyOf(from) }
+      return { mods, from, score: difficultyOf(from) }
     }
     const wanted: WantedItem[] = [], crafts: CraftJob[] = []
     for (let i = 0; i < 30 && rares.length; i++) {
       const o = rares[rng.int(0, rares.length - 1)]
-      const { mods, score } = statsOf(o.item, rng.int(2, 3), 0.85)
+      const { mods, from } = statsOf(o.item, rng.int(2, 3), 0.85)
       if (mods.length < 2) continue
-      // Harder asks pay more over Fair Value: ~1.05x for two low tiers, ~1.4x for three top tiers.
-      wanted.push({ id: `w${w}-${i}`, buyer: who(), slot: o.item.class ?? o.item.slot, ...(rng.next() < 0.3 ? { base: o.item.baseType } : {}),
-        mods, payChaos: Math.max(1, Math.round(o.fairValueChaos * (1 + 0.12 * score) * (0.95 + 0.1 * rng.next()))), expiresAt })
+      const targetFair = this.market.fairValue(stripForTarget(o.item, from))
+      if (targetFair < 5) continue
+      const requireBase = rng.next() < 0.3 || Boolean(specialsTable.premiumBases[o.item.baseType])
+      wanted.push({ id: `w${w}-${i}`, buyer: who(), slot: o.item.class ?? o.item.slot, ...(requireBase ? { base: o.item.baseType } : {}),
+        mods, payChaos: wantedPayChaos(targetFair, mods.length, rng.next()), expiresAt })
     }
     for (let i = 0; i < 15 && rares.length; i++) {
       const o = rares[rng.int(0, rares.length - 1)]
-      const { mods, score } = statsOf(o.item, rng.int(2, 4), 0.95)
+      const { mods, from, score } = statsOf(o.item, rng.int(2, 4), 0.95)
       if (mods.length < 2) continue
-      // Reward and time follow difficulty: two low tiers ~1.2x Fair Value in 20 min, four top tiers ~3x in 80 min.
+      const targetFair = this.market.fairValue(stripForTarget(o.item, from))
+      if (targetFair < 5) continue
       crafts.push({ id: `c${w}-${i}`, client: who(), slot: o.item.class ?? o.item.slot, base: o.item.baseType, ilvl: o.item.ilvl, mods,
-        rewardChaos: Math.max(5, Math.round(o.fairValueChaos * (1 + 0.45 * score) * (0.9 + 0.2 * rng.next()))),
+        rewardChaos: craftRewardChaos(targetFair, mods.length, rng.next()),
         minutes: 20 + 15 * Math.round(score), expiresAt })
     }
     const stackables = exchangeData ? Object.entries(exchangeData.items).filter(([, v]) => v.src === 'ninja' && v.league
@@ -207,7 +296,7 @@ export class Services {
       const each = exchangeChaos(type, day, this.market.leagueSeed)
       if (each == null || each < 0.1 || each > 300 || bulk.some(b => b.type === type)) continue
       const amount = Math.max(5, Math.round(rng.int(20, 300) / Math.max(1, Math.sqrt(each))))
-      bulk.push({ id: `k${w}-${i}`, buyer: who(), what: v.name, type, amount, eachChaos: +(each * (0.9 + 0.1 * rng.next())).toFixed(2), marketEachChaos: +each.toFixed(2), expiresAt })
+      bulk.push({ id: `k${w}-${i}`, buyer: who(), what: v.name, type, amount, eachChaos: bulkEachChaos(each, amount, rng.next()), marketEachChaos: +each.toFixed(2), expiresAt })
     }
     const bosses: BossJob[] = []
     for (const b of BOSSES) {
@@ -269,7 +358,9 @@ export class Services {
     const open = this.rows(owner, 'boss').filter(r => r.status === 'accepted')
     if (open.length >= MAX_BOSS_JOBS) throw new ServiceError(`at most ${MAX_BOSS_JOBS} boss jobs at a time`)
     if (open.some(r => (r.job as BossJob).boss !== job.boss)) throw new ServiceError('your accepted boss jobs are for another boss: one boss per run')
-    const row: JobRow = { id, owner, kind, status: 'accepted', at: now, due: now + BOSS_JOB_MINUTES * 60_000, job, note: null, filled: 0 }
+    // Client 1 covers the key + carry fee; additional clients on the same run pay only the extra carry fee.
+    const effectiveJob = open.length > 0 ? { ...job, rewardChaos: bossExtraReward(job.rewardChaos, job.keyChaos) } : job
+    const row: JobRow = { id, owner, kind, status: 'accepted', at: now, due: now + BOSS_JOB_MINUTES * 60_000, job: effectiveJob, note: null, filled: 0 }
     this.save(row)
     return row
   }
