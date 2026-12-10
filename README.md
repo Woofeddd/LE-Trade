@@ -15,7 +15,7 @@ The Russian game names and mod lines come from [Awakened PoE Trade](https://gith
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.5.0 (public test) |
+| **Release** | 0.4.7 (public test) |
 | **Needs** | LocalExile `0.7.3-beta` (`804d5c41a`), game client 3.29.3c or 3.29.3d |
 | **Optional** | LECE (LocalExile Client Extender) for the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
