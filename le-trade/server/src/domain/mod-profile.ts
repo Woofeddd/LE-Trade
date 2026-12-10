@@ -428,12 +428,12 @@ export function craftingBaseValueChaos(item: Item, phase: Phase, divChaos: numbe
   if (item.corrupted || item.mirrored) return 0
   const infKeys = item.influences ? Object.keys(item.influences) : []
   const ninjaBase = basePriceAt(item.baseType, infKeys, item.ilvl, phase.leagueDay)
+  const prem = specialsTable.premiumBases[item.baseType]
   let baseVal = 0
   if (ninjaBase != null && ninjaBase > 0) {
     baseVal = ninjaBase
   } else {
     const base = baseByName.get(item.baseType)
-    const prem = specialsTable.premiumBases[item.baseType]
     if (prem && prem.minDivines != null) {
       baseVal = prem.minDivines * divChaos
     } else if (base && base.dropLevel >= 60) {
@@ -452,6 +452,7 @@ export function craftingBaseValueChaos(item: Item, phase: Phase, divChaos: numbe
       if (at82 != null && at82 > 0) baseVal = Math.min(baseVal, at82)
     }
   }
+  if (prem?.minDivines != null) baseVal = Math.max(baseVal, prem.minDivines * divChaos)
 
   // Over-quality & high base percentile multipliers on top bases
   const oq = rareMatrix.craftingBases.overQuality

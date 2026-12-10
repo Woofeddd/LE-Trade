@@ -6,8 +6,15 @@ import { phaseAt } from '../src/domain/phase-at.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { generateStageRare } from '../src/domain/stage-gen.ts'
 import { generateItem } from '../src/domain/generator.ts'
-import { phaseTable } from '../src/domain/data.ts'
-import { anointCostChaos, estimateCostToRecreate, offLocalExileSteps } from '../src/domain/valuation-c2r.ts'
+import { phaseTable, sellerTable, specialsTable, valuation } from '../src/domain/data.ts'
+import { demandMarkup } from '../src/domain/agents/sellers.ts'
+import { exchangeChaos } from '../src/domain/faustus.ts'
+import { league } from '../src/domain/league.ts'
+import { basePriceAt } from '../src/domain/ninja.ts'
+import { divineChaosAt } from '../src/domain/rates.ts'
+import { valueWithReasons } from '../src/domain/reasons.ts'
+import { fairValueChaos } from '../src/domain/valuation.ts'
+import { anointCostChaos, estimateCostToRecreate, linkAddonChaos, offLocalExileSteps } from '../src/domain/valuation-c2r.ts'
 import type { Item } from '../src/domain/types.ts'
 
 const phase = phaseAt(27)
@@ -94,4 +101,49 @@ test('tier ceiling: an item with few good mods is capped and the formula says so
   assert.ok(capped > 0, 'no sceptre hit the ceiling')
   const rng2 = new Rng(7)
   for (let i = 0; i < 100; i++) { const it = generateStageRare(rng2, 'endgame', phase, 'weapon.sceptre'); if (it) assert.ok(!estimateCostToRecreate(it, phase).ceiling?.applied, 'a coherent endgame sceptre was capped') }
+})
+
+test('Phase 2 pricing cleanup: C1 Faustus currency in C2R, C2 Simplex 40d floor without 25d cap, C3 single quality>20, C4 demandMarkup clamp, C7 unified 6L', () => {
+  // C1: C2R divine price matches Faustus exchange (including launchPremium on day 0-2) and divineChaosAt.
+  const day1 = phaseAt(1)
+  const sample = find('armour.boots', () => true)
+  const rDay1 = estimateCostToRecreate(sample, day1)
+  const divDay1 = divineChaosAt(1)
+  assert.ok(Math.abs(rDay1.divChaos - divDay1) < 1e-6, `C2R divChaos (${rDay1.divChaos}) matches divineChaosAt (${divDay1})`)
+  assert.ok(rDay1.divChaos > divineChaosAt(4), 'day 1 divine carries Faustus launchPremium over day 4')
+
+  // C2: Simplex Amulet keeps 40-Div floor and is no longer clipped to a 25-Div cap.
+  assert.equal(valuation.baseCaps?.specialDiv, undefined)
+  const simplexW4 = basePriceAt('Simplex Amulet', [], 86, 27)
+  assert.ok(simplexW4 != null && simplexW4 > 40 * divineChaosAt(27) * 0.9, `Simplex Amulet base (${simplexW4}c) not clipped at 25d`)
+  const simplexNormal: Item = {
+    id: 'simplex-test', name: 'Simplex Amulet', baseType: 'Simplex Amulet', slot: 'amulet',
+    category: 'accessory.amulet', class: 'Amulets', rarity: 'normal', ilvl: 84, w: 1, h: 1, meta: false,
+  }
+  const simplexC2r = estimateCostToRecreate(simplexNormal, phaseAt(1))
+  assert.ok(simplexC2r.fairChaos >= Math.round(specialsTable.premiumBases['Simplex Amulet'].minDivines! * simplexC2r.divChaos) - 1)
+
+  // C3: valueWithReasons no longer multiplies a second time for quality > 20.
+  assert.equal(valueWithReasons({ ...sample, quality: 30 }, 1000), valueWithReasons({ ...sample, quality: 20 }, 1000))
+
+  // C4: demandMarkup is clamped to [0.9, 1.15].
+  assert.deepEqual(sellerTable.demandPricing?.clamp, [0.9, 1.15])
+  assert.equal(demandMarkup(1e-6, 120), 1.15)
+  assert.equal(demandMarkup(Infinity, 120), 0.9)
+
+  // C7: unified Fusing-based 5L/6L addon used by both rares and uniques.
+  const fusing = exchangeChaos('Metadata/Items/Currency/CurrencyRerollSocketLinks', 27, league().seed)!
+  const sixL = { ...sample, sockets: ['RGBRGB'] }
+  const fiveL = { ...sample, sockets: ['RGBRG'] }
+  assert.equal(linkAddonChaos(sixL, 27, false), Math.round(1450 * fusing))
+  assert.equal(linkAddonChaos(fiveL, 27, false), 0)
+  assert.equal(linkAddonChaos(fiveL, 27, true), Math.round(150 * fusing))
+  const uniqueBase: Item = {
+    id: 'u-6l', name: 'Belly of the Beast', baseType: 'Full Wyrmscale', slot: 'unique',
+    category: 'armour.chest', class: 'Body Armours', rarity: 'unique', ilvl: 80, w: 2, h: 3, meta: false,
+    sockets: ['R', 'G'],
+  }
+  const uUnlinked = fairValueChaos(uniqueBase, phase)
+  const uLinked = fairValueChaos({ ...uniqueBase, sockets: ['RGBRGB'] }, phase)
+  assert.ok(Math.abs((uLinked - uUnlinked) - linkAddonChaos({ ...uniqueBase, sockets: ['RGBRGB'] }, phase.leagueDay, true)) <= 2)
 })

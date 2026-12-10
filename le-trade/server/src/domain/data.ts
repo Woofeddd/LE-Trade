@@ -8,8 +8,6 @@ const dataDir = DATA_DIR
 const load = <T>(file: string): T => JSON.parse(readFileSync(join(dataDir, file), 'utf8')) as T
 
 export interface ValuationTable {
-  /** Base types buyers pay more for (best defences / implicit). */
-  metaBases: string[]
   minPriceChaos: number
   /** Cost-to-Recreate settings (valuation-c2r.ts). */
   c2r?: {
@@ -35,8 +33,10 @@ export interface ValuationTable {
   }
   /** Build usage (usage.ts): sale-rate factor, top bases by worn share, capped price lift on scarce worn uniques. */
   usage?: { rateExp?: number; rateMin?: number; rateMax?: number; topBaseShare?: number; uniqueFullShare?: number; uniqueLift?: number; startDays?: number }
-  /** Price caps for bases (ninja.ts basePriceAt): plain bases plainDiv, influenced and premium bases specialDiv. */
-  baseCaps?: { plainDiv: number; specialDiv: number; premium: string[] }
+  /** Price caps for bases (ninja.ts basePriceAt): plain bases plainDiv, influenced and premium bases optional specialDiv. */
+  baseCaps?: { plainDiv: number; specialDiv?: number; premium: string[] }
+  /** Unified 5- and 6-link fusing counts priced via Faustus's Orb of Fusing rate (valuation-c2r.ts linkAddonChaos). */
+  linkFusings?: Record<string, number>
   /** Awakened supports poe.ninja has no rows for: the template gem's series x a factor per gem (gems.ts). */
   awakenedGems?: { template: string; factor: [number, number] }
 }

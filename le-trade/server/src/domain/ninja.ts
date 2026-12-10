@@ -190,14 +190,15 @@ export function basePriceAt(base: string, influences: string[], ilvl: number, da
   return capBase(base, influences.length > 0, lo + (hi - lo) * Math.min(1, (ilvl - 82) / 4), day)
 }
 
-/** Fun first (valuation.json baseCaps, 2026-12-02): live meta spikes of a 200k-player league (Crude Bow i86 620c, Focused
- *  Amulet 170d) make bases unaffordable to experiment with in a solo game. Plain bases cost at most plainDiv Div,
- *  influenced and premium bases (premium list) at most specialDiv Div. */
+/** Fun first (valuation.json baseCaps): plain bases cost at most plainDiv Div (live meta spikes of a 200k-player
+ *  league like Crude Bow i86 620c); influenced and premium bases follow poe.ninja (and specials.json floors) unless
+ *  specialDiv is set. */
 function capBase(base: string, influenced: boolean, chaos: number, day: number): number {
   const caps = valuation.baseCaps
   if (!caps) return chaos
-  const div = seriesAt(ninja?.currency.divine, day) ?? 199
   const capDiv = influenced || caps.premium.includes(base) ? caps.specialDiv : caps.plainDiv
+  if (capDiv == null) return chaos
+  const div = seriesAt(ninja?.currency.divine, day) ?? 199
   return Math.min(chaos, capDiv * div)
 }
 

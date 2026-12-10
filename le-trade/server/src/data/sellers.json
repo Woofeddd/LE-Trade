@@ -1,7 +1,7 @@
 {
   "_note": "Seller Types (ADR 0008, domain/agents/sellers.ts): how simulated sellers price generated Offers. share = [day, share] points; factor = asking price as Fair Value x log-normal(mu, sigma) (sigma x knownMarketSigma for uniques and gems, whose price everyone looks up); factor.max / maxNormal: upper cap on that factor (white bases: maxNormal), so no clueless 5x ask tops a sorted search (2026-12-02, fun first); reprice = after `afterHours` unsold, lower by `step`, never below `floor` x Fair Value, then wait again (null: never reprices). Profiles' Listings are never repriced. demandPricing: sellers read the market — asking x (reference / expected minutes to sell at Fair Value)^elasticity within clamp, so items that sell faster than usual are asked higher, slower ones lower. relative: the reference is the typical (geometric mean) wait of what is listed now at this league day; else refMinutes.",
   "knownMarketSigma": 0.4,
-  "demandPricing": { "relative": true, "refMinutes": 120, "elasticity": 0.15, "clamp": [0.8, 1.5] },
+  "demandPricing": { "relative": true, "refMinutes": 120, "elasticity": 0.15, "clamp": [0.9, 1.15] },
   "types": [
     { "id": "undercutter", "label": "Undercutter", "share": [[1, 0.2], [60, 0.25]], "factor": { "mu": 0.9, "sigma": 0.15 }, "reprice": { "afterHours": 1, "step": 0.1, "floor": 0.75 } },
     { "id": "fair", "label": "Fair", "share": [[1, 0.35], [60, 0.5]], "factor": { "mu": 1.0, "sigma": 0.08 }, "reprice": { "afterHours": 3, "step": 0.1, "floor": 0.8 } },
