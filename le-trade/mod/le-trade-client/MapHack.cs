@@ -16,6 +16,7 @@ internal enum MapTargetKind : byte
     Exit = 2,
     Objective = 3,
     Boss = 4,
+    Loot = 5, // ground item the active item filter marks "Red Star"; drawn only, never traced
 }
 
 internal readonly record struct MapTarget(
@@ -75,6 +76,7 @@ internal static class MapHack
         public bool MobDisplay = true;
         public bool MobPacks = true;
         public byte MobMinRarity;
+        public bool RedStarLoot = true;
         public string Hotkey = "F9";
         public ushort HotkeyVk = 0x78; // VK_F9
 
@@ -98,6 +100,8 @@ internal static class MapHack
         private const long LargeMapProbeIntervalMs = 200;
         private const long SettingsPollIntervalMs = 1000;
         private const long ServerSnapshotStaleMs = 3500;
+        private const long LootRefreshIntervalMs = 250;
+        private const int MaxLootStars = 24;
 
         private static readonly string[] RarityChoices = ["normal", "magic", "rare", "unique"];
         private static readonly string[] RarityLabels = ["Normal", "Magic", "Rare", "Unique"];
@@ -149,6 +153,15 @@ internal static class MapHack
         private MapHackDraw.MobPack[] _packs = [];
         private long _lastMobRefreshMs;
 
+        // Red Star loot: the filter's minimap-icon codes for "MinimapIcon 0|1|2 Red Star", asked from the game's own
+        // filter parser once (null = not known yet), and a per-area cache of which ground items carry one.
+        private int[]? _redStarCodes;
+        private long _redStarRetryAtMs;
+        private readonly Dictionary<uint, bool> _redStarCache = [];
+        private volatile bool _filterReloaded;
+        private MapTarget[] _loot = [];
+        private long _lastLootRefreshMs;
+
         // Phase 2 server monster snapshot state.
         private readonly Lock _serverGate = new();
         private MapMobsSnapshot? _serverSnapshot;
@@ -184,6 +197,7 @@ internal static class MapHack
             _context.Game.Lifecycle.AreaEntered += OnAreaEntered;
             _context.Game.Lifecycle.AreaLeft += OnAreaLeft;
             _context.Net.HandshakeCompleted += OnHandshakeCompleted;
+            _context.Game.ItemFilter.FilterReloaded += OnFilterReloaded;
 
             _disposables.Add(_context.Net.On<MapMobsSnapshot>(OnServerMobsSnapshot, "MapMobsSnapshot"));
             _disposables.Add(_overlay.RegisterRenderer("le-trade-maphack", DrawOverlay, priority: 15, drawWhenHidden: true));
@@ -207,6 +221,7 @@ internal static class MapHack
             _context.Game.Lifecycle.AreaEntered -= OnAreaEntered;
             _context.Game.Lifecycle.AreaLeft -= OnAreaLeft;
             _context.Net.HandshakeCompleted -= OnHandshakeCompleted;
+            _context.Game.ItemFilter.FilterReloaded -= OnFilterReloaded;
 
             for (int i = _disposables.Count - 1; i >= 0; i--)
             {
@@ -263,6 +278,9 @@ internal static class MapHack
             SyncServerSubscription(force: true);
         }
 
+        // Game thread: only flag it, the render thread owns the cache.
+        private void OnFilterReloaded(ItemFilterReloadedEventArgs _) => _filterReloaded = true;
+
         private void OnServerMobsSnapshot(MapMobsSnapshot snapshot)
         {
             if (snapshot is null || string.IsNullOrEmpty(snapshot.AreaId)) return;
@@ -287,6 +305,9 @@ internal static class MapHack
             _packs = [];
             _hostileCache.Clear();
             _displayNameCache.Clear();
+            _redStarCache.Clear();
+            _loot = [];
+            _lastLootRefreshMs = 0;
             _lastPathPlayerGx = float.NaN;
             _lastPathPlayerGy = float.NaN;
             _lastPathLaunchMs = 0;
@@ -319,6 +340,7 @@ internal static class MapHack
                     MobDisplay = ReadBool(raw, "mobDisplay", defaultValue: true),
                     MobPacks = ReadBool(raw, "mobPacks", defaultValue: true),
                     MobMinRarity = ParseRarity(ReadString(raw, "mobMinRarity", "normal")),
+                    RedStarLoot = ReadBool(raw, "redStarLoot", defaultValue: true),
                     Hotkey = ReadString(raw, "hotkey", "F9"),
                 };
                 next.HotkeyVk = ParseVirtualKey(next.Hotkey, out string normalizedKey);
@@ -465,6 +487,12 @@ internal static class MapHack
                 RefreshTargets(s.TraceTargetMask, playerGx, playerGy, playerWz);
             }
 
+            if (s.RedStarLoot && now - _lastLootRefreshMs >= LootRefreshIntervalMs)
+            {
+                _lastLootRefreshMs = now;
+                RefreshRedStarLoot(playerGx, playerGy, playerWz, now);
+            }
+
             // Recompute A* trace lines on a background Task only when moved > 10 cells or >= 500 ms elapsed.
             if (s.TraceLines && s.TraceTargetMask != 0 && _walkGrid is not null && _targets.Length > 0)
             {
@@ -529,6 +557,11 @@ internal static class MapHack
                 if (s.MobPacks && _packs.Length > 0)
                 {
                     MapHackDraw.DrawPacks(ui, in proj, _packs);
+                }
+
+                if (s.RedStarLoot && _loot.Length > 0)
+                {
+                    MapHackDraw.DrawTargets(ui, in proj, _loot);
                 }
             }
             finally
@@ -855,6 +888,80 @@ internal static class MapHack
             var trimmed = new MapTarget[take];
             for (int i = 0; i < take; i++) trimmed[i] = found[i];
             _targets = trimmed;
+        }
+
+        private void RefreshRedStarLoot(float playerGx, float playerGy, float playerWz, long now)
+        {
+            if (_filterReloaded)
+            {
+                _filterReloaded = false;
+                _redStarCache.Clear();
+            }
+
+            IItemFilterService filter = _context.Game.ItemFilter;
+            IReadOnlyList<WorldEntitySnapshot> items = filter.GetVisibleGroundItems();
+            if (items.Count == 0)
+            {
+                _loot = [];
+                return;
+            }
+
+            if (_redStarCodes is null)
+            {
+                if (now < _redStarRetryAtMs) return;
+                _redStarCodes = CalibrateRedStar(filter, items[0].EntityId);
+                if (_redStarCodes is null)
+                {
+                    _redStarRetryAtMs = now + 5000;
+                    return;
+                }
+            }
+
+            var found = new List<MapTarget>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                WorldEntitySnapshot it = items[i];
+                if (!_redStarCache.TryGetValue(it.EntityId, out bool star))
+                {
+                    ItemFilterResult r = filter.GetWorldItemResult(it.EntityId);
+                    if (!r.Evaluated) continue; // label style not ready yet: ask again next refresh
+                    star = r.MinimapIconShape >= 0 && Array.IndexOf(_redStarCodes, r.MinimapIconShape) >= 0;
+                    _redStarCache[it.EntityId] = star;
+                }
+                if (!star) continue;
+
+                float gx = it.GridX;
+                float gy = it.GridY;
+                float wx = it.Position.X != 0f ? it.Position.X : gx * MapHackPath.GridToWorld;
+                float wy = it.Position.Y != 0f ? it.Position.Y : gy * MapHackPath.GridToWorld;
+                float wz = it.Position.Z != 0f ? it.Position.Z : SampleHeight(gx, gy, playerWz);
+                HoveredItemInfo? info = it.WorldItem;
+                string label = string.IsNullOrEmpty(info?.BaseName) ? "Item"
+                    : info.StackSize > 1 ? $"{info.StackSize}x {info.BaseName}" : info.BaseName;
+                found.Add(new MapTarget(MapTargetKind.Loot, label, gx, gy, wx, wy, wz));
+            }
+
+            found.Sort((a, b) =>
+            {
+                float da = (a.Gx - playerGx) * (a.Gx - playerGx) + (a.Gy - playerGy) * (a.Gy - playerGy);
+                float db = (b.Gx - playerGx) * (b.Gx - playerGx) + (b.Gy - playerGy) * (b.Gy - playerGy);
+                return da.CompareTo(db);
+            });
+            if (found.Count > MaxLootStars) found.RemoveRange(MaxLootStars, found.Count - MaxLootStars);
+            _loot = [.. found];
+        }
+
+        // The filter stores MinimapIcon as one game-internal code; let the game's own parser say which codes mean Red Star.
+        private static int[]? CalibrateRedStar(IItemFilterService filter, uint entityId)
+        {
+            var codes = new int[3];
+            for (int size = 0; size < codes.Length; size++)
+            {
+                ItemFilterResult r = filter.ParseAndEvaluate($"Show\n    MinimapIcon {size} Red Star\n", entityId, out _);
+                if (!r.Evaluated || r.MinimapIconShape < 0) return null;
+                codes[size] = r.MinimapIconShape;
+            }
+            return codes;
         }
 
         private static int TargetPriority(MapTargetKind kind) => kind switch
@@ -1189,6 +1296,15 @@ internal static class MapHack
                 ReloadSettings();
             }
 
+            ui.SeparatorText("Loot");
+
+            bool redStarLoot = s.RedStarLoot;
+            if (ui.Checkbox("Red Star Items (from your item filter)", ref redStarLoot))
+            {
+                _context.Settings.SetRawValue("redStarLoot", redStarLoot);
+                ReloadSettings();
+            }
+
             ui.SeparatorText("Large Overlay Map (Tab)");
             ui.Checkbox("Force Large Map Overlay Mode", ref _forceLargeMap);
             ui.SetNextItemWidth(180f);
@@ -1222,6 +1338,8 @@ internal static class MapHack
             ui.TextDisabled(FormattableString.Invariant(
                 $"Render: {_drawMsLast:0.00} ms (avg {_drawMsAvg:0.00} ms, peak {_drawMsPeak:0.00} ms) | FPS: {_lastOverlayFps:0.0}"));
             ui.TextDisabled($"Contours: {_contours.Length} | Targets: {_targets.Length} | Mobs: {_mobs.Length} | Packs: {_packs.Length}");
+            string starCodes = _redStarCodes is null ? "not calibrated" : string.Join("/", _redStarCodes);
+            ui.TextDisabled($"Red Star loot: {_loot.Length} | filter codes: {starCodes}");
         }
 
         private string HandleStatusAction(string? _)
@@ -1249,6 +1367,7 @@ internal static class MapHack
                 w.WriteNumber("paths", _tracePaths.Length);
                 w.WriteNumber("mobs", _mobs.Length);
                 w.WriteNumber("packs", _packs.Length);
+                w.WriteNumber("redStarLoot", _loot.Length);
                 w.WriteBoolean("phase2Active", p2Active);
                 w.WriteNumber("phase2Mobs", p2Count);
                 w.WriteNumber("drawMsLast", Math.Round(_drawMsLast, 3));

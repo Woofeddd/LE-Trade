@@ -28,6 +28,7 @@ internal static class MapHackDraw
     private static readonly uint ColTargetYellow = OverlayColors.Rgba(255, 226, 72, 255);
     private static readonly uint ColTargetPurple = OverlayColors.Rgba(212, 120, 255, 255);
     private static readonly uint ColTargetBoss = OverlayColors.Rgba(255, 92, 185, 255);
+    private static readonly uint ColTargetRed = OverlayColors.Rgba(255, 60, 60, 255);
     private static readonly uint ColTargetCore = OverlayColors.Rgba(255, 246, 210, 255);
     private static readonly uint ColBadgeBg = OverlayColors.Rgba(14, 16, 22, 205);
 
@@ -601,6 +602,7 @@ internal static class MapHackDraw
             {
                 MapTargetKind.Waypoint or MapTargetKind.Checkpoint => ColTargetYellow,
                 MapTargetKind.Boss => ColTargetBoss,
+                MapTargetKind.Loot => ColTargetRed,
                 _ => ColTargetPurple,
             };
 
@@ -802,6 +804,11 @@ internal static class MapHackDraw
                 ui.DrawCircle(x, y, 3.2f, ColTargetCore, filled: true, segments: 8);
                 break;
 
+            case MapTargetKind.Loot:
+                DrawStar(ui, x, y, 10.5f, ColMobOutline);
+                DrawStar(ui, x, y, 8.5f, col);
+                break;
+
             default: // Objective
                 DrawDiamond(ui, x, y, 7.5f, ColMobOutline, filled: true);
                 DrawDiamond(ui, x, y, 6.0f, col, filled: false);
@@ -831,6 +838,28 @@ internal static class MapHackDraw
         else
         {
             ui.DrawPolyline(xs, ys, col, thickness: 1.8f, closed: true);
+        }
+    }
+
+    // Five-point star, tip up: filled inner pentagon plus one triangle per tip (a star is not convex).
+    private static void DrawStar(IOverlayDraw ui, float cx, float cy, float r, uint col)
+    {
+        const float step = 2f * MathF.PI / 5f;
+        float ri = r * 0.42f;
+        Span<float> ixs = stackalloc float[5];
+        Span<float> iys = stackalloc float[5];
+        for (int i = 0; i < 5; i++)
+        {
+            float a = -MathF.PI / 2f + step / 2f + i * step;
+            ixs[i] = cx + MathF.Cos(a) * ri;
+            iys[i] = cy + MathF.Sin(a) * ri;
+        }
+        ui.DrawConvexPolyFilled(ixs, iys, col);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = -MathF.PI / 2f + i * step;
+            int prev = (i + 4) % 5;
+            ui.DrawTriangle(cx + MathF.Cos(a) * r, cy + MathF.Sin(a) * r, ixs[prev], iys[prev], ixs[i], iys[i], col, filled: true);
         }
     }
 
