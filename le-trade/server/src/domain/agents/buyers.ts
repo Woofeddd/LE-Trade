@@ -12,6 +12,7 @@ import type { Rng } from '../rng.ts'
 import type { Item, Phase } from '../types.ts'
 import { atDay } from './curve.ts'
 import { saleUse } from '../usage.ts'
+import { divineChaosAt } from '../rates.ts'
 import { itemTags, RARE_UNIQUE_WEIGHT, type ItemTags } from './tags.ts'
 
 /** Extra affinity rule of a Buyer Type: multiplies its tag affinity. */
@@ -133,4 +134,38 @@ export function sampleSale(rng: Rng, item: Item, priceChaos: number, fairChaos: 
   let r = rng.next() * total, i = 0
   while (i < rates.length - 1 && (r -= rates[i]) > 0) i++
   return { waitMs: rng.exp(mean) * 60_000, buyer: types[i].id }
+}
+
+// ---- Player Listings (selling.json player, rewrite/RESEARCH-SELLING-C2R.md): a session scale of their own ----
+// The Market Stock keeps the buyer rates above (offers stay 1-48 h, so there is something to browse). A player's own
+// Listing sells on a session scale instead: fairly priced within a play session, overpriced late or never, and with an
+// Erlang-2 wait (half the variance of the exponential, no near-zero waits) so an overprice is never sniped by luck.
+
+/** Wait factor by r = asking price / Fair Value: a snipe below snipeBelow, gentle up to steepFrom, steep past it. */
+export function playerPriceFactor(r: number): number {
+  const P = selling.player
+  if (r <= P.snipeBelow) return P.snipeFactor
+  if (r < 1) return Math.exp(P.kBelow * (r - 1))
+  if (r <= P.steepFrom) return Math.exp(P.k * (r - 1))
+  return Math.exp(P.k * (P.steepFrom - 1) + P.kSteep * (r - P.steepFrom))
+}
+
+/** Mean minutes until a simulated buyer takes a player's Listing; Infinity when none would (it waits for a reprice). */
+export function playerMinutes(item: Item, priceChaos: number, fairChaos: number, phase: Phase): number {
+  const P = selling.player, day = phase.leagueDay
+  const fair = Math.max(fairChaos, 0.01), r = priceChaos / fair
+  const fairDiv = fair / divineChaosAt(day)
+  let m = P.baseMinutes * Math.pow(1 + fairDiv, P.divExp) * playerPriceFactor(r)
+  m /= atDay(P.activity, day) * Math.pow(useOf(item), P.demandExp) * demandHook(item)
+  if (day <= P.earlyDays && fairDiv > P.earlyAboveDiv) m *= P.earlyFactor
+  // Anti-junk: below the league's gear bar nobody needs it; it goes slowly at Fair Value and not at all above it.
+  if (fair < phase.buyerBarChaos) { if (r > 1) return Infinity; m *= P.junkFactor }
+  m = Math.max(selling.minMinutes, m)
+  return m > P.maxMeanMinutes ? Infinity : m
+}
+
+/** Draws the wait of a player's Listing (Erlang-2 around playerMinutes); undefined when no buyer is expected. */
+export function samplePlayerSale(rng: Rng, item: Item, priceChaos: number, fairChaos: number, phase: Phase): number | undefined {
+  const m = playerMinutes(item, priceChaos, fairChaos, phase)
+  return Number.isFinite(m) ? ((rng.exp(m) + rng.exp(m)) / 2) * 60_000 : undefined
 }

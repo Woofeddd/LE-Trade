@@ -16,7 +16,7 @@ import { MAP_TABS, MerchantPool, mapTabOf } from './merchants.ts'
 import { phaseAt, resolvePhase } from './phase-at.ts'
 import { buildKey, STOCK_VERSION, StockStore, type MarketState } from './stock-store.ts'
 import { fairValueChaos } from './valuation.ts'
-import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/buyers.ts'
+import { expectedMinutes, pickBuyer, playerMinutes, samplePlayerSale, sampleSale, setDemandHook } from './agents/buyers.ts'
 import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
 import { farmerLabel } from './farmers.ts'
@@ -572,6 +572,23 @@ export class Market {
    * falling market is followed, a rising one only sometimes (the rest are deals); the next simulated buyer is drawn
    * again at the new price and value.
    */
+  /** A player's Listing whose Fair Value moved past selling.json player.revalueThreshold (event, league day): the price
+   *  stays the player's, the wait follows the new value and keeps the progress made (rest x new mean / old mean). */
+  private revaluePlayer(o: Offer, now: number): void {
+    const fair = this.offerFair(o)
+    const r = fair / o.fairValueChaos
+    if (!(Number.isFinite(r) && r > 0) || Math.abs(Math.log(r)) < Math.log(1 + selling.player.revalueThreshold)) return
+    const before = playerMinutes(o.item, o.priceChaos, o.fairValueChaos, this.phase)
+    o.fairValueChaos = fair
+    const after = playerMinutes(o.item, o.priceChaos, fair, this.phase)
+    if (!Number.isFinite(after)) delete o.sellAt
+    else if (o.sellAt === undefined || !Number.isFinite(before)) {
+      const wait = this.playerWait(o.item, o.priceChaos, fair)
+      if (wait !== undefined) o.sellAt = now + wait
+    } else o.sellAt = now + Math.max(0, o.sellAt - now) * (after / before)
+    this.db.prepare('INSERT OR REPLACE INTO listings (id, offer) VALUES (?, ?)').run(o.id, JSON.stringify(o))
+  }
+
   private revalue(now: number, elapsedMs: number): void {
     const cfg = selling.living
     if (!cfg || cfg.revalueMinutes <= 0) return
@@ -583,7 +600,8 @@ export class Market {
       const next = this.revalueCursor.next()
       if (next.done) { this.revalueCursor = null; if (restarted) break; restarted = true; continue }
       const o = next.value
-      if (o.seller || o.game || !this.offers.has(o.id) || this.reservation(o.id, now)) continue
+      if (!this.offers.has(o.id) || this.reservation(o.id, now) || this.delivering.has(o.id)) continue
+      if (o.seller) { this.revaluePlayer(o, now); continue }
       n--
       this.living.revalued++
       const fair = this.offerFair(o)
@@ -701,9 +719,13 @@ export class Market {
   }
 
   // ---- Listings ----
-  /** Mean time until a simulated buyer takes a Listing; see selling.json. */
+  /** Mean time until a simulated buyer takes a player's Listing (selling.json player). */
   expectedSaleMinutes(item: Item, priceChaos: number, fair: number): number {
-    return expectedMinutes(item, priceChaos, fair, this.phase)
+    return playerMinutes(item, priceChaos, fair, this.phase)
+  }
+  /** When a simulated buyer takes a player's Listing, in ms from now; undefined: none expected, it only waits. */
+  private playerWait(item: Item, priceChaos: number, fair: number): number | undefined {
+    return samplePlayerSale(this.rng, item, priceChaos, fair, this.phase)
   }
 
   list(profile: string, itemId: string, price: Price, now = Date.now()): Offer {
@@ -716,8 +738,7 @@ export class Market {
     delete item.equipped; delete item.equippedX // a listed item leaves the character
     const fair = this.fairValue(item)
     // No buyer expected at this price and league stage: the listing only expires.
-    const mean = this.expectedSaleMinutes(item, priceChaos, fair)
-    const wait = Number.isFinite(mean) ? this.rng.exp(mean) * 60_000 : undefined
+    const wait = this.playerWait(item, priceChaos, fair)
     const offer: Offer = {
       id: randomUUID(), item, price, priceChaos, fairValueChaos: fair, seller: profile,
       indexedAt: now, expiresAt: now + selling.expiryHours * HOUR, ...(wait !== undefined ? { sellAt: now + wait } : {}),
@@ -750,8 +771,7 @@ export class Market {
       const game = { account: s.account, league: s.league, character: s.character, itemId: e.itemId, tab: e.tab, note: e.note ?? '' }
       if (known) {
         if (known.price.amount === price.amount && known.price.currency === price.currency && known.seller === s.character && known.game?.tab === e.tab) continue
-        const mean = this.expectedSaleMinutes(known.item, priceChaos, known.fairValueChaos)
-        const wait = Number.isFinite(mean) ? this.rng.exp(mean) * 60_000 : undefined
+        const wait = this.playerWait(known.item, priceChaos, known.fairValueChaos)
         const { sellAt: _old, ...rest } = known
         const updated: Offer = { ...rest, price, priceChaos, seller: s.character, game, ...(wait !== undefined ? { sellAt: now + wait } : {}) }
         this.offers.set(id, updated)
@@ -762,8 +782,7 @@ export class Market {
       try { item = fromGameItem(e.item, id) }
       catch (err) { if (err instanceof GameItemError) { skipped.push(err.message); continue } throw err }
       const fair = this.fairValue(item)
-      const mean = this.expectedSaleMinutes(item, priceChaos, fair)
-      const wait = Number.isFinite(mean) ? this.rng.exp(mean) * 60_000 : undefined
+      const wait = this.playerWait(item, priceChaos, fair)
       const offer: Offer = {
         id, item, price, priceChaos, fairValueChaos: fair, seller: s.character, game,
         indexedAt: now, expiresAt: NEVER, ...(wait !== undefined ? { sellAt: now + wait } : {}),

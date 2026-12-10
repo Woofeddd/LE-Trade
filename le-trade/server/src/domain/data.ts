@@ -49,6 +49,12 @@ export interface SellingTable {
   reserveMinutes?: number
   /** Living market: listed offers follow their Fair Value (Market.revalue). */
   living?: { revalueMinutes: number; threshold: number; raiseChance: number }
+  /** Players' own Listings: their session-scale sale curve (agents/buyers.ts playerMinutes). */
+  player: {
+    baseMinutes: number; divExp: number; snipeBelow: number; snipeFactor: number; kBelow: number; k: number; steepFrom: number; kSteep: number
+    activity: [number, number][]; demandExp: number; earlyDays: number; earlyAboveDiv: number; earlyFactor: number
+    junkFactor: number; maxMeanMinutes: number; revalueThreshold: number
+  }
 }
 
 export interface CurrencyTable {
