@@ -9,7 +9,7 @@ Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helpin
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.3 (public test) |
+| **Release** | 0.4.4 (public test) |
 | **Needs** | LocalExile development build `main` at `c23dcebab` (`0.7.3-dev`), game client 3.29.3c or 3.29.3d |
 | **Optional** | LECE (LocalExile Client Extender) for the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
@@ -50,8 +50,9 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 - Inventory and stash viewer: list an item for sale, equip and unequip by click or drag.
 - Price history per item kind, market news, a **Wealth** page (your net worth with history), market chat and sign-in
   with your LocalExile account, and a **Price Lab** that shows how a price comes about.
-- **Services:** rent aura bots, hand in items or bulk currency to Wanted requests, take crafting jobs with a deadline,
-  and kill bosses for clients (bring your own key). Rewards go to Faustus's Merchant earnings.
+- **Services:** rent bots, hand in items or bulk currency to Wanted requests, take crafting jobs with a deadline,
+  and kill bosses for clients (bring your own key). Craft and Wanted rewards grow with how hard the asked mods are.
+  Rewards go to Faustus's Merchant earnings.
 - **Mirror Service:** mirror-tier rares from simulated mirror shops, with fee, filters and "Copy for PoB".
 
 ### In game
@@ -60,21 +61,26 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 - **Selling:** price items in Faustus's Merchant Tab; simulated buyers buy them, also while you are offline.
 - **Faustus's Currency Exchange** at Path of Exile 3.29 prices for the league day, every one of 1,053 exchange items.
 - **Price-check overlay (Ctrl+D)** over an item: Fair Value, mods as filters, cheapest offers, price trend.
-- **Aura bots** join your party, follow you and share their auras through the game's own aura system, with Path of
-  Exile's party scaling.
-- **Boss kills always pay:** one client already pays more than the key; in the arena each client counts as a party
-  member (more boss life, as in a real carry).
+- **Rentable bots** (up to 3 at once), each a real 3.29 build in full gear and MTX, join your party and follow you, with
+  Path of Exile's party scaling: **aura bots** share their auras through the game's own aura system, **link bots** link
+  Flame, Protective or Destructive Link onto you, **curse bots** curse the monsters around them with Blasphemy, and
+  **MF cullers** put their own Item Rarity and Quantity on your rare and unique kills where they beat yours.
+- **Boss kills for every pinnacle LocalExile has**, Uber included: one client already pays more than the key; in the
+  arena each client counts as a party member (more boss life, as in a real carry).
+- **Map sellers** in the Market Hideout sell every map, with a Merchant Tab per tier and one for Special maps.
 
 ### With LECE
 
 - **Map overlay (F9):** map outline, dotted trace lines to waypoints, checkpoints, exits, objectives and bosses,
   monsters by rarity and packs with their size. Off by default; switches in LECE's mod menu.
+- **Autoprice** as the first entry of Set Item Price: LE.trade prices the item for you (see Known limitations).
 - **Price menu (F8):** price factors per item class or item, with the average listing price now and with the factor,
   and a Rebuild market button.
 
 ### The simulated market
 
-- Every 3.29 item: all bases, all uniques with their rolls and variants, gems (transfigured too), maps, flasks,
+- Every 3.29 item: all bases, all uniques with their rolls and variants, gems (transfigured too), maps of every tier
+  (Nightmare, Originator, 8-mod and unique maps too), flasks,
   tinctures, jewels and every misc group.
 - Real item generation from the game's own mod pools and weights: influence, fractured, synthesised, crafted, corrupted.
 - A league that moves: league phases, a league clock you can speed up, pause or jump, market events, buyers and sellers
