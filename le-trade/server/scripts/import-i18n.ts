@@ -16,8 +16,7 @@ const lines = (file: string) => readFileSync(file, 'utf8').split('\n').filter(l 
 const stats = (file: string): Stat[] => lines(file).flatMap((l: Stat | { stats: Stat[] }) => ('stats' in l ? l.stats : [l]))
 
 /** "+30 to Strength" and "+# to Strength" both become "# to Strength": the sign travels with the number. */
-/** APT marks gem names with a zero-width space ("Supported by Level # \u200bFortify"); the game's lines have none. */
-export const shape = (s: string) => s.replace(/\u200b/g, '').trim().replace(/[-+]?(?:\d+(?:\.\d+)?|#)/g, '#')
+export const shape = (s: string) => s.trim().replace(/[-+]?(?:\d+(?:\.\d+)?|#)/g, '#')
 
 const byRef = (list: Stat[]) => {
   const m = new Map<string, Stat[]>()
@@ -40,8 +39,6 @@ for (const [ref, enList] of en) {
       const val = shape(t.matchers[j].string)
       if (key.split('#').length !== val.split('#').length) { skipped++; return }
       statmap[key] ??= val
-      // the game writes "Grants Level 20 Anger Skill", APT "Grants Level # Anger"
-      if (/^Grants Level # /.test(key) && !key.endsWith(' Skill')) statmap[`${key} Skill`] ??= val
     })
   })
 }
