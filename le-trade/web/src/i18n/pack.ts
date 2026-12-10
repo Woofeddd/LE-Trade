@@ -7,7 +7,7 @@ export interface Pack {
   script: RegExp
   /** UI strings by their English text. */
   ui: Record<string, string>
-  /** English strings shown bilingual, 中文[ENGLISH]. */
+  /** English strings shown bilingual, 中文[ENGLISH]; empty: the translation alone, also in the item popup. */
   bilingual: Set<string>
   /** Phrases built by concatenation: the English prefix, its translation; the rest of the line follows. */
   prefix: [string, string][]

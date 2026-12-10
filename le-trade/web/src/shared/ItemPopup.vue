@@ -30,8 +30,9 @@ const INFLUENCE: Record<string, { label: string; mark: string }> = {
 const influences = computed(() => Object.keys(props.item.influences ?? {}).filter(k => props.item.influences![k] && INFLUENCE[k]))
 const ZH = startLang !== 'en'
 const TR = pack()?.item
-/** 中文[ENGLISH] when the language pack has the label, the plain English otherwise. */
-const bi = (tr: string | undefined, en: string) => (ZH && tr ? `${tr}[${en.toUpperCase()}]` : en)
+/** The pack's label (中文[ENGLISH] for a bilingual pack), the plain English without a pack or label. */
+const BRACKETS = !!pack()?.bilingual.size
+const bi = (tr: string | undefined, en: string) => (ZH && tr ? (BRACKETS ? `${tr}[${en.toUpperCase()}]` : tr) : en)
 type ItemLabel = 'requires' | 'itemLevel' | 'unidentified' | 'split' | 'mirrored' | 'corrupted' | 'note'
 const L = (key: ItemLabel, en: string) => bi(TR?.[key], en)
 const infTitle = (k: string) => bi(TR && TR.influence[k] ? TR.influenceItem.replace('{0}', TR.influence[k]) : undefined, `${INFLUENCE[k].label} item`)

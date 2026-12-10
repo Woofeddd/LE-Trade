@@ -10,6 +10,8 @@ Thanks to ⎝⎝✧GͥOͣDͫ✧⎠⎠ ([Ashon95](https://github.com/Ashon95)) fo
 
 Thanks to [jienile297-lang](https://github.com/jienile297-lang) for the Chinese translation of the web UI ([#5](https://github.com/Woofeddd/LE-Trade/pull/5)): pick the language at the top right of the page.
 
+The Russian game names and mod lines come from [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) (MIT, Alexander Drozdov).
+
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |

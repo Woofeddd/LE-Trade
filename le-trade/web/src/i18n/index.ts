@@ -7,6 +7,7 @@ import { startTranslator } from './runtime'
 
 const PACKS: Record<Exclude<Lang, 'en'>, () => Promise<{ default: Pack }>> = {
   cn: () => import('./zh'),
+  ru: () => import('./ru'),
 }
 
 /** Mounts the page: English at once; another language after its data has loaded, then the DOM follows it. */

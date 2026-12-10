@@ -92,6 +92,9 @@ export function enName(s: string): string {
 
 /** The English keywords behind a translated query, for a free-text search the server can match. */
 export function enWords(s: string): string {
+  // whole names first: Russian names have spaces ("Охотник за головами"), Chinese ones do not
+  const whole = enName(s)
+  if (whole !== s) return whole
   return s
     .split(/\s+/)
     .filter(Boolean)
