@@ -1,8 +1,9 @@
 // The server's JSON, translated at the edge. Only *labels* are touched: ids, item names and stat texts
 // stay exactly as the server sent them, because the search and the "click a mod line to filter by it"
-// matching work on those. Mod lines get a Chinese twin in `modsCn`, so a tooltip can show both.
-import { cnMod, cnName, known, t } from './data'
+// matching work on those. Mod lines get a translated twin in `modsTr`, so a tooltip can show both.
+import { trMod, trName, known, t } from './data'
 import { startLang } from './lang'
+import { pack } from './pack'
 
 interface OptionLike { id?: unknown; text?: string }
 interface FilterLike { id: string; text: string; option?: { options: OptionLike[] } }
@@ -56,29 +57,30 @@ export function trStatic(groups: StaticGroupLike[]): StaticGroupLike[] {
 /** "Heist farmer" -> "Heist 农场". */
 export function trFarmer(s: string): string {
   const m = /^(.+) farmer$/.exec(s)
-  return m ? `${m[1]} 农场` : s
+  const p = pack()
+  return m && p ? p.farmer(m[1]) : s
 }
 
-/** Attaches the Chinese of every mod line, in the same order, for the tooltip's second line. */
+/** Attaches the translation of every mod line, in the same order, for the tooltip's second line. */
 function withMods<T extends Record<string, unknown>>(item: T): T {
   let mods: Record<string, string[]> | null = null
   for (const field of MOD_FIELDS) {
     const lines = item[field]
     if (!Array.isArray(lines) || !lines.length) continue
-    const cn = (lines as string[]).map(l => cnMod(l) ?? '')
-    if (cn.some(s => s)) {
+    const tr = (lines as string[]).map(l => trMod(l) ?? '')
+    if (tr.some(s => s)) {
       if (!mods) mods = {}
-      mods[field] = cn
+      mods[field] = tr
     }
   }
-  const cn: { name?: string; typeLine?: string } = {}
-  const name = typeof item.name === 'string' ? cnName(item.name) : ''
-  const typeLine = typeof item.typeLine === 'string' ? cnName(item.typeLine) : ''
-  if (name && name !== item.name) cn.name = name
-  if (typeLine && typeLine !== item.typeLine) cn.typeLine = typeLine
-  const hasCn = cn.name || cn.typeLine
-  if (!mods && !hasCn) return item
-  return { ...item, ...(mods ? { modsCn: mods } : {}), ...(hasCn ? { cn } : {}) }
+  const names: { name?: string; typeLine?: string } = {}
+  const name = typeof item.name === 'string' ? trName(item.name) : ''
+  const typeLine = typeof item.typeLine === 'string' ? trName(item.typeLine) : ''
+  if (name && name !== item.name) names.name = name
+  if (typeLine && typeLine !== item.typeLine) names.typeLine = typeLine
+  const hasNames = names.name || names.typeLine
+  if (!mods && !hasNames) return item
+  return { ...item, ...(mods ? { modsTr: mods } : {}), ...(hasNames ? { tr: names } : {}) }
 }
 
 /** One listing: the tooltip's second lines and the seller's "what they farm" label. */
@@ -119,7 +121,7 @@ function trProfile(json: unknown): unknown {
 
 /** The dispatcher shared/api.ts calls on every response. English mode gets the payload untouched. */
 export function translateResponse(url: string, json: unknown): unknown {
-  if (startLang !== 'cn') return json
+  if (startLang === 'en') return json
   if (!json || typeof json !== 'object') return json
   const body = json as Record<string, unknown>
   const path = url.replace(/^https?:\/\/[^/]+/, '')

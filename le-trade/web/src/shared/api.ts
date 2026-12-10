@@ -1,6 +1,6 @@
 // Types and requests for the LE.trade server: the official-compatible trade API (/api/trade/*), the inventory
 // endpoints (/character-window/*) and LE.trade's own API (/api/le/*).
-import { translateResponse } from '../cn/server'
+import { translateResponse } from '../i18n/server'
 
 export type ValueColour = number
 export interface Property { name: string; values: [string, ValueColour][]; displayMode: number; type?: number }
@@ -24,10 +24,10 @@ export interface ApiItem {
   /** Gem experience below the maximum level (official API: progress 0..1). */
   additionalProperties?: (Property & { progress?: number })[]
   requirements?: Property[]
-  /** The Chinese of each mod line, same order as the English arrays (added by the Chinese layer). */
-  modsCn?: Record<string, string[]>
-  /** The Chinese name and type line (added by the Chinese layer). */
-  cn?: { name?: string; typeLine?: string }
+  /** Each mod line translated, same order as the English arrays (added by the i18n layer). */
+  modsTr?: Record<string, string[]>
+  /** The translated name and type line (added by the i18n layer). */
+  tr?: { name?: string; typeLine?: string }
   enchantMods?: string[]
   implicitMods?: string[]
   explicitMods?: string[]

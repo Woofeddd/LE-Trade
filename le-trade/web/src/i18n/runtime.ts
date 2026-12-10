@@ -6,8 +6,9 @@
 //   mod lines   -> +45 敏捷 / +45 TO DEXTERITY      (the English under the Chinese, via CSS ::after)
 import { tParts } from './data'
 import { startLang } from './lang'
+import { pack } from './pack'
 
-const SHOW_ZH = startLang === 'cn'
+const SHOW_ZH = startLang !== 'en'
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA'])
 // Our own English under a Chinese line, and anything marked by hand, is already final.
@@ -103,7 +104,7 @@ export function startTranslator(): void {
   if (started) return
   started = true
   const boot = () => {
-    document.documentElement.lang = 'zh-CN'
+    document.documentElement.lang = pack()?.htmlLang ?? 'en'
     const style = document.createElement('style')
     style.textContent = STYLE
     document.head.appendChild(style)

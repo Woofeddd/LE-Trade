@@ -7,8 +7,8 @@ import FilterGroups from './FilterGroups.vue'
 import StatFilters from './StatFilters.vue'
 import { runSearch } from './run'
 import { clearSearch, data, results, search, STATUS_OPTIONS } from './store'
-import { cnItemLine, enWords } from '../cn/data'
-import { startLang } from '../cn/lang'
+import { trItemLine, enWords } from '../i18n/data'
+import { startLang } from '../i18n/lang'
 
 const itemOptions = computed<(SelectOption & { entry: { type?: string; name?: string; disc?: string } })[]>(() =>
   data.items.flatMap(g => g.entries.map(e => {
@@ -18,7 +18,7 @@ const itemOptions = computed<(SelectOption & { entry: { type?: string; name?: st
       text,
       // the dropdown narrows on either language, so 法师之血 finds Mageblood
       // English mode is the untouched original, so it keeps matching English only
-      alt: startLang === 'cn' ? cnItemLine(text) ?? undefined : undefined,
+      alt: startLang !== 'en' ? trItemLine(text) ?? undefined : undefined,
       group: e.flags?.unique ? 'Unique' : g.label,
       entry: { type: e.type, name: e.name, disc: e.disc },
     }
@@ -31,16 +31,17 @@ function pickItem(o: SelectOption) {
 }
 function freeText(text: string) {
   const typed = text.trim()
-  // A Chinese name typed straight into the box: resolve it to the entry the server knows, so the
+  // A translated name typed straight into the box: resolve it to the entry the server knows, so the
   // result is the same as picking it from the list.
-  if (startLang === 'cn' && typed && !/[A-Za-z]/.test(typed)) {
+  if (startLang !== 'en' && typed && !/[A-Za-z]/.test(typed)) {
     // 法师之血 matches the unique, 重革腰带 matches every item on that base
-    const hit = itemOptions.value.find(o => o.alt === typed || o.alt?.split(/\s+/).includes(typed))
+    const low = typed.toLowerCase()
+    const hit = itemOptions.value.find(o => o.alt?.toLowerCase() === low || o.alt?.toLowerCase().split(/\s+/).includes(low))
     if (hit) { pickItem(hit); return }
   }
   search.item = null
   // English mode passes the text through untouched, exactly like the original page
-  search.term = startLang === 'cn' ? enWords(typed) : typed
+  search.term = startLang !== 'en' ? enWords(typed) : typed
 }
 const leagueOptions = computed(() => search.leagues.map(l => ({ id: l, text: l })))
 const submit = () => void runSearch()

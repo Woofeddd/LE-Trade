@@ -3,12 +3,13 @@
 // each block separated by a rule. With `sortable`, clicking a property or mod line asks to sort by it; `sortOf`
 // tells which line the results are sorted by (it is highlighted with the sort direction).
 //
-// The Chinese layer adds `cn` (the Chinese name and type line) and `modsCn` (the same mod lines in Chinese, by
+// The i18n layer adds `tr` (the translated name and type line) and `modsTr` (the same mod lines translated, by
 // section): a line then shows 中文 with the English under it, and clicking still filters by the English the
 // server knows.
 import { computed } from 'vue'
 import type { ApiItem, Property, SortDir, SortOf } from './api'
-import { startLang } from '../cn/lang'
+import { startLang } from '../i18n/lang'
+import { pack } from '../i18n/pack'
 
 const props = defineProps<{ item: ApiItem; sortable?: boolean; sortOf?: SortOf }>()
 const emit = defineEmits<{ sortMod: [section: string, text: string]; sortProp: [type: number] }>()
@@ -26,43 +27,23 @@ const INFLUENCE: Record<string, { label: string; mark: string }> = {
   shaper: { label: 'Shaper', mark: 'S' }, elder: { label: 'Elder', mark: 'E' }, crusader: { label: 'Crusader', mark: 'C' },
   redeemer: { label: 'Redeemer', mark: 'R' }, hunter: { label: 'Hunter', mark: 'H' }, warlord: { label: 'Warlord', mark: 'W' },
 }
-const INFLUENCE_CN: Record<string, string> = {
-  shaper: '塑界者', elder: '裂界者', crusader: '圣战者', redeemer: '救赎者', hunter: '狩猎者', warlord: '军阀',
-}
 const influences = computed(() => Object.keys(props.item.influences ?? {}).filter(k => props.item.influences![k] && INFLUENCE[k]))
-const infTitle = (k: string) => L(
-  `${INFLUENCE_CN[k] ?? INFLUENCE[k].label}物品[${INFLUENCE[k].label.toUpperCase()} ITEM]`,
-  `${INFLUENCE[k].label} item`,
-)
-
-const ZH = startLang === 'cn'
-/** A bilingual label in Chinese mode, the plain English one otherwise. */
-const L = (zh: string, en: string) => (ZH ? zh : en)
+const ZH = startLang !== 'en'
+const TR = pack()?.item
+/** 中文[ENGLISH] when the language pack has the label, the plain English otherwise. */
+const bi = (tr: string | undefined, en: string) => (ZH && tr ? `${tr}[${en.toUpperCase()}]` : en)
+type ItemLabel = 'requires' | 'itemLevel' | 'unidentified' | 'split' | 'mirrored' | 'corrupted' | 'note'
+const L = (key: ItemLabel, en: string) => bi(TR?.[key], en)
+const infTitle = (k: string) => bi(TR && TR.influence[k] ? TR.influenceItem.replace('{0}', TR.influence[k]) : undefined, `${INFLUENCE[k].label} item`)
 
 const VALUE_CLASS = ['v-default', 'v-augmented', 'v-unmet', 'v-physical', 'v-fire', 'v-cold', 'v-lightning', 'v-chaos']
 type Part = { text: string; cls?: string }
 
-/** The requirement names the popup prints itself, in the bilingual shape. */
-const CN_REQ: Record<string, string> = {
-  Level: '等级[LEVEL]', Strength: '力量[STRENGTH]', Dexterity: '敏捷[DEXTERITY]', Intelligence: '智慧[INTELLIGENCE]',
-  Charisma: '魅力[CHARISMA]', Strength2: '力量[STRENGTH]', 'Class': '职业[CLASS]',
-}
-const CN_PROP: Record<string, string> = {
-  Quality: '品质[QUALITY]', 'Item Level': '物品等级[ITEM LEVEL]', 'Stack Size': '堆叠数量[STACK SIZE]',
-  Sockets: '插槽[SOCKETS]', Links: '连接[LINKS]', 'Map Tier': '地图阶级[MAP TIER]', Size: '尺寸[SIZE]',
-  Radius: '半径[RADIUS]', 'Limited to': '限用[LIMITED TO]', 'Level': '等级[LEVEL]',
-  'Physical Damage': '物理伤害[PHYSICAL DAMAGE]', 'Elemental Damage': '元素伤害[ELEMENTAL DAMAGE]',
-  'Critical Strike Chance': '暴击几率[CRITICAL STRIKE CHANCE]', 'Attacks per Second': '每秒攻击次数[ATTACKS PER SECOND]',
-  'Weapon Range': '武器范围[WEAPON RANGE]', 'Chance to Block': '格挡几率[CHANCE TO BLOCK]',
-  'Armour': '护甲[ARMOUR]', 'Evasion Rating': '闪避值[EVASION RATING]', 'Energy Shield': '能量护盾[ENERGY SHIELD]',
-  'Ward': '护盾值[WARD]', 'Experience': '经验[EXPERIENCE]', 'Gem Level': '宝石等级[GEM LEVEL]',
-  'Mana Cost': '魔力消耗[MANA COST]', 'Mana Reserved': '魔力保留[MANA RESERVED]',
-}
 
 /** A property line as parts: "Name: value, value" (mode 0), "value Name" (1), or values put into "{0}" (3). */
 function propertyParts(p: Property): Part[] {
   const vals = p.values.map(([t, c]) => ({ text: t, cls: VALUE_CLASS[c] ?? 'v-default' }))
-  const name = ZH ? CN_PROP[p.name] ?? p.name : p.name
+  const name = bi(TR?.prop[p.name], p.name)
   if (!vals.length) return [{ text: name }]
   if (p.displayMode === 1) return [...joinParts(vals), { text: ' ' + name }]
   if (p.displayMode === 3) {
@@ -82,12 +63,12 @@ function joinParts(vals: Part[]): Part[] {
 const requirementParts = computed<Part[]>(() => {
   const reqs = props.item.requirements ?? []
   if (!reqs.length) return []
-    const out: Part[] = [{ text: L('需求[REQUIRES] ', 'Requires ') }]
+    const out: Part[] = [{ text: L('requires', 'Requires') + ' ' }]
   reqs.forEach((r, i) => {
     if (i) out.push({ text: ', ' })
     const v = r.values[0]
     const val = { text: v?.[0] ?? '', cls: VALUE_CLASS[v?.[1] ?? 0] }
-    const name = ZH ? CN_REQ[r.name] ?? r.name : r.name
+    const name = bi(TR?.req[r.name], r.name)
     if (r.displayMode === 1) out.push(val, { text: ` ${name}` })
     else out.push({ text: `${name} ` }, val)
   })
@@ -118,9 +99,9 @@ function tierOf(section: string, line: number): TierTag | undefined {
 
 interface ModLine { text: string; en?: string; cls: string; section: string; sort?: SortDir; tier?: TierTag }
 
-/** The Chinese twin of a section, by index, when the server sent one. */
+/** The translated twin of a section's line, by index, when the i18n layer added one. */
 function cnOf(section: string, i: number): string | undefined {
-  const line = props.item.modsCn?.[section]?.[i]
+  const line = props.item.modsTr?.[section]?.[i]
   return line || undefined
 }
 
@@ -147,8 +128,8 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
   <div class="ip" :class="'ip-' + rarity">
     <div class="ip-header" :class="double ? 'ip-header-double' : 'ip-header-single'">
       <span v-if="influences[0]" class="ip-influence ip-influence-left" :class="'inf-' + influences[0]" :title="infTitle(influences[0])">{{ INFLUENCE[influences[0]].mark }}</span>
-      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.cn?.name) || item.name }}<span v-if="ZH && item.cn?.name" class="cn-en-en">{{ item.name }}</span></div>
-      <div class="ip-name cn-en">{{ (ZH && item.cn?.typeLine) || item.typeLine }}<span v-if="ZH && item.cn?.typeLine && item.cn.typeLine !== item.typeLine" class="cn-en-en">{{ item.typeLine }}</span></div>
+      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.tr?.name) || item.name }}<span v-if="ZH && item.tr?.name" class="cn-en-en">{{ item.name }}</span></div>
+      <div class="ip-name cn-en">{{ (ZH && item.tr?.typeLine) || item.typeLine }}<span v-if="ZH && item.tr?.typeLine && item.tr.typeLine !== item.typeLine" class="cn-en-en">{{ item.typeLine }}</span></div>
       <span v-if="influences.length" class="ip-influence ip-influence-right" :class="'inf-' + influences[influences.length - 1]" :title="infTitle(influences[influences.length - 1])">{{ INFLUENCE[influences[influences.length - 1]].mark }}</span>
     </div>
     <div class="ip-body">
@@ -163,7 +144,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       </template>
 
       <template v-if="item.ilvl || requirementParts.length">
-        <div v-if="item.ilvl" class="ip-line ip-prop">{{ L('物品等级[ITEM LEVEL]', 'Item Level') }} <span class="v-default">{{ item.ilvl }}</span></div>
+        <div v-if="item.ilvl" class="ip-line ip-prop">{{ L('itemLevel', 'Item Level') }} <span class="v-default">{{ item.ilvl }}</span></div>
         <div v-if="requirementParts.length" class="ip-line ip-prop">
           <span v-for="(part, j) in requirementParts" :key="j" :class="part.cls">{{ part.text }}</span>
         </div>
@@ -198,7 +179,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       </template>
 
       <template v-if="item.identified === false">
-        <div class="ip-line ip-flag">{{ L('未鉴定[UNIDENTIFIED]', 'Unidentified') }}</div>
+        <div class="ip-line ip-flag">{{ L('unidentified', 'Unidentified') }}</div>
         <div class="ip-sep" />
       </template>
       <template v-else-if="explicitBlock.length">
@@ -210,9 +191,9 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       </template>
 
       <template v-if="item.split || item.duplicated || item.corrupted">
-        <div v-if="item.split" class="ip-line ip-flag">{{ L('已分裂[SPLIT]', 'Split') }}</div>
-        <div v-if="item.duplicated" class="ip-line ip-flag">{{ L('已镜像[MIRRORED]', 'Mirrored') }}</div>
-        <div v-if="item.corrupted" class="ip-line ip-flag">{{ L('已腐化[CORRUPTED]', 'Corrupted') }}</div>
+        <div v-if="item.split" class="ip-line ip-flag">{{ L('split', 'Split') }}</div>
+        <div v-if="item.duplicated" class="ip-line ip-flag">{{ L('mirrored', 'Mirrored') }}</div>
+        <div v-if="item.corrupted" class="ip-line ip-flag">{{ L('corrupted', 'Corrupted') }}</div>
         <div class="ip-sep" />
       </template>
 
@@ -221,7 +202,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
         <div class="ip-sep" />
       </template>
 
-      <div v-if="item.note" class="ip-line ip-note">{{ L('备注[NOTE]', 'Note') }}: {{ item.note }}</div>
+      <div v-if="item.note" class="ip-line ip-note">{{ L('note', 'Note') }}: {{ item.note }}</div>
     </div>
   </div>
 </template>

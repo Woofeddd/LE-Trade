@@ -8,7 +8,7 @@ import { startWealthSession, stopWealthSession, wealthHistory, wealthReport, typ
 import ItemPopup from '../shared/ItemPopup.vue'
 import Masthead from '../shared/Masthead.vue'
 import NavTabs from '../shared/NavTabs.vue'
-import { cnName } from '../cn/data'
+import { trName } from '../i18n/data'
 import ChatDock from '../shared/ChatDock.vue'
 import Toasts from '../shared/Toasts.vue'
 import { ago, requireProfile, session, startPolling, toast } from '../shared/session'
@@ -65,8 +65,8 @@ const tabTotal = computed(() => (report.value?.tabs ?? []).reduce((s, t) => s + 
 // ---------- items table ----------
 const visibleRows = computed(() => {
   const q = search.value.trim().toLowerCase()
-  // the rows show Chinese names, so searching looks at both languages
-  return shownRows.value.filter(r => r.total >= prefs.min && (!q || r.name.toLowerCase().includes(q) || cnName(r.name).includes(q)))
+  // the rows show translated names, so searching looks at both languages
+  return shownRows.value.filter(r => r.total >= prefs.min && (!q || r.name.toLowerCase().includes(q) || trName(r.name).toLowerCase().includes(q)))
 })
 const groups = computed(() => {
   const order = (report.value?.categories ?? []).map(c => c.name)
