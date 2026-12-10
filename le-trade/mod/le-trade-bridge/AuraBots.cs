@@ -87,6 +87,12 @@ sealed class AuraBots : IDisposable
         /// <summary>Area time of the next link attempt and of the next curse step.</summary>
         public double LinkAt, CurseAt;
         public (int X, int Y)? CursedAt;
+        /// <summary>The step in flight, since when, and where it is (logged when it hangs); the body it is opening.</summary>
+        public Task? Pending;
+        public DateTime PendingSince;
+        public string Stage = "";
+        public bool StallLogged;
+        public Player? Opening;
     }
 
     sealed class ReceivedSnapshot { public (int Count, ulong Digest) Last; }
@@ -397,14 +403,36 @@ sealed class AuraBots : IDisposable
         {
             List<Rental> all;
             lock (_lock) all = [.. _rentals];
+            // Each rental steps on its own: one that hangs (an area frame or a party update that never completes) must not
+            // freeze the others. A step stuck past StepTimeout is logged with its stage and its bot taken out of the area,
+            // so it does not stand there; the rental steps again once that call returns.
             foreach (var r in all)
             {
-                try { await Step(r); }
-                catch (Exception e) when (e is not OperationCanceledException) { _mod.Log($"aura bot {r.Spec.Name}: {e.Message}"); Dismiss(r); }
+                if (r.Pending is { IsCompleted: false })
+                {
+                    if (!r.StallLogged && DateTime.UtcNow - r.PendingSince > StepTimeout)
+                    {
+                        r.StallLogged = true;
+                        _mod.Log($"aura bot {r.Spec.Name}: stuck {StepTimeout.TotalSeconds:0} s at {r.Stage}; taken out of the area until it returns");
+                        Dismiss(r);
+                    }
+                    continue;
+                }
+                r.PendingSince = DateTime.UtcNow;
+                r.StallLogged = false;
+                r.Pending = RunStep(r);
             }
             try { await Task.Delay(100, _stop.Token).ConfigureAwait(false); }
             catch (OperationCanceledException) { return; }
         }
+    }
+
+    static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(15);
+
+    async Task RunStep(Rental r)
+    {
+        try { await Step(r); }
+        catch (Exception e) when (e is not OperationCanceledException) { _mod.Log($"aura bot {r.Spec.Name} ({r.Stage}): {e.Message}"); Dismiss(r); }
     }
 
     async Task Step(Rental r)
@@ -427,10 +455,15 @@ sealed class AuraBots : IDisposable
                 PrepareBotSave(r.Spec, record);
                 r.SavePrepared = true;
             }
+            r.Stage = "opening the body";
             body = Open(record, record.Name + "_letrade", leader);
+            r.Opening = body;
             IReadOnlyList<SharedAura> shared;
+            r.Stage = "joining the area";
             try { shared = await Initialize(body, leader, r.Spec, _stop.Token); }
             catch { Close(body); throw; }
+            finally { r.Opening = null; }
+            if (body.Closed) return; // dismissed while joining (stuck, or the renter left): the next step opens anew
             lock (_lock)
             {
                 r.Body = body;
@@ -438,9 +471,11 @@ sealed class AuraBots : IDisposable
                 r.ZoneAt = null;
                 if (first) _tell.Add((r.Leader, $"LE.trade: {r.Spec.Name} is here and follows you ({r.Spec.Gives})."));
             }
+            r.Stage = "joining the party";
             await SyncPartyJoin(r, leader, body);
             return;
         }
+        r.Stage = "following";
         if (body.LeavingArea || body.Paused) return;
         EnsurePlayerUpdates(body);
         KeepNear(body, leader, AreaTime(body));
@@ -793,6 +828,7 @@ sealed class AuraBots : IDisposable
             r.ZoneAt = null;
         }
         if (body is not null) Close(body);
+        if (r.Opening is { } opening) Close(opening);
         if (leaveParty) LeaveParty(r);
     }
 
