@@ -12,6 +12,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage } from './aurabots.ts'
 import { exchangeChaos, exchangeData } from './faustus.ts'
 import { fromGameItem, GameItemError } from './game-item.ts'
+import { NIGHTMARE_MAP_ID, NIGHTMARE_PRICE } from './maps.ts'
+import { entryPrice, miscEntry } from './misc.ts'
 import type { Market } from './market.ts'
 import type { RateSource } from './rates.ts'
 import { Rng } from './rng.ts'
@@ -21,7 +23,7 @@ import type { StashSnapshot } from './wealth.ts'
 const HOUR = 3_600_000
 export const WINDOW = 2 * HOUR
 export const BOT_MINUTES = 30
-export const MAX_BOTS = 2
+export const MAX_BOTS = 3
 export const MAX_BOSS_JOBS = 3
 const BOSS_JOB_MINUTES = 60
 
@@ -29,18 +31,73 @@ export interface WantedMod { trade: string; text: string; min: number }
 export interface WantedItem { id: string; buyer: string; slot: string; base?: string; mods: WantedMod[]; payChaos: number; expiresAt: number }
 export interface WantedBulk { id: string; buyer: string; what: string; type: string; amount: number; eachChaos: number; marketEachChaos: number; expiresAt: number }
 export interface CraftJob { id: string; client: string; slot: string; base: string; ilvl: number; mods: WantedMod[]; rewardChaos: number; minutes: number; expiresAt: number }
-export interface BossJob { id: string; client: string; boss: string; key: string; keyChaos: number; rewardChaos: number; arm: string[]; kill: string[]; areas?: string[]; expiresAt: number }
+export interface BossJob { id: string; client: string; boss: string; key: string; keyChaos: number; rewardChaos: number; tier?: 1 | 2 | 3; arm: string[]; kill: string[]; areas?: string[]; uber?: boolean; killAll?: boolean; expiresAt: number }
 export { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, type AuraBot, type BotBuildRecord, type BotRole, type BotStage }
 
-/** Bosses LocalExile fights (Agents/status): their key (Faustus's exchange ids), what arms a job (present in the area)
- *  and whose kill pays it. Sirus forms from his throne; the Uber Elder pays on the Elder's death. */
-const BOSSES = [
-  { boss: 'The Shaper', key: 'Shaper fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyShaperFragment${i}`), areas: ['MapWorldsShapersRealm', 'MapAtlasShapersRealm'], arm: ['Metadata/Monsters/AtlasBosses/TheShaperBoss'], kill: ['Metadata/Monsters/AtlasBosses/TheShaperBoss'] },
-  { boss: 'The Elder', key: 'Elder fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyElderFragment${i}`), areas: ['MapWorldsElderArena'], arm: ['Metadata/Monsters/AtlasBosses/TheElder/TheElder'], kill: ['Metadata/Monsters/AtlasBosses/TheElder/TheElder'] },
-  { boss: 'The Uber Elder', key: 'Uber Elder fragment set', keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencyUberElderFragment${i}`), areas: ['MapWorldsElderArenaUber'], arm: ['Metadata/Monsters/AtlasBosses/TheElder/TheElderUber', 'Metadata/Monsters/AtlasBosses/TheShaperBossUberElder'], kill: ['Metadata/Monsters/AtlasBosses/TheElder/TheElderUber'] },
-  { boss: 'Sirus, Awakener of Worlds', key: "Four Conquerors' Crests", keys: [1, 2, 3, 4].map(i => `Metadata/Items/MapFragments/CurrencySirusFragment${i}`), areas: ['AtlasExilesBoss5'], arm: ['Metadata/Monsters/AtlasExiles/AtlasExile5Throne', 'Metadata/Monsters/AtlasExiles/AtlasExile5'], kill: ['Metadata/Monsters/AtlasExiles/AtlasExile5'] },
-  { boss: 'The Maven', key: "The Maven's Writ", keys: ['Metadata/Items/MapFragments/CurrencyMavenKey'], areas: ['MavenBoss'], arm: ['Metadata/Monsters/MavenBoss/TheMaven'], kill: ['Metadata/Monsters/MavenBoss/TheMaven'] },
+/** Bosses LocalExile fights (Agents/status; ids from client.db MonsterVarieties / WorldAreas / MapDeviceRecipes): their
+ *  key (Faustus's exchange ids, misc.json, or the Nightmare Map), what arms a job (present in the area) and whose kill pays
+ *  it. Sirus forms from his throne; the Uber Elder pays on the Elder's death; the Maven's last phase is her Nucleus.
+ *  `tier`: 1 pinnacles, 2 league bosses and T17, 3 Uber pinnacles (their reward floor, BOSS_TIERS). `uber`: the same
+ *  monsters as the normal fight, so only an Uber run pays (the bridge checks it as LocalExile's AtlasModule does).
+ *  `killAll`: every kill variety must be dead (Tul and Esh). */
+const M = 'Metadata/Monsters/', F = 'Metadata/Items/MapFragments/'
+const four = (id: string) => [id, id, id, id]
+const SHAPER = { areas: ['MapWorldsShapersRealm', 'MapAtlasShapersRealm'], arm: [`${M}AtlasBosses/TheShaperBoss`], kill: [`${M}AtlasBosses/TheShaperBoss`] }
+const UBER_ELDER = { areas: ['MapWorldsElderArenaUber'], arm: [`${M}AtlasBosses/TheElder/TheElderUber`, `${M}AtlasBosses/TheShaperBossUberElder`], kill: [`${M}AtlasBosses/TheElder/TheElderUber`] }
+const SIRUS = { areas: ['AtlasExilesBoss5'], arm: [`${M}AtlasExiles/AtlasExile5Throne`, `${M}AtlasExiles/AtlasExile5`], kill: [`${M}AtlasExiles/AtlasExile5`] }
+const MAVEN = { areas: ['MavenBoss'], arm: [`${M}MavenBoss/TheMaven`, `${M}MavenBoss/MavenBrainBoss`], kill: [`${M}MavenBoss/MavenBrainBoss`] }
+const EXARCH = { areas: ['MapWorldsPrimordialBoss3'], arm: [`${M}AtlasInvaders/CleansingMonsters/CleansingBoss`], kill: [`${M}AtlasInvaders/CleansingMonsters/CleansingBoss`] }
+const EATER = { areas: ['MapWorldsPrimordialBoss4'], arm: [`${M}AtlasInvaders/ConsumeMonsters/ConsumeBoss`], kill: [`${M}AtlasInvaders/ConsumeMonsters/ConsumeBoss`] }
+const one = (area: string, variety: string) => ({ areas: [area], arm: [variety], kill: [variety] })
+const T17 = { Sanctuary: 'LeagueSanctum/Boss/Lycia2BossMap', Citadel: 'LeagueExpedition/ApparitionBoss/ApparitionExpeditionMap', Fortress: 'LeagueHeist/Boss/UnbreakableMk1Map', Abomination: 'UnholyTrio/UnholyTrioMapUber', Ziggurat: 'LeagueBetrayal/BetrayalCatarinaMapBoss' }
+interface BossDef { boss: string; key: string; keys: string[]; tier: 1 | 2 | 3; areas: string[]; arm: string[]; kill: string[]; uber?: boolean; killAll?: boolean }
+export const BOSSES: BossDef[] = [
+  { boss: 'The Shaper', key: 'Shaper fragment set', keys: [1, 2, 3, 4].map(i => `${F}CurrencyShaperFragment${i}`), tier: 1, ...SHAPER },
+  { boss: 'The Elder', key: 'Elder fragment set', keys: [1, 2, 3, 4].map(i => `${F}CurrencyElderFragment${i}`), tier: 1, ...one('MapWorldsElderArena', `${M}AtlasBosses/TheElder/TheElder`) },
+  { boss: 'The Uber Elder', key: 'Uber Elder fragment set', keys: [1, 2, 3, 4].map(i => `${F}CurrencyUberElderFragment${i}`), tier: 1, ...UBER_ELDER },
+  { boss: 'Sirus, Awakener of Worlds', key: "Four Conquerors' Crests", keys: [1, 2, 3, 4].map(i => `${F}CurrencySirusFragment${i}`), tier: 1, ...SIRUS },
+  { boss: 'The Maven', key: "The Maven's Writ", keys: [`${F}CurrencyMavenKey`], tier: 1, ...MAVEN },
+  { boss: 'The Infinite Hunger', key: 'Writhing Invitation', keys: [`${F}Primordial/QuestTangleKey`], tier: 1, ...one('MapWorldsPrimordialBoss1', `${M}AtlasInvaders/DoomMonsters/DoomBoss_`) },
+  { boss: 'The Black Star', key: 'Polaric Invitation', keys: [`${F}Primordial/QuestCleansingFireKey`], tier: 1, ...one('MapWorldsPrimordialBoss2', `${M}AtlasInvaders/BlackStarMonsters/BlackStarBoss`) },
+  { boss: 'The Searing Exarch', key: 'Incandescent Invitation', keys: [`${F}Primordial/QuestCleansingFireBossKey`], tier: 1, ...EXARCH },
+  { boss: 'The Eater of Worlds', key: 'Screaming Invitation', keys: [`${F}Primordial/QuestTangleBossKey`], tier: 1, ...EATER },
+  { boss: 'Incarnation of Neglect', key: 'Echo of Loneliness', keys: [`${F}AtlasMemory/CurrencyIgnoranceKey`], tier: 1, ...one('MapWorldsMemoryBoss2', `${M}AtlasMemory/IgnoranceBoss/IgnoranceBoss`) },
+  { boss: 'Incarnation of Fear', key: 'Echo of Trauma', keys: [`${F}AtlasMemory/CurrencyFearKey`], tier: 1, ...one('MapWorldsMemoryBoss1', `${M}AtlasMemory/AngerBoss`) },
+  { boss: 'Incarnation of Dread', key: 'Echo of Reverence', keys: [`${F}AtlasMemory/CurrencyBenevolenceKey`], tier: 1, ...one('MapWorldsMemoryBoss3', `${M}AtlasMemory/BenevolenceBoss`) },
+  { boss: 'The King in the Mists', key: 'Audience with the King', keys: [`${F}RitualBossFragment`], tier: 2, areas: ['AzmeriLeagueBoss'],
+    arm: [`${M}LeagueAzmeri/VoodooKingBoss/VoodooKingBoss2`, `${M}LeagueAzmeri/VoodooKingBoss/VoodooKingBoss3`], kill: [`${M}LeagueAzmeri/VoodooKingBoss/VoodooKingBoss3`] },
+  { boss: 'Oshabi, Avatar of the Grove', key: 'Sacred Blossom', keys: [`${F}CurrencyHarvestBossKey`], tier: 2, ...one('HarvestLeagueBoss', `${M}LeagueHarvest/Oshabi/OshabiBoss`) },
+  { boss: 'It That Was Tul and It That Was Esh', key: 'Hivebrain Gland', keys: [`${F}CurrencyBrequelBossKey`], tier: 2, areas: ['ChayulaLeagueTowerBoss'],
+    arm: [`${M}BreachBossFallenKnight/FallenKnight`, `${M}BreachBossHandMage/HandMage`], kill: [`${M}BreachBossFallenKnight/FallenKnight`, `${M}BreachBossHandMage/HandMage`], killAll: true },
+  { boss: 'A Nightmare Map boss (tier 17)', key: 'Nightmare Map', keys: [NIGHTMARE_MAP_ID], tier: 2, areas: Object.keys(T17).map(a => `MapWorlds${a}`),
+    arm: Object.values(T17).map(v => M + v), kill: Object.values(T17).map(v => M + v) },
+  { boss: 'The Uber Shaper', key: '4 Cosmic Fragments', keys: four(`${F}CurrencyUberBossKeyShaper`), tier: 3, uber: true, ...SHAPER },
+  { boss: 'The Uber Uber Elder', key: '4 Decaying Fragments', keys: four(`${F}CurrencyUberBossKeyUberElder`), tier: 3, uber: true, ...UBER_ELDER },
+  { boss: 'Uber Sirus', key: '4 Awakening Fragments', keys: four(`${F}CurrencyUberBossKeySirus`), tier: 3, uber: true, ...SIRUS },
+  { boss: 'The Uber Maven', key: '4 Reality Fragments', keys: four(`${F}CurrencyUberBossKeyMaven`), tier: 3, uber: true, ...MAVEN },
+  { boss: 'The Uber Searing Exarch', key: '4 Blazing Fragments', keys: four(`${F}CurrencyUberBossKeyExarch`), tier: 3, uber: true, ...EXARCH },
+  { boss: 'The Uber Eater of Worlds', key: '4 Devouring Fragments', keys: four(`${F}CurrencyUberBossKeyEater`), tier: 3, uber: true, ...EATER },
+  { boss: 'Uber Incarnation of Neglect', key: '4 Lonely Fragments', keys: four(`${F}CurrencyUberBossKeyIgnorance`), tier: 3, ...one('MapWorldsMemoryBoss2_Uber', `${M}AtlasMemory/IgnoranceBoss/IgnoranceBossUBER`) },
+  { boss: 'Uber Incarnation of Fear', key: '4 Traumatic Fragments', keys: four(`${F}CurrencyUberBossKeyAnger`), tier: 3, ...one('MapWorldsMemoryBoss1_Uber', `${M}AtlasMemory/AngerBossUBER`) },
+  { boss: 'Uber Incarnation of Dread', key: '4 Reverent Fragments', keys: four(`${F}CurrencyUberBossKeyBenevolence`), tier: 3, ...one('MapWorldsMemoryBoss3_Uber', `${M}AtlasMemory/BenevolenceBossUBER`) },
 ]
+/** Reward per tier: the key x a factor in `mult`, at least the key plus `floor` (chaos; tier 3 in Divines): never free,
+ *  every client pays a profit over the key the player brings. */
+export const BOSS_TIERS = { 1: { mult: [1.2, 1.45], floor: 30 }, 2: { mult: [1.25, 1.55], floor: 50 }, 3: { mult: [1.3, 1.7], floorDiv: 1 } } as const
+/** A boss job's reward from its key's price: never below the key plus the tier's floor. */
+export function bossReward(keyChaos: number, tier: 1 | 2 | 3, roll: number, divineChaos: number): number {
+  const t = BOSS_TIERS[tier], [lo, hi] = t.mult
+  const floor = 'floor' in t ? t.floor : t.floorDiv * divineChaos
+  return Math.round(Math.max(keyChaos * (lo + (hi - lo) * roll), keyChaos + floor))
+}
+/** One key's price on a league day: Faustus's exchange, else misc.json (the Eldritch invitations), else the Nightmare Map's. */
+function keyPrice(id: string, day: number, seed: number): number {
+  const ex = exchangeChaos(id, day, seed)
+  if (ex != null) return ex
+  if (id === NIGHTMARE_MAP_ID) return NIGHTMARE_PRICE
+  const e = miscEntry(id)
+  return e ? entryPrice(e, day) : 0
+}
 
 const BULK_CATS = new Set(['Currency/Currency', 'Scarabs', 'Essences', 'Delve/Fossils', 'Oils/Oils', 'Delirium/Delirium Orbs', 'Catalysts/Catalysts', 'Fragments/Elder & Uber Elder'])
 const NAMES = ['FrostWardenXX', 'mirage_tank', 'Kaomsbabe', 'SpectreSarah', 'Splitarrow_dad', 'lowlifeLuna', 'ScarabSam', 'atlas_andy',
@@ -152,11 +209,11 @@ export class Services {
     }
     const bosses: BossJob[] = []
     for (const b of BOSSES) {
-      const keyChaos = Math.round(b.keys.reduce((s, k) => s + (exchangeChaos(k, day, this.market.leagueSeed) ?? 0), 0))
+      const keyChaos = Math.round(b.keys.reduce((s, k) => s + keyPrice(k, day, this.market.leagueSeed), 0))
       if (keyChaos <= 0) continue
-      for (let i = 0, n = rng.int(4, 12); i < n; i++)
-        bosses.push({ id: `b${w}-${bosses.length}`, client: who(), boss: b.boss, key: b.key, keyChaos, rewardChaos: Math.round(keyChaos * (1.2 + 0.4 * rng.next())),
-          arm: b.arm, kill: b.kill, areas: b.areas, expiresAt })
+      for (let i = 0, n = rng.int(2, 6); i < n; i++)
+        bosses.push({ id: `b${w}-${bosses.length}`, client: who(), boss: b.boss, key: b.key, keyChaos, rewardChaos: bossReward(keyChaos, b.tier, rng.next(), this.divineChaos),
+          tier: b.tier, arm: b.arm, kill: b.kill, areas: b.areas, ...(b.uber ? { uber: true } : {}), ...(b.killAll ? { killAll: true } : {}), expiresAt })
     }
     return { wanted, bulk, crafts, bosses }
   }

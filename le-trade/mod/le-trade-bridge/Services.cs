@@ -25,6 +25,9 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
         /// <summary>The boss's arena (area ids): there the client counts as a party member (more monster life).</summary>
         public required HashSet<string> Areas;
         public required JsonNode? Reward;
+        /// <summary>Uber: only a kill in an Uber run pays (the Uber pinnacles share the normal fights' monsters).
+        /// KillAll: every kill variety must be dead (It That Was Tul and It That Was Esh).</summary>
+        public bool Uber, KillAll;
         public InstanceState? Armed;
     }
     readonly Lock _bossLock = new();
@@ -115,6 +118,7 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
                     Varieties = Set(j["varieties"]),
                     Arm = Set(j["arm"] ?? j["varieties"]),
                     Areas = Set(j["areas"]),
+                    Uber = (bool?)j["uber"] ?? false, KillAll = (bool?)j["killAll"] ?? false,
                 };
             }
             foreach (var id in _boss.Values.Where(b => string.Equals(b.Account, account, StringComparison.OrdinalIgnoreCase) && !keep.Contains(b.Id)).Select(b => b.Id).ToList())
@@ -131,6 +135,12 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
         lock (_bossLock)
             return _boss.Values.Count(b => string.Equals(b.Account, account, StringComparison.OrdinalIgnoreCase) && b.Areas.Contains(areaId));
     }
+
+    /// <summary>An Uber pinnacle run, as LocalExile's AtlasModule.IsUberBossRun tells it: area level 85+ or opened with an Uber
+    /// key (BaseItemTypes rows 4179-4185, the CurrencyUberBossKey* fragments). shortcut: no Atlas-keystone check (a normal
+    /// key with an Uber keystone), add it if a job should count those.</summary>
+    static bool UberRun(Player player) =>
+        global::Game.MapRunOf(player) is { } run && (run.Area.Level >= 85 || run.ItemRow is >= 4179 and <= 4185);
 
     static HashSet<string> Set(JsonNode? list) =>
         new((list as JsonArray ?? []).Select(v => (string?)v ?? "").Where(v => v.Length > 0), StringComparer.Ordinal);
@@ -178,7 +188,9 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
         List<BossJob> done;
         lock (_bossLock)
         {
-            done = [.. _boss.Values.Where(b => string.Equals(b.Account, account, StringComparison.OrdinalIgnoreCase) && b.Varieties.Contains(kill.Monster.VarietyId))];
+            done = [.. _boss.Values.Where(b => string.Equals(b.Account, account, StringComparison.OrdinalIgnoreCase) && b.Varieties.Contains(kill.Monster.VarietyId)
+                && (!b.Uber || UberRun(kill.Player))
+                && (!b.KillAll || !kill.Player.Area.Monsters.Values.Any(m => !m.Dead && m.Life > 0 && m.ObjectId != kill.Monster.ObjectId && m.Variety is { } v && b.Varieties.Contains(v.Id))))];
             foreach (var job in done) End(job);
         }
         foreach (var job in done)
