@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, fills, rewardOf, Services, WINDOW, type BossJob, type BotRole, type BotStage } from '../src/domain/services.ts'
+import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, difficultyOf, fills, rewardOf, Services, WINDOW, type BossJob, type BotRole, type BotStage } from '../src/domain/services.ts'
 import type { Market } from '../src/domain/market.ts'
 import type { RateSource } from '../src/domain/rates.ts'
 import type { Item } from '../src/domain/types.ts'
@@ -136,4 +136,11 @@ test('aurabots are backed by real player-to-player builds, derived aura effect, 
     assert.ok(byStage[0]!.priceDiv < byStage[1]!.priceDiv, `${role}: Mid maps < Late maps`)
     assert.ok(byStage[1]!.priceDiv < byStage[2]!.priceDiv, `${role}: Late maps < Endgame`)
   }
+})
+
+test('difficultyOf: more and better tiers score higher', () => {
+  const easy = difficultyOf([{ tier: 8, tierCount: 8 }, { tier: 7, tierCount: 8 }])
+  const hard = difficultyOf([1, 1, 1, 2].map(tier => ({ tier, tierCount: 8 })))
+  assert.ok(easy < 0.5 && hard > 3.5, `${easy} ${hard}`)
+  assert.equal(difficultyOf([{ tier: 3 }]), 0.5)
 })

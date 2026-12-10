@@ -15,7 +15,7 @@ import { fromGameItem, GameItemError } from './game-item.ts'
 import type { Market } from './market.ts'
 import type { RateSource } from './rates.ts'
 import { Rng } from './rng.ts'
-import type { Item } from './types.ts'
+import type { Item, ItemMod } from './types.ts'
 import type { StashSnapshot } from './wealth.ts'
 
 const HOUR = 3_600_000
@@ -62,6 +62,12 @@ export function rewardOf(chaos: number, divineChaos: number): { currency: string
   return [...(div > 0 ? [{ currency: 'divine', amount: div }] : []), ...(rest > 0 ? [{ currency: 'chaos', amount: rest }] : [])]
 }
 
+/** How hard a set of wanted mods is to craft: per mod 1 for the best tier down to ~0 for the worst (0.5 when the tier
+ *  count is unknown), summed. Two low tiers score ~0.5, four top tiers 4. */
+export function difficultyOf(tiers: { tier: number; tierCount?: number }[]): number {
+  return tiers.reduce((s, t) => s + (t.tierCount ? 1 - (t.tier - 1) / t.tierCount : 0.5), 0)
+}
+
 /** "+72 to maximum Life" with min 65 -> "+65 to maximum Life or more". */
 const atLeast = (text: string, min: number) => `${text.replace(/\d+(\.\d+)?/, String(min))} or more`
 
@@ -103,31 +109,36 @@ export class Services {
     // Rare equipment listed on the market, with mods the trade site searches by.
     const rares = [...this.market.offers.values()].filter(o => o.item.rarity === 'rare' && o.item.identified !== false && o.fairValueChaos >= 5
       && (o.item.mods ?? []).some(m => m.lines.some(l => l.trade && l.value != null)))
-    const statsOf = (item: Item, n: number, share: number): WantedMod[] => {
+    const statsOf = (item: Item, n: number, share: number): { mods: WantedMod[]; score: number } => {
       const seen = new Set<string>()
-      const lines = (item.mods ?? []).flatMap(m => m.lines).filter(l => l.trade && l.value != null && l.value > 0 && !seen.has(l.trade) && seen.add(l.trade))
-      const out: WantedMod[] = []
-      while (out.length < n && lines.length) {
-        const l = lines.splice(rng.int(0, lines.length - 1), 1)[0]
+      const lines = (item.mods ?? []).flatMap(m => m.lines.map(l => ({ l, m })))
+        .filter(({ l }) => l.trade && l.value != null && l.value > 0 && !seen.has(l.trade) && seen.add(l.trade))
+      const mods: WantedMod[] = [], from: ItemMod[] = []
+      while (mods.length < n && lines.length) {
+        const { l, m } = lines.splice(rng.int(0, lines.length - 1), 1)[0]
         const min = Math.max(1, Math.floor(l.value! * share))
-        out.push({ trade: l.trade!, text: atLeast(l.text, min), min })
+        mods.push({ trade: l.trade!, text: atLeast(l.text, min), min })
+        from.push(m)
       }
-      return out
+      return { mods, score: difficultyOf(from) }
     }
     const wanted: WantedItem[] = [], crafts: CraftJob[] = []
     for (let i = 0; i < 30 && rares.length; i++) {
       const o = rares[rng.int(0, rares.length - 1)]
-      const mods = statsOf(o.item, rng.int(2, 3), 0.85)
+      const { mods, score } = statsOf(o.item, rng.int(2, 3), 0.85)
       if (mods.length < 2) continue
+      // Harder asks pay more over Fair Value: ~1.05x for two low tiers, ~1.4x for three top tiers.
       wanted.push({ id: `w${w}-${i}`, buyer: who(), slot: o.item.class ?? o.item.slot, ...(rng.next() < 0.3 ? { base: o.item.baseType } : {}),
-        mods, payChaos: Math.max(1, Math.round(o.fairValueChaos * (1 + 0.25 * rng.next()))), expiresAt })
+        mods, payChaos: Math.max(1, Math.round(o.fairValueChaos * (1 + 0.12 * score) * (0.95 + 0.1 * rng.next()))), expiresAt })
     }
     for (let i = 0; i < 15 && rares.length; i++) {
       const o = rares[rng.int(0, rares.length - 1)]
-      const mods = statsOf(o.item, 2, 0.95)
+      const { mods, score } = statsOf(o.item, rng.int(2, 4), 0.95)
       if (mods.length < 2) continue
+      // Reward and time follow difficulty: two low tiers ~1.2x Fair Value in 20 min, four top tiers ~3x in 80 min.
       crafts.push({ id: `c${w}-${i}`, client: who(), slot: o.item.class ?? o.item.slot, base: o.item.baseType, ilvl: o.item.ilvl, mods,
-        rewardChaos: Math.max(5, Math.round(o.fairValueChaos * (1.3 + 0.3 * rng.next()))), minutes: rng.pick([20, 30, 45, 60]), expiresAt })
+        rewardChaos: Math.max(5, Math.round(o.fairValueChaos * (1 + 0.45 * score) * (0.9 + 0.2 * rng.next()))),
+        minutes: 20 + 15 * Math.round(score), expiresAt })
     }
     const stackables = exchangeData ? Object.entries(exchangeData.items).filter(([, v]) => v.src === 'ninja' && v.league
       && (BULK_CATS.has(`${v.cat}/${v.sub}`) || BULK_CATS.has(v.cat))) : []
