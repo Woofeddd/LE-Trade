@@ -163,7 +163,7 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
             {
                 if (job.Armed is null)
                 {
-                    if (player.PlayerLife > 0 && player.Area.Monsters.Values.Any(m => !m.Dead && m.Life > 0 && m.Variety is { } v && job.Arm.Contains(v.Id)))
+                    if (player.PlayerLife > 0 && (!job.Uber || UberRun(player)) && player.Area.Monsters.Values.Any(m => !m.Dead && m.Life > 0 && m.Variety is { } v && job.Arm.Contains(v.Id)))
                     {
                         job.Armed = player.Instance;
                         mod.Log($"boss job {job.Id}: {CharacterName(player)} faces {job.Boss}");
