@@ -151,24 +151,39 @@ export function auraWeight(auraId: string): number {
 }
 
 export const STAGE_PRICE_FACTOR: Record<BotStage, number> = {
-  'Mid maps': 0.85,
+  'Mid maps': 0.80,
   'Late maps': 1.0,
   'Endgame': 1.15,
 }
 
+/** Flat party-slot base (Divines per 30 min): every rented bot grants the party currency bonus (+23% PartyCurrency). */
+export const PARTY_SLOT_BASE_DIV = 0.15
+
 /** Pricing constant: Divines per 30-min unit of weighted strength at Late maps (M=1.0). */
 export const DIV_PER_STRENGTH = 0.055
 
-/** Support-bot weights per gem (at gem level 20) and per point of Item Rarity / Quantity. */
+/** Support-bot weights per gem (at gem level 20) and per point of effective (post-DR) Item Rarity / Quantity. */
 export const LINK_WEIGHT = 2.5
 export const CURSE_WEIGHT = 1.5
-export const IIR_PER_POINT = 1 / 25
+export const IIR_PER_POINT = 1 / 20
 export const IIQ_PER_POINT = 1 / 8
 
-const levelFactor = (level: number) => Math.max(0.7, 1 + 0.04 * (level - 20))
+/** Gem-level multiplier: drops cleanly below level 15 so low-level utility auras barely count, 1.0 at level 20. */
+export function levelFactor(level: number): number {
+  if (level < 15) return Math.max(0.05, 0.8 * (level / 15))
+  return 1 + 0.04 * (level - 20)
+}
+
+/** LocalExile's diminishing returns on player Item Rarity / Quantity (DropTables.cs). */
+export function effectiveMf(iir: number, iiq: number): { iir: number; iiq: number } {
+  return {
+    iir: iir > 0 ? iir / (1 + 0.0025 * iir) : 0,
+    iiq: iiq > 0 ? iiq / (1 + 0.005 * iiq) : 0,
+  }
+}
 
 /** Transparent strength score from actual derived aura levels, aura effects, active LocalExile party ascendancies,
- * and a support bot's links, curses and Item Rarity / Quantity. */
+ * and a support bot's links, curses and effective (post-DR) Item Rarity / Quantity. */
 export function botStrength(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonuses'> & Partial<Pick<BotBuildRecord, 'links' | 'curses' | 'mf'>>): {
   aurasScore: number
   ascendancyScore: number
@@ -181,9 +196,10 @@ export function botStrength(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonus
     aurasScore += auraWeight(a.id) * levelFactor(a.effectiveLevel) * effectFactor
   }
   const ascendancyScore = bot.ascendancyBonuses.reduce((s, b) => s + b.strengthWeight, 0)
+  const mf = bot.mf ? effectiveMf(bot.mf.iir, bot.mf.iiq) : null
   const supportScore = (bot.links ?? []).reduce((s, l) => s + LINK_WEIGHT * levelFactor(l.gemLevel), 0)
     + (bot.curses ?? []).reduce((s, c) => s + CURSE_WEIGHT * levelFactor(c.gemLevel), 0)
-    + (bot.mf ? bot.mf.iir * IIR_PER_POINT + bot.mf.iiq * IIQ_PER_POINT : 0)
+    + (mf ? mf.iir * IIR_PER_POINT + mf.iiq * IIQ_PER_POINT : 0)
   return {
     aurasScore: +aurasScore.toFixed(2),
     ascendancyScore: +ascendancyScore.toFixed(2),
@@ -195,7 +211,7 @@ export function botStrength(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonus
 /** Derived 30-minute rental price in Divines, rounded to 0.05 div (minimum 0.10 div). */
 export function botPriceDiv(bot: Pick<BotBuildRecord, 'auras' | 'ascendancyBonuses' | 'stage'> & Partial<Pick<BotBuildRecord, 'links' | 'curses' | 'mf'>>): number {
   const { total } = botStrength(bot)
-  const raw = DIV_PER_STRENGTH * total * (STAGE_PRICE_FACTOR[bot.stage] ?? 1)
+  const raw = PARTY_SLOT_BASE_DIV + DIV_PER_STRENGTH * total * (STAGE_PRICE_FACTOR[bot.stage] ?? 1)
   return Math.max(0.1, Math.round(raw * 20) / 20)
 }
 

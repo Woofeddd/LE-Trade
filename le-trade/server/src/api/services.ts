@@ -8,7 +8,7 @@
 //  POST /api/le/profiles/:p/services/bosses/:id/accept          take a boss job (the mod watches the fight)
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { BridgeClient } from '../domain/localexile.ts'
-import { AURA_BOTS, BOT_MINUTES, botBridgePayload, MAX_BOSS_JOBS, MAX_BOTS, rewardOf, ServiceError, type BossJob, type GameOwner, type JobRow, type Services } from '../domain/services.ts'
+import { AURA_BOTS, BOT_MINUTES, bossExtraReward, botBridgePayload, checkBotRental, MAX_BOSS_JOBS, MAX_BOTS, minBulkHandIn, rewardOf, ServiceError, type AuraBot, type BossJob, type GameOwner, type JobRow, type Services } from '../domain/services.ts'
 import type { WealthTracker } from '../domain/wealth.ts'
 
 const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
@@ -59,6 +59,8 @@ export function registerServicesApi(app: FastifyInstance, services: Services, we
     const status = (id: string) => rows.find(r => r.id === id)
     const div = services.divineChaos
     const bots = rows.filter(r => r.kind === 'bot' && (r.due ?? 0) > now)
+    const openBossRows = rows.filter(r => r.kind === 'boss' && r.status === 'accepted')
+    const activeBoss = openBossRows.length ? (openBossRows[0].job as BossJob).boss : null
     return {
       character: o.snapshot.character, divineChaos: div, windowEndsAt: b.wanted[0]?.expiresAt ?? b.bosses[0]?.expiresAt ?? null,
       maxBots: MAX_BOTS, botMinutes: BOT_MINUTES, maxBossJobs: MAX_BOSS_JOBS,
@@ -70,7 +72,15 @@ export function registerServicesApi(app: FastifyInstance, services: Services, we
         const r = status(c.id)
         return { ...c, status: r?.status ?? null, due: r?.due ?? null, candidates: r?.status === 'accepted' ? services.candidates(o.snapshot, c) : [] }
       }).filter(c => c.status !== 'done'),
-      bosses: b.bosses.map(k => ({ ...k, status: status(k.id)?.status ?? null, due: status(k.id)?.due ?? null, note: status(k.id)?.note ?? null })).filter(k => k.status !== 'done'),
+      bosses: b.bosses.map(k => {
+        const r = status(k.id)
+        const rewardChaos = r?.status === 'accepted'
+          ? (r.job as BossJob).rewardChaos
+          : activeBoss === k.boss
+            ? bossExtraReward(k.rewardChaos, k.keyChaos)
+            : k.rewardChaos
+        return { ...k, rewardChaos, status: r?.status ?? null, due: r?.due ?? null, note: r?.note ?? null }
+      }).filter(k => k.status !== 'done'),
       history: rows.filter(r => r.status !== 'accepted' && r.kind !== 'bot').slice(0, 12).map(r => ({ id: r.id, kind: r.kind, status: r.status, at: r.at, note: r.note, job: r.job })),
     }
   })
@@ -80,7 +90,10 @@ export function registerServicesApi(app: FastifyInstance, services: Services, we
     const bot = AURA_BOTS.find(b => b.id === req.body?.botId)
     if (!bot) return reply.code(404).send({ error: 'no such bot' })
     const now = Date.now()
-    if (services.rows(o.key, 'bot').filter(r => (r.due ?? 0) > now).length >= MAX_BOTS) return reply.code(409).send({ error: `You already have ${MAX_BOTS} bots.` })
+    const activeBots = services.rows(o.key, 'bot')
+      .filter(r => (r.due ?? 0) > now)
+      .map(r => AURA_BOTS.find(x => x.id === (r.job as { id?: string }).id) ?? (r.job as AuraBot))
+    try { checkBotRental(activeBots, bot) } catch (e) { return fail(reply, e) }
     const priceChaos = Math.max(1, Math.round(bot.priceDiv * services.divineChaos))
     const botPayload = botBridgePayload(bot.id)
     if (!botPayload) return reply.code(500).send({ error: 'bot build data unavailable' })
@@ -112,8 +125,12 @@ export function registerServicesApi(app: FastifyInstance, services: Services, we
     try {
       const k = services.find('bulk', req.params.id)
       const before = services.row(k.id, o.key)
-      const n = Math.min(k.amount - (before?.filled ?? 0), services.stashCount(o.snapshot, k.type))
+      const filledBefore = before?.filled ?? 0
+      const remaining = k.amount - filledBefore
+      const n = Math.min(remaining, services.stashCount(o.snapshot, k.type))
       if (n <= 0) throw new ServiceError('none to hand in: your stash holds none, or the buyer has all they wanted')
+      const minBatch = minBulkHandIn(k.amount, filledBefore)
+      if (n < minBatch) throw new ServiceError(`hand in at least ${minBatch} x ${k.what} (25% of the request, or the remaining ${remaining})`)
       const pay = Math.round(n * k.eachChaos)
       if (pay < 1) throw new ServiceError('too few to be worth a Chaos Orb')
       const r = await mod!.request('handin', { account: o.account, league: o.league, type: k.type, amount: n, reward: reward(pay), text: `Wanted: ${k.buyer} bought ${n} x ${k.what}` })
