@@ -5,7 +5,8 @@ import { session, toast } from '../../shared/session'
 export interface WantedMod { trade: string; text: string; min: number }
 export interface Candidate { itemId: number; name: string; where: string }
 export type JobStatus = 'accepted' | 'done' | 'failed' | null
-export type BotRole = 'damage' | 'defense' | 'utility'
+export type BotRole = 'damage' | 'defense' | 'utility' | 'link' | 'curse' | 'mf'
+export interface BotSupportGem { id: string; name: string; slot: string; gemLevel: number; quality: number }
 export interface BotAuraDetail {
   id: string; name: string; slot: string; gemLevel: number; effectiveLevel: number; quality: number
   supportEffectPct: number; perAuraEffectPct: number; totalAuraEffectPct: number
@@ -17,6 +18,7 @@ export interface BotAuraEffectBreakdown {
 export interface Bot {
   id: string; name: string; cls: string; ascendancy: string; level: number; role: BotRole; stage: string
   auras: string[]; auraDetails: BotAuraDetail[]
+  links: BotSupportGem[]; curses: BotSupportGem[]; mf: { iir: number; iiq: number }
   auraEffect: number; auraEffectBreakdown: BotAuraEffectBreakdown
   ascendancyBonuses: string[]
   build: { id: string; title: string; url: string; treeNodeCount: number }

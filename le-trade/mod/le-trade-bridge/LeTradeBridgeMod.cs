@@ -166,6 +166,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         GameEvents.BeforeEnterMessages.Add(id, _bots.OnBeforeEnter);
         GameEvents.EnterMessages.Add(id, _bots.OnEnter);
         GameEvents.AreaPopulated.Add(id, _bots.OnAreaPopulated);
+        GameEvents.Drops.Add(id, _bots.OnDrops);
         // Phase 2 MapHack: broadcasts whole-area hostile monster positions over LECE 0x02C9/0x02CA slot 0xA0 only when subscribed.
         _mapMobs = new MapMobs(mod);
         // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Aura bots: pick a role, see what each bot gives, rent it for 30 minutes. Paid at once from your stash in game (Chaos,
+// Aura and support bots (link, curse, MF culler): pick a role, see what each bot gives, rent it for 30 minutes. Paid at once from your stash in game (Chaos,
 // else whole Divines with the change to Faustus's Earnings); the bot appears beside your character and follows you.
 import { computed, ref } from 'vue'
 import Price from './Price.vue'
@@ -7,8 +7,12 @@ import { act, auraName, minutesLeft, type Bot, type BotAuraDetail, type BotRole,
 
 const props = defineProps<{ svc: Svc }>()
 const emit = defineEmits<{ changed: [] }>()
-const ROLE_LABEL: Record<BotRole, string> = { damage: 'Damage auras', defense: 'Defense auras', utility: 'Utility auras' }
-const ROLE_HINT: Record<BotRole, string> = { damage: 'You kill faster.', defense: 'You survive harder maps.', utility: 'Faster, steadier, more mana.' }
+const ROLE_LABEL: Record<BotRole, string> = { damage: 'Damage auras', defense: 'Defense auras', utility: 'Utility auras', link: 'Link', curse: 'Curses', mf: 'MF culler' }
+const ROLE_HINT: Record<BotRole, string> = {
+  damage: 'You kill faster.', defense: 'You survive harder maps.', utility: 'Faster, steadier, more mana.',
+  link: 'Links its skill onto you, and runs its auras.', curse: 'Curses the monsters around it with Blasphemy.',
+  mf: 'Culls your rare and unique kills: its Item Rarity and Quantity count where they beat yours.',
+}
 
 const role = ref<BotRole | 'all'>('all')
 const busy = ref(false)
@@ -45,7 +49,7 @@ async function rent(b: Bot) {
 <template>
   <div>
     <ol class="sv-steps">
-      <li>Pick what you need: damage, defense or utility.</li>
+      <li>Pick what you need: auras for damage, defense or utility, or a link, curse or MF culler bot.</li>
       <li>Rent it: paid at once from your stash in game.</li>
       <li>It appears beside you in full build gear and MTX, follows you and buffs you for {{ svc.botMinutes }} minutes.</li>
     </ol>
@@ -68,19 +72,24 @@ async function rent(b: Bot) {
           <span class="ab-role" :class="b.role">{{ ROLE_LABEL[b.role] }}</span>
         </div>
         <div class="ab-what">{{ b.cls }} · {{ b.ascendancy }} · Lv {{ b.level }} · <b>{{ b.stage }}</b></div>
+        <ul v-if="b.links?.length || b.curses?.length || b.role === 'mf'" class="ab-gives ab-support">
+          <li v-for="l in b.links" :key="l.id" :title="`${l.name} Lv ${l.gemLevel} (${l.slot}), linked onto you`">{{ l.name }} <span class="ab-lvl">Lv{{ l.gemLevel }}</span></li>
+          <li v-for="c in b.curses" :key="c.id" :title="`${c.name} Lv ${c.gemLevel} under Blasphemy (${c.slot})`">{{ c.name }} <span class="ab-lvl">Lv{{ c.gemLevel }}</span></li>
+          <li v-if="b.role === 'mf'" title="From its gear; counts on your rare and unique kills where it beats yours">{{ b.mf.iir }}% Item Rarity<template v-if="b.mf.iiq"> · {{ b.mf.iiq }}% Quantity</template></li>
+        </ul>
         <ul v-if="b.auraDetails?.length" class="ab-gives">
           <li v-for="a in b.auraDetails" :key="a.id" :title="auraTitle(a)">
             {{ a.name }} <span class="ab-lvl">Lv{{ a.effectiveLevel }}</span>
           </li>
         </ul>
-        <ul v-else class="ab-gives">
+        <ul v-else-if="b.auras.length" class="ab-gives">
           <li v-for="a in b.auras" :key="a">{{ auraName(a) }}</li>
         </ul>
         <div v-if="b.ascendancyBonuses?.length" class="ab-bonuses">
           <span v-for="bonus in b.ascendancyBonuses" :key="bonus" class="ab-bonus">{{ bonus }}</span>
         </div>
         <div class="ab-facts">
-          <span :title="effectBreakdownTitle(b)">Aura effect <b>+{{ b.auraEffect }}%</b></span>
+          <span v-if="b.auras.length" :title="effectBreakdownTitle(b)">Aura effect <b>+{{ b.auraEffect }}%</b></span>
           <span v-if="b.build" :title="`${b.build.title} (${b.build.id})`">Build <b>{{ b.build.treeNodeCount }} pts</b></span>
           <span v-if="b.mtx" :title="`poe.fashion: ${b.mtx.title} by ${b.mtx.author} (${b.mtx.pieceCount} pieces)`">Style <b>{{ b.mtx.title }}</b></span>
         </div>
@@ -104,6 +113,10 @@ async function rent(b: Bot) {
 .ab-role.damage { color: #e07b5a; border-color: #7a3b28; }
 .ab-role.defense { color: #8fb3d9; border-color: #34506e; }
 .ab-role.utility { color: #a8d58f; border-color: #4b6b3c; }
+.ab-role.link { color: #e6c67c; border-color: #6b5324; }
+.ab-role.curse { color: #c08ee0; border-color: #5a3b6e; }
+.ab-role.mf { color: #f0d799; border-color: #7a6a3c; }
+.ab-support li { color: #e6c67c; background: rgba(65, 50, 20, 0.45); border-color: #6b5324; }
 .ab-what { font-size: 12px; color: var(--text); }
 .ab-what b { color: var(--text-light); font-weight: normal; }
 .ab-gives { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }

@@ -16,7 +16,8 @@ const BUILDS_PATH = join(DATA_DIR, 'builds', 'pobarchives-allflame-3.29.json')
 const FASHION_PATH = join(DATA_DIR, 'poe-fashion.json')
 const OUT_PATH = join(DATA_DIR, 'aurabots.json')
 
-export type BotRole = 'damage' | 'defense' | 'utility'
+// Aura bots are damage/defense/utility; link, curse and mf are the support bots (role = what the bot does).
+export type BotRole = 'damage' | 'defense' | 'utility' | 'link' | 'curse' | 'mf'
 export type BotStage = 'Mid maps' | 'Late maps' | 'Endgame'
 
 interface RosterSpec {
@@ -110,6 +111,77 @@ const ROSTER: RosterSpec[] = [
     ascendancyBonuses: [{ id: 'ascendant_necromancer', label: 'Ascendant Necromancer (+2% AS/CS per aura)', strengthWeight: 0.7 }],
     fashionId: 'h2jwua2q9jbuq6qpxnf53mxh', // Sorca (12/12)
   },
+  // ---- Link (Luminary is allowed here only: its merc nodes do nothing on a bot, but the real 3.29 link
+  // supports are Luminary builds; the link itself is LocalExile's LinkSkills.StartLink onto the renter) ----
+  {
+    id: 'brannoc', name: 'Brannoc', role: 'link', stage: 'Mid maps', level: 86,
+    buildId: 'mf4kTDdR', baseClass: 'Scion', ascendancy: 'Luminary',
+    // Noble Blood -> Oath of Fealty -> Golden Glory (link cast speed) + Loyal Bodyguard
+    ascendancyNodes: [35877, 46479, 30675, 15900, 63954, 31517, 27123, 1564],
+    ascendancyBonuses: [],
+    fashionId: 'o3f1f4p0g2e2yb5m32l50znf', // Cinderborn
+  },
+  {
+    id: 'aurelian', name: 'Aurelian', role: 'link', stage: 'Late maps', level: 93,
+    buildId: 'cEBnjAMU', baseClass: 'Scion', ascendancy: 'Luminary',
+    ascendancyNodes: [35877, 46479, 30675, 15900, 63954, 31517, 27123, 1564],
+    ascendancyBonuses: [],
+    fashionId: 'dv90zteo2q0y5zjjcd834dom', // The Final Bastion
+  },
+  {
+    id: 'isolde', name: 'Isolde', role: 'link', stage: 'Endgame', level: 98,
+    buildId: 'p7gnErYE', baseClass: 'Scion', ascendancy: 'Luminary',
+    ascendancyNodes: [35877, 46479, 30675, 15900, 63954, 31517, 27123, 1564],
+    ascendancyBonuses: [],
+    fashionId: 'axbdzek4suvdshk54w4svxo2', // The Crimson Ascendant
+  },
+  // ---- Curse (Blasphemy curse auras, LocalExile EnemyDebuffs on the monsters around the bot) ----
+  {
+    id: 'morwen', name: 'Morwen', role: 'curse', stage: 'Mid maps', level: 86,
+    buildId: 'RytJFLHB', baseClass: 'Witch', ascendancy: 'Occultist',
+    // Profane Bloom + Unholy Authority + Void Beacon + Vile Bastion
+    ascendancyNodes: [31984, 37127, 17018, 31344, 32417, 27096, 48124, 37492],
+    ascendancyBonuses: [],
+    fashionId: 'mcebv754fb5fsjoy7c66grtm', // Fallen Witch
+  },
+  {
+    id: 'hexa', name: 'Hexa', role: 'curse', stage: 'Late maps', level: 93,
+    buildId: 'HTiKBjEx', baseClass: 'Witch', ascendancy: 'Occultist',
+    ascendancyNodes: [31984, 37127, 17018, 31344, 32417, 27096, 48124, 37492],
+    ascendancyBonuses: [],
+    fashionId: 'y3h14249z926w6vcogrfgg6t', // Unholy Priestess
+  },
+  {
+    id: 'nyxara', name: 'Nyxara', role: 'curse', stage: 'Endgame', level: 98,
+    buildId: 'DUfXe3TF', baseClass: 'Witch', ascendancy: 'Occultist',
+    ascendancyNodes: [31984, 37127, 17018, 31344, 32417, 27096, 48124, 37492],
+    ascendancyBonuses: [],
+    fashionId: 'iu186wxbjwgtp9x8l2jjhaw4', // Hooded One
+  },
+  // ---- MF culler (its own Item Rarity / Quantity on the renter's rare and unique kills, if higher) ----
+  {
+    id: 'pell', name: 'Pell', role: 'mf', stage: 'Mid maps', level: 86,
+    buildId: 'gnXiFMJq', baseClass: 'Witch', ascendancy: 'Occultist',
+    ascendancyNodes: [31984, 37127, 17018, 31344, 32417, 27096, 48124, 37492],
+    ascendancyBonuses: [],
+    fashionId: 'pp2tx0kikxt7e0mqryqg6099', // Underworld Rat King
+  },
+  {
+    id: 'corvin', name: 'Corvin', role: 'mf', stage: 'Late maps', level: 93,
+    buildId: '8mYxcfW9', baseClass: 'Shadow', ascendancy: 'Assassin',
+    // Shadowed Blood + Mistwalker + Assassination Style + Opportunistic
+    ascendancyNodes: [51402, 29844, 43215, 28782, 6064, 46676, 9014, 19083],
+    ascendancyBonuses: [],
+    fashionId: 'xjr0do9hsnohlap951vnhosn', // Marksman of Darkness
+  },
+  {
+    id: 'goldra', name: 'Goldra', role: 'mf', stage: 'Endgame', level: 98,
+    buildId: 'c6RtQE4F', baseClass: 'Witch', ascendancy: 'Elementalist',
+    // Shaper of Flames + Shaper of Storms + Shaper of Winter + Mastermind of Discord
+    ascendancyNodes: [12738, 53123, 58998, 27038, 12475, 40810, 37114, 61259],
+    ascendancyBonuses: [],
+    fashionId: 'j7ztgzpitx9uaeusn3idk8kk', // Exotic Merchant
+  },
 ]
 
 const SHARED_AURA_NAME_TO_ID: Record<string, string> = {
@@ -147,7 +219,22 @@ const AURA_SUPPORTS = new Set([
   'eclipse',
 ])
 
+// Support-bot gems: link skills (LocalExile LinkSkills.Buffs ids) and curses (CurseCatalog ids, run as Blasphemy auras).
+const LINK_NAME_TO_ID: Record<string, string> = {
+  'flame link': 'FlameLink', 'destructive link': 'DestructiveLink', 'protective link': 'ProtectiveLink',
+  'soul link': 'SoulLink', 'vampiric link': 'VampiricLink',
+}
+const CURSE_NAME_TO_ID: Record<string, string> = {
+  'despair': 'Despair', 'temporal chains': 'TemporalChains', 'enfeeble': 'Enfeeble', 'punishment': 'Punishment',
+  'conductivity': 'Conductivity', 'elemental weakness': 'ElementalWeakness', 'flammability': 'Flammability',
+  'frostbite': 'Frostbite', 'vulnerability': 'Vulnerability',
+}
+const BLASPHEMY_SUPPORTS = new Set(['blasphemy', 'eldritch blasphemy', 'awakened blasphemy'])
+
 const SUPPORT_GEM_NAME: Record<string, string> = {
+  'blasphemy': 'Blasphemy Support',
+  'eldritch blasphemy': 'Eldritch Blasphemy Support',
+  'awakened blasphemy': 'Awakened Blasphemy Support',
   'generosity': 'Generosity Support',
   'awakened generosity': 'Awakened Generosity Support',
   'enlighten': 'Enlighten Support',
@@ -580,8 +667,26 @@ function convertPobItem(
 }
 
 /** Stage-scaled gem level & quality (Task 4: Mid maps < Late maps < Endgame). */
-function scaleGem(gem: PobGem, stage: BotStage, buildId: string): { name: string; level: number; quality: number; isSupport: boolean; auraId?: string } | null {
+type ScaledGem = { name: string; level: number; quality: number; isSupport: boolean; auraId?: string; linkId?: string; curseId?: string }
+
+function stageCap(stage: BotStage, level: number, quality: number) {
+  const [l, q] = stage === 'Mid maps' ? [18, 10] : stage === 'Late maps' ? [20, 20] : [21, 20]
+  return { level: Math.min(level || 20, l), quality: Math.min(quality || 0, q) }
+}
+
+function scaleGem(gem: PobGem, stage: BotStage, buildId: string, role: BotRole): ScaledGem | null {
   const lower = gem.name.trim().toLowerCase()
+  if (role === 'link' && lower in LINK_NAME_TO_ID) {
+    return { name: gem.name.trim(), ...stageCap(stage, gem.level, gem.quality), isSupport: false, linkId: LINK_NAME_TO_ID[lower] }
+  }
+  if (role === 'curse' && lower in CURSE_NAME_TO_ID) {
+    return { name: gem.name.trim(), ...stageCap(stage, gem.level, gem.quality), isSupport: false, curseId: CURSE_NAME_TO_ID[lower] }
+  }
+  if (role === 'curse' && BLASPHEMY_SUPPORTS.has(lower)) {
+    // Eldritch / Awakened Blasphemy are levels 1-5; plain Blasphemy follows the stage cap.
+    const capped = lower === 'blasphemy' ? stageCap(stage, gem.level, gem.quality) : { level: Math.min(gem.level || 1, 5), quality: Math.min(gem.quality || 0, 20) }
+    return { name: SUPPORT_GEM_NAME[lower], ...capped, isSupport: true }
+  }
   if (lower in SHARED_AURA_NAME_TO_ID) {
     const auraId = SHARED_AURA_NAME_TO_ID[lower]
     // Use base non-Vaal gem name for consistent LocalExile AuraCatalog activation (Vaal Haste -> Haste, etc.).
@@ -699,7 +804,7 @@ function main() {
     const build = buildById.get(spec.buildId)
     if (!build) throw new Error(`Missing PoB build ${spec.buildId} for ${spec.name}`)
     if (build.tree.nodes.length < 60) throw new Error(`Build ${spec.buildId} has < 60 tree nodes (${build.tree.nodes.length})`)
-    if (build.ascendancy.toLowerCase() === 'luminary') throw new Error(`Luminary build forbidden: ${spec.buildId}`)
+    if (build.ascendancy.toLowerCase() === 'luminary' && spec.role !== 'link') throw new Error(`Luminary build forbidden: ${spec.buildId}`)
     if (build.items.some(i => i.name.toLowerCase().includes('hand of phrecia'))) {
       throw new Error(`The Hand of Phrecia forbidden: ${spec.buildId}`)
     }
@@ -733,13 +838,15 @@ function main() {
     }
 
     // 3. Skill groups per active slot (ONLY aura gems + aura supports)
-    const slotSkillGroups = new Map<string, { name: string; level: number; quality: number; isSupport: boolean; auraId?: string }[][]>()
+    const slotSkillGroups = new Map<string, ScaledGem[][]>()
     for (const group of build.skills) {
       if (!group.slot || /Swap/i.test(group.slot)) continue
       const mappedSlot = EQUIP_SLOT_MAP[group.slot]
       if (!mappedSlot) continue
-      const scaled = group.gems.map(g => scaleGem(g, spec.stage, spec.buildId)).filter((g): g is NonNullable<typeof g> => g !== null)
-      if (!scaled.some(g => !g.isSupport && g.auraId)) continue
+      let scaled = group.gems.map(g => scaleGem(g, spec.stage, spec.buildId, spec.role)).filter((g): g is NonNullable<typeof g> => g !== null)
+      // A curse is an aura only under Blasphemy; curses cast another way stay out.
+      if (!group.gems.some(g => BLASPHEMY_SUPPORTS.has(g.name.trim().toLowerCase()))) scaled = scaled.filter(g => !g.curseId)
+      if (!scaled.some(g => !g.isSupport && (g.auraId || g.linkId || g.curseId))) continue
       let list = slotSkillGroups.get(mappedSlot)
       if (!list) slotSkillGroups.set(mappedSlot, list = [])
       list.push(scaled)
@@ -758,7 +865,7 @@ function main() {
       label: string
       spec: GiveSpec
       anointNodeId?: number
-      gemGroups: { name: string; level: number; quality: number; isSupport: boolean; auraId?: string }[][]
+      gemGroups: ScaledGem[][]
     }[] = []
     let gearAuraEffect = 0
     let gearAuraEffectSelf = 0
@@ -938,8 +1045,17 @@ function main() {
     }
 
     const auras = [...aurasById.values()]
-    if (auras.length === 0) throw new Error(`${spec.name} (${spec.buildId}) produced 0 active shared auras!`)
-    const avgAuraEffect = Math.round(auras.reduce((s, a) => s + a.totalAuraEffectPct, 0) / auras.length)
+    const support = (key: 'linkId' | 'curseId') => [...new Map(equipment.flatMap(eq => eq.gemGroups.flat()
+      .filter(g => g[key]).map(g => [g[key]!, { id: g[key]!, name: g.name, slot: eq.slot, gemLevel: g.level, quality: g.quality }]))).values()]
+    const links = support('linkId')
+    const curses = support('curseId')
+    // MF: the build's own Rarity / Quantity lines on equipped gear (an estimate for the card; the bridge reads the live stats).
+    const gearText = [...pobBySlot.values()].flatMap(i => [...i.implicits, ...i.explicits, ...i.crafts, ...i.fracturedMods]).join('\n')
+    const sumOf = (re: RegExp) => [...gearText.matchAll(re)].reduce((n, m) => n + Number(m[1]), 0)
+    const mf = spec.role !== 'mf' ? { iir: 0, iiq: 0 } : { iir: sumOf(/(\d+)% increased Rarity of Items found/g), iiq: sumOf(/(\d+)% increased Quantity of Items found/g) }
+    const need = spec.role === 'link' ? links.length : spec.role === 'curse' ? curses.length : spec.role === 'mf' ? mf.iir + mf.iiq : auras.length
+    if (need === 0) throw new Error(`${spec.name} (${spec.buildId}) gives nothing for its role ${spec.role}`)
+    const avgAuraEffect = auras.length ? Math.round(auras.reduce((s, a) => s + a.totalAuraEffectPct, 0) / auras.length) : 0
 
     bots.push({
       id: spec.id,
@@ -963,6 +1079,9 @@ function main() {
       equipment,
       jewels,
       auras,
+      links,
+      curses,
+      mf,
       auraEffectBreakdown: {
         tree: treeAuraEffect,
         ascendancy: ascAuraEffect,
@@ -1000,7 +1119,10 @@ function main() {
       `| ${b.auras.length} auras (avg +${b.auraEffectBreakdown.average}% AE, base +${b.auraEffectBreakdown.base}%) ` +
       `| MTX: "${b.mtx.title}" (${b.mtx.pieces.length} pcs)`
     )
-    console.log(`           auras: ${b.auras.map(a => `${a.id}(L${a.effectiveLevel},+${a.totalAuraEffectPct}%)`).join(', ')}`)
+    console.log(`           auras: ${b.auras.map(a => `${a.id}(L${a.effectiveLevel},+${a.totalAuraEffectPct}%)`).join(', ')}` +
+      (b.links.length ? ` | links: ${b.links.map(l => `${l.id}(L${l.gemLevel})`).join(', ')}` : '') +
+      (b.curses.length ? ` | curses: ${b.curses.map(c => `${c.id}(L${c.gemLevel})`).join(', ')}` : '') +
+      (b.role === 'mf' ? ` | IIR ${b.mf.iir}% IIQ ${b.mf.iiq}%` : ''))
   }
 }
 
