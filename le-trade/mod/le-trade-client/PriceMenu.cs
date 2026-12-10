@@ -45,6 +45,7 @@ public sealed class PriceMenu : IClientMod
         _overlay.PassthroughHotkeyPressed += OnHotkey;
         context.TrackDisposable(_overlay.RegisterRenderer("le-trade.prices", Window, priority: 50, drawWhenHidden: true));
         MapHack.Load(context);
+        Autoprice.Load(context);
         _ = Reload();
     }
 

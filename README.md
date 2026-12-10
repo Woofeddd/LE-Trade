@@ -109,10 +109,10 @@ What changed in each version: the notes of the [releases](../../releases).
 - **One client patch:** "Client rate limit off" changes 5 bytes of LocalExile's own client copy
   `Client\Game.patched.exe` to turn off the client's Trade Market rate limit ([details](CLIENT-PATCH.md)).
 - **LECE features** (F8, F9) need LECE and a Waypoint install.
-- **Autoprice is not in the release:** an "Autoprice" entry in Set Item Price needs changed game tables, and Waypoint
-  cannot build those for a standalone `Content.ggpk` client (0.4.2 crashed such clients at start). The bridge still
-  prices an item noted `~price N autoprice`; the list entry comes only from `le-trade/tools/autoprice-patch`, run by
-  hand, and a Waypoint update removes it again.
+- **Autoprice needs a second game start:** the client half (LECE) writes the "Autoprice" entry of Set Item Price into
+  `Client\Mods\le-trade-bridge\files\data\` at game start, built from the client's own tables (no new rows, so no
+  start crash as in 0.4.2). The game reads its tables before mods load, so the entry shows from the next start on, and
+  again one start after each Waypoint update. The entry renames the unused "Infused Engineer's Orb".
 - **Services:** ordering a craft and posting your own Wanted request are not built yet (marked WIP).
 - **Not tradeable:** Heist contracts, Heist gear, Heist objectives and the Mirrored Tablet (LocalExile cannot store them).
 - **Estimated prices:** some item groups (incubators, memories, charms, many Necropolis embers) are priced from similar
@@ -130,7 +130,7 @@ internet services at runtime are out of scope.
 
 - `le-trade/server`: the LE.trade server (market simulation, trade API); `le-trade/web`: its web UI
 - `le-trade/mod/le-trade-bridge`: the LocalExile mod; `le-trade/mod/le-trade-client`: its LECE client half
-- `le-trade/tools/autoprice-patch`: builds the Autoprice entry of the game's currency list (by hand, not released)
+- `le-trade/tools/autoprice-patch`: builds the same Autoprice tables as the client half, by hand or as an offline check
 - `mods.json`: the index Waypoint reads (its entry `mods/le-trade-bridge` only holds a README: Waypoint wants that
   path; the mod itself is `le-trade/mod/le-trade-bridge`); development: `le-trade/README.md`
 
