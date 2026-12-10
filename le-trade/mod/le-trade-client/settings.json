@@ -122,6 +122,17 @@
       },
       "applies": "live"
     },
+    "redStarLoot": {
+      "type": "bool",
+      "default": true,
+      "label": "Red Star Items",
+      "description": "Marks ground items your active item filter gives a Red Star minimap icon (e.g. Divine Orbs) with a red star and name; off-screen ones get an edge arrow.",
+      "category": "Loot",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
     "hotkey": {
       "type": "string",
       "default": "F9",
