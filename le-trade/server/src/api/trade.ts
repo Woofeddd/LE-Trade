@@ -9,10 +9,12 @@ import { catalogGems, gemByName, gemXpPercent } from '../domain/gems.ts'
 import type { Market } from '../domain/market.ts'
 import { Exchange } from '../domain/exchange.ts'
 import { ninja } from '../domain/ninja.ts'
+import { miscData, miscGroup } from '../domain/misc.ts'
+import { uniqueMaps } from '../domain/maps.ts'
 import type { Item, Offer, Slot } from '../domain/types.ts'
 import { itemJson } from './item-json.ts'
 
-export const LEAGUE = process.env.LE_LEAGUE ?? 'Allflame'
+export const LEAGUE = 'Allflame'
 
 const SLOT_CATEGORY: Partial<Record<Slot, string>> = {
   boots: 'armour.boots', gloves: 'armour.gloves', helmet: 'armour.helmet', body: 'armour.chest',
@@ -28,7 +30,7 @@ interface StatFilter { id: string; value?: MinMax & { weight?: number }; disable
 interface StatGroupQ { type?: string; filters?: StatFilter[]; disabled?: boolean; value?: MinMax }
 type FilterValue = MinMax & Opt & { r?: number; g?: number; b?: number; w?: number }
 type FilterBlock = { filters?: Record<string, FilterValue | undefined>; disabled?: boolean }
-interface SearchBody {
+export interface SearchBody {
   query?: {
     type?: string | { option: string; discriminator?: string }
     name?: string | { option: string }
@@ -94,14 +96,19 @@ function numeric(o: Offer, id: string): number {
     case 'base_defence_percentile': return it.props && (p.ar || p.ev || p.es || p.ward) ? it.basePercentile ?? 100 : 0
     case 'gem_level': return it.gem?.level ?? 0
     case 'gem_level_progress': return gemXpPercent(it)
+    case 'map_tier': return it.map?.tier ?? 0
+    case 'map_iiq': return it.map?.iiq ?? 0
+    case 'map_iir': return it.map?.iir ?? 0
+    case 'map_packsize': return it.map?.pack ?? 0
   }
   return 0
 }
-const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress'])
+const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress', 'map_tier', 'map_iiq', 'map_iir', 'map_packsize'])
 
 /** Yes/no misc filters: corrupted, mirrored, split, fractured, crafted, synthesised, veiled, enchanted, eldritch, alternate art and the influences are modelled; the rest are always "No". */
 const BOOLEAN = new Set(['corrupted', 'mirrored', 'fractured_item', 'synthesised_item', 'crafted', 'enchanted', 'veiled', 'split',
-  'shaper_item', 'elder_item', 'crusader_item', 'redeemer_item', 'hunter_item', 'warlord_item', 'searing_item', 'tangled_item', 'alternate_art', 'foil_variation'])
+  'shaper_item', 'elder_item', 'crusader_item', 'redeemer_item', 'hunter_item', 'warlord_item', 'searing_item', 'tangled_item', 'alternate_art', 'foil_variation',
+  'map_blighted', 'map_uberblighted', 'map_originator', 'map_nightmare'])
 
 const ONE = ['onesword', 'oneaxe', 'onemace', 'claw', 'dagger', 'runedagger', 'sceptre']
 const GROUPS: Record<string, string[]> = {
@@ -128,6 +135,10 @@ function flag(it: Item, id: string): boolean {
   if (id === 'split') return !!it.split
   if (id === 'alternate_art') return !!it.altArt
   if (id === 'foil_variation' || id === 'foil_unique') return !!it.foil
+  if (id === 'map_blighted') return it.map?.blight === 'blighted'
+  if (id === 'map_uberblighted') return it.map?.blight === 'ravaged'
+  if (id === 'map_originator') return !!it.map?.originator
+  if (id === 'map_nightmare') return it.baseType === 'Nightmare Map'
   // Lab enchants count; a cluster jewel's passive count/theme is part of the base, as on the official site.
   if (id === 'enchanted') return !!it.enchants?.length && it.category !== 'jewel.cluster'
   // Eldritch implicits: generation 28 = Searing Exarch, 29 = Eater of Worlds.
@@ -229,6 +240,16 @@ export function search(market: Market, body: SearchBody): string[] {
   return hits.slice(0, MAX_RESULTS).map(o => o.id)
 }
 
+/** Runs a search and keeps it, so /trade/search/<league>/<id> opens it (the trade page, the price-check overlay). */
+export function storedSearch(market: Market, body: SearchBody): { id: string; ids: string[] } {
+  const ids = search(market, body)
+  const id = randomBytes(5).toString('hex')
+  searches.set(id, ids)
+  queries.set(id, body)
+  if (searches.size > 1000) { const old = searches.keys().next().value!; searches.delete(old); queries.delete(old) }
+  return { id, ids }
+}
+
 /**
  * The listing's hideout_token as the game's Trade Market reads it (Ghidra 0x140892ba0 / 0x14088daf0): a JWT whose middle
  * part is base64 JSON with "exp" (unix seconds); an expired one shows "Token expired! Please refresh the item." and sends
@@ -271,15 +292,36 @@ export function toTradeResult(o: Offer, reserved?: { buyer: string; until: numbe
     // LE.trade extension, ignored by official clients
     le: {
       fairValueChaos: o.fairValueChaos, priceChaos: o.priceChaos, seller: o.seller, ...(o.seller ? { player: true } : {}), slot: it.slot, rarity: rarityOf(it), historyKey: historyKey(it), ...(o.farmer ? { farmer: farmerLabel(o.farmer) } : {}), ...(it.special ? { special: it.special.label } : {}),
-      // Gems have no game item yet (item-spec.ts) and Heist trinkets are untested in the game: the site says so instead
-      // of offering Travel to Hideout.
-      ...(it.rarity === 'gem' || it.category === 'accessory.trinket' ? { notInGame: true } : {}),
+      // Heist trinkets are untested in the game: the site says so instead of offering Travel to Hideout.
+      ...(it.category === 'accessory.trinket' ? { notInGame: true } : {}),
       ...(reserved ? { reserved: { by: reserved.buyer, until: new Date(reserved.until).toISOString() } } : {}),
     },
   }
 }
 
 interface ExchangeBody { query?: { have?: string[]; want?: string[]; minimum?: number } }
+
+/** The trade site's Item Category options (also the price menu's class names). */
+export const itemCategoryOptions: { id: string; text: string }[] = [
+    { id: 'weapon', text: 'Any Weapon' }, { id: 'weapon.one', text: 'One-Handed Weapon' }, { id: 'weapon.onemelee', text: 'One-Handed Melee Weapon' },
+    { id: 'weapon.twomelee', text: 'Two-Handed Melee Weapon' }, { id: 'weapon.bow', text: 'Bow' }, { id: 'weapon.claw', text: 'Claw' },
+    { id: 'weapon.dagger', text: 'Any Dagger' }, { id: 'weapon.basedagger', text: 'Base Dagger' }, { id: 'weapon.runedagger', text: 'Rune Dagger' },
+    { id: 'weapon.oneaxe', text: 'One-Handed Axe' }, { id: 'weapon.onemace', text: 'One-Handed Mace' }, { id: 'weapon.onesword', text: 'One-Handed Sword' },
+    { id: 'weapon.sceptre', text: 'Sceptre' }, { id: 'weapon.staff', text: 'Any Staff' }, { id: 'weapon.basestaff', text: 'Base Staff' },
+    { id: 'weapon.warstaff', text: 'Warstaff' }, { id: 'weapon.twoaxe', text: 'Two-Handed Axe' }, { id: 'weapon.twomace', text: 'Two-Handed Mace' },
+    { id: 'weapon.twosword', text: 'Two-Handed Sword' }, { id: 'weapon.wand', text: 'Wand' }, { id: 'weapon.rod', text: 'Fishing Rod' },
+    { id: 'armour', text: 'Any Armour' }, { id: 'armour.chest', text: 'Body Armour' }, { id: 'armour.boots', text: 'Boots' },
+    { id: 'armour.gloves', text: 'Gloves' }, { id: 'armour.helmet', text: 'Helmet' }, { id: 'armour.shield', text: 'Shield' },
+    { id: 'armour.quiver', text: 'Quiver' },
+    { id: 'accessory', text: 'Any Accessory' }, { id: 'accessory.amulet', text: 'Amulet' }, { id: 'accessory.belt', text: 'Belt' },
+    { id: 'accessory.ring', text: 'Ring' }, { id: 'accessory.trinket', text: 'Trinket' },
+    { id: 'jewel', text: 'Any Jewel' }, { id: 'jewel.base', text: 'Base Jewel' }, { id: 'jewel.abyss', text: 'Abyss Jewel' }, { id: 'jewel.cluster', text: 'Cluster Jewel' },
+    { id: 'flask', text: 'Any Flask' }, { id: 'tincture', text: 'Tincture' }, { id: 'map', text: 'Map' },
+    { id: 'gem', text: 'Any Gem' }, { id: 'gem.activegem', text: 'Skill Gem' }, { id: 'gem.supportgem', text: 'Support Gem' },
+    { id: 'gem.supportgemplus', text: 'Awakened Support Gem' },
+    // Non-equipment items (misc.ts), one option per category.
+    ...[...new Map(miscData.groups.map(g => [g.category, g.category === 'fragment' ? 'Map Fragment' : g.label])).entries()].map(([id, text]) => ({ id, text })),
+]
 
 export function registerTradeApi(app: FastifyInstance, market: Market, exchange: Exchange): void {
   // Bulk Item Exchange: offers of simulated traders for each wanted/offered currency pair, cheapest first.
@@ -317,7 +359,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
   // Bases (catalog) and uniques (poe.ninja), grouped like the official list.
   const itemsResult = (() => {
     type Entry = { type: string; text?: string; name?: string; disc?: string; flags?: { unique: boolean } }
-    const LABELS: Record<string, string> = { accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures' }
+    const LABELS: Record<string, string> = { corpse: 'Corpses', ember: 'Allflame Embers', incubator: 'Incubators', wombgift: 'Wombgifts', charm: 'Wildwood Charms', chart: 'Deepwater Charts', fragment: 'Map Fragments', memoryline: 'Memories', heistmission: 'Heist', logbook: 'Expedition Logbooks', sanctum: 'Sanctum', accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures', map: 'Maps' }
     const groups = new Map<string, Entry[]>()
     const add = (cat: string, e: Entry) => {
       const id = cat.split('.')[0]
@@ -325,7 +367,9 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
       groups.get(id)!.push(e)
     }
     for (const b of catalogBases) add(b.category, { type: b.name })
+    for (const e of miscData.items) add(miscGroup(e.group)!.category, e.unique ? { name: e.unique, type: e.name, text: `${e.unique} ${e.name}`, flags: { unique: true } } : { type: e.name })
     // Gems: transfigured ones under their base gem with a discriminator, as on the official site.
+    for (const u of uniqueMaps) add('map', { name: u.name, type: `Map (Tier ${Math.min(16, u.tier)})`, text: `${u.name} Map (Tier ${Math.min(16, u.tier)})`, flags: { unique: true } })
     for (const g of catalogGems) add('gem', g.transfigured ? { type: g.base, text: g.name, ...(g.disc ? { disc: g.disc } : {}) } : { type: g.name })
     const seen = new Set<string>()
     for (const u of ninja?.uniques ?? []) {
@@ -348,22 +392,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [
           { id: 'category', text: 'Item Category', fullSpan: true, option: { options: [
             { id: null, text: 'Any' },
-            { id: 'weapon', text: 'Any Weapon' }, { id: 'weapon.one', text: 'One-Handed Weapon' }, { id: 'weapon.onemelee', text: 'One-Handed Melee Weapon' },
-            { id: 'weapon.twomelee', text: 'Two-Handed Melee Weapon' }, { id: 'weapon.bow', text: 'Bow' }, { id: 'weapon.claw', text: 'Claw' },
-            { id: 'weapon.dagger', text: 'Any Dagger' }, { id: 'weapon.basedagger', text: 'Base Dagger' }, { id: 'weapon.runedagger', text: 'Rune Dagger' },
-            { id: 'weapon.oneaxe', text: 'One-Handed Axe' }, { id: 'weapon.onemace', text: 'One-Handed Mace' }, { id: 'weapon.onesword', text: 'One-Handed Sword' },
-            { id: 'weapon.sceptre', text: 'Sceptre' }, { id: 'weapon.staff', text: 'Any Staff' }, { id: 'weapon.basestaff', text: 'Base Staff' },
-            { id: 'weapon.warstaff', text: 'Warstaff' }, { id: 'weapon.twoaxe', text: 'Two-Handed Axe' }, { id: 'weapon.twomace', text: 'Two-Handed Mace' },
-            { id: 'weapon.twosword', text: 'Two-Handed Sword' }, { id: 'weapon.wand', text: 'Wand' }, { id: 'weapon.rod', text: 'Fishing Rod' },
-            { id: 'armour', text: 'Any Armour' }, { id: 'armour.chest', text: 'Body Armour' }, { id: 'armour.boots', text: 'Boots' },
-            { id: 'armour.gloves', text: 'Gloves' }, { id: 'armour.helmet', text: 'Helmet' }, { id: 'armour.shield', text: 'Shield' },
-            { id: 'armour.quiver', text: 'Quiver' },
-            { id: 'accessory', text: 'Any Accessory' }, { id: 'accessory.amulet', text: 'Amulet' }, { id: 'accessory.belt', text: 'Belt' },
-            { id: 'accessory.ring', text: 'Ring' }, { id: 'accessory.trinket', text: 'Trinket' },
-            { id: 'jewel', text: 'Any Jewel' }, { id: 'jewel.base', text: 'Base Jewel' }, { id: 'jewel.abyss', text: 'Abyss Jewel' }, { id: 'jewel.cluster', text: 'Cluster Jewel' },
-            { id: 'flask', text: 'Any Flask' },
-            { id: 'gem', text: 'Any Gem' }, { id: 'gem.activegem', text: 'Skill Gem' }, { id: 'gem.supportgem', text: 'Support Gem' },
-            { id: 'gem.supportgemplus', text: 'Awakened Support Gem' },
+            ...itemCategoryOptions,
           ] } },
           { id: 'rarity', text: 'Item Rarity', fullSpan: true, option: { options: [
             { id: null, text: 'Any' }, { id: 'normal', text: 'Normal' }, { id: 'magic', text: 'Magic' }, { id: 'rare', text: 'Rare' },
@@ -390,6 +419,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [range('lvl', 'Level'), range('str', 'Strength'), range('dex', 'Dexterity'), range('int', 'Intelligence'),
           option('class', 'Character Class', { options: [{ id: null, text: 'Any' }, ...['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'].map(c => ({ id: c, text: c }))] as never })],
       },
+      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier'), range('map_packsize', 'Map Packsize'), range('map_iiq', 'Map IIQ'), range('map_iir', 'Map IIR'), option('map_blighted', 'Blighted Map'), option('map_uberblighted', 'Blight-ravaged Map'), option('map_originator', 'Originator Influenced'), option('map_nightmare', 'Nightmare Map')] },
       {
         id: 'misc_filters', title: 'Miscellaneous', hidden: true,
         filters: [
@@ -422,11 +452,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
   }))
 
   app.post<{ Params: { league: string }; Body: SearchBody }>('/api/trade/search/:league', async (req) => {
-    const ids = search(market, req.body ?? {})
-    const id = randomBytes(5).toString('hex')
-    searches.set(id, ids)
-    queries.set(id, req.body ?? {})
-    if (searches.size > 1000) { const old = searches.keys().next().value!; searches.delete(old); queries.delete(old) }
+    const { id, ids } = storedSearch(market, req.body ?? {})
     return { id, complexity: 1, result: ids.slice(0, 100), total: ids.length }
   })
 

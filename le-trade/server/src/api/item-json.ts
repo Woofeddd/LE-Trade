@@ -18,6 +18,13 @@ function properties(it: Item): Prop[] {
   const out: Prop[] = []
   const q = it.quality ?? 0
   if (p.dps !== undefined && it.class) out.push({ name: CLASS_NAME[it.class] ?? it.class, values: [], displayMode: 0 })
+  if (it.map) {
+    if (it.map.blight) out.push({ name: it.map.blight === 'ravaged' ? 'Blight-ravaged Map' : 'Blighted Map', values: [], displayMode: 0 })
+    out.push({ name: 'Map Tier', values: [[String(it.map.tier), 0]], displayMode: 0, type: 1 })
+    if (it.map.iiq) out.push({ name: 'Item Quantity', values: [[`+${it.map.iiq}%`, 1]], displayMode: 0, type: 2 })
+    if (it.map.iir) out.push({ name: 'Item Rarity', values: [[`+${it.map.iir}%`, 1]], displayMode: 0, type: 3 })
+    if (it.map.pack) out.push({ name: 'Monster Pack Size', values: [[`+${it.map.pack}%`, 1]], displayMode: 0, type: 4 })
+  }
   if (q) out.push({ name: 'Quality', values: [[`+${q}%`, 1]], displayMode: 0, type: 6 })
   if (p.block) out.push({ name: 'Chance to Block', values: [[`${p.block}%`, 0]], displayMode: 0, type: 15 })
   if (p.ar) out.push({ name: 'Armour', values: [[String(p.ar), 1]], displayMode: 0, type: 16 })
@@ -35,6 +42,7 @@ function properties(it: Item): Prop[] {
   // Special listings (specials.ts): the site's own line for what makes this copy different.
   if (it.special) out.push({ name: it.special.label, values: [], displayMode: 0 })
   if (it.foil) out.push({ name: `Foil: ${it.foil}`, values: [], displayMode: 0 })
+  if (it.map?.reward) out.push({ name: `Reward: Foil ${it.map.reward.name}`, values: [], displayMode: 0 })
   return out
 }
 
@@ -63,11 +71,11 @@ function extendedMods(mods: ItemMod[]) {
   }))
 }
 /** One entry per tooltip line, in the line order of explicitMods/craftedMods/… (displayLines): its stat id and the
- *  indexes of the mods behind it in extended.mods. Clients put a line's tier label (P6, S2) by this. */
+ *  indexes of the mods behind it in extended.mods. Clients put a line's tier label (P6, S2) by this, by line index,
+ *  so a line without a trade stat ("Prefixes Cannot Be Changed", Heist lures) keeps its entry with an empty string id
+ *  (never null: the PoE C++ client throws std::bad_variant_access on null hash ids). */
 function hashes(mods: ItemMod[], baseType: string) {
-  const out: [string, number[]][] = []
-  for (const l of displayLines(mods, baseType)) if (l.trade) out.push([l.trade, l.mods])
-  return out
+  return displayLines(mods, baseType).map(l => [l.trade ?? '', l.mods] as [string, number[]])
 }
 /** Enchants and implicits keep their order (no tier labels): one entry per line with a stat id. */
 function plainHashes(mods: ItemMod[]) {
@@ -119,7 +127,8 @@ export function itemJson(it: Item, league: string): ApiItem {
   }
   const unique = it.rarity === 'unique', magic = it.rarity === 'magic', normal = it.rarity === 'normal'
   const p = it.props ?? {}
-  const implicit = implicitLines(it)
+  // An Originator influenced map: its implicit, which the bridge adds in game (MapZanaInfluenced).
+  const implicit = [...implicitLines(it), ...(it.map?.originator ? ["Area is Influenced by the Originator's Memories"] : [])]
   return {
     verified: true, w: it.w, h: it.h, icon: it.icon || baseByName.get(it.baseType)?.icon || '', league, id: it.id,
     ...(it.sockets ? { sockets: sockets(it) } : {}),

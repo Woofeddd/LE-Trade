@@ -9,12 +9,15 @@ import { startPolling } from '../shared/session'
 import ResultList from './ResultList.vue'
 import SearchPanel from './SearchPanel.vue'
 import SidePanels from './SidePanels.vue'
+import MirrorService from './MirrorService.vue'
+import ServicesPage from './services/ServicesPage.vue'
 import MarketNews from './MarketNews.vue'
 import { runSearch } from './run'
 import { applyQuery, clearSearch, data, decodeSearch, loadData, results, search } from './store'
 
-type Tab = 'search' | 'history' | 'settings' | 'about'
+type Tab = 'search' | 'mirror-service' | 'services' | 'history' | 'settings' | 'about'
 const tab = ref<Tab>('search')
+const serviceSub = ref<string>()
 const loadError = ref('')
 const searchHref = computed(() => `/trade/search/${encodeURIComponent(search.league)}`)
 
@@ -22,7 +25,8 @@ const searchHref = computed(() => `/trade/search/${encodeURIComponent(search.lea
 async function route() {
   const parts = location.pathname.split('/').filter(Boolean) // ['trade', 'search', league, code]
   const t = parts[1] as Tab | undefined
-  tab.value = t === 'history' || t === 'settings' || t === 'about' ? t : 'search'
+  tab.value = t === 'mirror-service' || t === 'services' || t === 'history' || t === 'settings' || t === 'about' ? t : 'search'
+  serviceSub.value = t === 'services' ? parts[2] : undefined
   if (tab.value !== 'search') return
   if (parts[2]) { const l = decodeURIComponent(parts[2]); if (search.leagues.includes(l)) search.league = l }
   if (parts[3]) {
@@ -70,7 +74,9 @@ onMounted(async () => {
       <div v-if="loadError" class="load-error">{{ loadError }}</div>
       <template v-if="data.ready">
         <SearchPanel v-show="tab === 'search'" />
-        <SidePanels v-if="tab !== 'search'" :tab="tab" @open="openFromHistory" />
+        <MirrorService v-if="tab === 'mirror-service'" />
+        <ServicesPage v-else-if="tab === 'services'" :sub="serviceSub" />
+        <SidePanels v-else-if="tab !== 'search'" :tab="tab" @open="openFromHistory" />
         <ResultList v-show="tab === 'search'" />
       </template>
       <div v-else-if="!loadError" class="loading">Loading…</div>
@@ -82,7 +88,7 @@ onMounted(async () => {
 </template>
 
 <style>
-.trade-main { min-height: 400px; background: rgba(0, 0, 0, 0.55); }
-.load-error { padding: 10px; text-align: center; color: #e05555; background: rgba(80, 0, 0, 0.4); }
-.loading { padding: 40px; text-align: center; color: #777; font-family: var(--font-caps); font-size: 18px; }
+.trade-main { min-height: 400px; background: rgba(0, 0, 0, 0.4); }
+.load-error { padding: 12px; text-align: center; color: var(--bad); border-bottom: 1px solid var(--hairline); }
+.loading { padding: 40px; text-align: center; color: var(--text-muted); font-family: var(--font-caps); font-size: 18px; }
 </style>

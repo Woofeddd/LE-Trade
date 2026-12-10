@@ -28,6 +28,8 @@ function toggle(gid: string) {
   const g = search.groups[gid] ?? (search.groups[gid] = { enabled: false, filters: {} })
   g.enabled = !g.enabled
 }
+/** "Weapon Filters" -> "Weapon filters": the group titles keep the trade API's wording in the data, the page shows them in sentence case. */
+const sentence = (t: string) => t.charAt(0) + t.slice(1).toLowerCase()
 const hasValues = (gid: string) => Object.values(search.groups[gid]?.filters ?? {}).some(v => Object.values(v).some(x => x !== null && x !== undefined && x !== ''))
 </script>
 
@@ -36,7 +38,7 @@ const hasValues = (gid: string) => Object.values(search.groups[gid]?.filters ?? 
     <section v-for="g in data.filters" :key="g.id" class="fg" :class="{ 'fg-on': search.groups[g.id]?.enabled }">
       <header class="fg-head" @click="toggle(g.id)">
         <button type="button" class="fg-toggle" :aria-pressed="search.groups[g.id]?.enabled" :title="search.groups[g.id]?.enabled ? 'Disable group' : 'Enable group'" />
-        <span class="fg-title">{{ g.title }}</span>
+        <span class="fg-title">{{ sentence(g.title) }}</span>
         <span v-if="!search.groups[g.id]?.enabled && hasValues(g.id)" class="fg-ignored">set, but switched off</span>
       </header>
       <div v-if="search.groups[g.id]?.enabled" class="fg-body" @keydown.enter="emit('submit')">
@@ -69,30 +71,32 @@ const hasValues = (gid: string) => Object.values(search.groups[gid]?.filters ?? 
 </template>
 
 <style>
-.fg { margin-bottom: 3px; }
-.fg-head { display: flex; align-items: center; height: 30px; cursor: pointer; user-select: none; }
+.fg { margin-bottom: 4px; }
+.fg-head { display: flex; align-items: center; height: 32px; cursor: pointer; user-select: none; }
 .fg-toggle {
-  position: relative; flex: none; width: 30px; height: 30px; margin-right: 9px; padding: 0; background: none; border: 0;
+  position: relative; flex: none; width: 32px; height: 32px; margin-right: 8px; padding: 0; background: none; border: 0;
 }
-.fg-toggle::before { content: ''; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; border: 1px solid #6d6150; background: #0c0c0c; }
-.fg-on .fg-toggle::before { background: #d8d0c0; box-shadow: inset 0 0 0 2px #0c0c0c; }
+.fg-toggle::before { content: ''; position: absolute; left: 10px; top: 10px; width: 12px; height: 12px; border: 1px solid #6d6150; background: #0c0c0c; }
+.fg-on .fg-toggle::before, .fg-toggle.on::before { background: #d8d0c0; box-shadow: inset 0 0 0 2px #0c0c0c; }
 .fg-title {
-  flex: 1; align-self: stretch; display: flex; align-items: center; padding-left: 2px;
-  color: var(--text-light); font-family: var(--font-caps); font-size: 16px; border-bottom: 1px solid var(--panel-line);
+  flex: 1; align-self: stretch; display: flex; align-items: center;
+  color: var(--text); font-family: var(--font-caps); font-size: 16px; border-bottom: 1px solid var(--panel-line);
+  transition: color 0.12s var(--ease);
 }
-.fg-head:hover .fg-title { color: #fff; }
-.fg-ignored { margin-left: 8px; color: #8a6a4a; font-size: 12px; font-style: italic; }
-.fg-body { display: flex; flex-wrap: wrap; gap: 3px 6px; padding: 4px 0 6px 39px; }
-.fl { display: flex; width: calc(50% - 3px); height: 30px; gap: 3px; }
+.fg-on .fg-title { color: var(--text-light); border-bottom-color: var(--gold); }
+.fg-head:hover .fg-title { color: var(--text-light); }
+.fg-ignored { margin-left: 8px; color: var(--text-muted); font-size: 12px; }
+.fg-body { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 8px 0 8px 40px; }
+.fl { display: flex; width: calc(50% - 4px); height: 32px; gap: 4px; }
 .fl-wide { width: 100%; }
 .fl-title {
   flex: 1 1 0; min-width: 0; display: flex; align-items: center; padding: 0 8px; overflow: hidden; white-space: nowrap;
-  color: var(--text-light); background: var(--cell-bg); font-family: var(--font-caps); font-size: 15px;
+  color: var(--text-light); background: var(--cell-bg); font-family: var(--font-caps); font-size: 16px;
 }
-.fl-wide .fl-title { flex: 0 0 calc(50% - 3px); }
+.fl-wide .fl-title { flex: 0 0 calc(50% - 4px); }
 .fl-num { flex: 0 0 64px; width: 64px; text-align: center; }
 .fl-socket { flex-basis: 40px; width: 40px; }
 .fl-r { color: #f07070; } .fl-g { color: #8be26c; } .fl-b { color: #7aa8ff; } .fl-w { color: #fff; }
 .fl-select { flex: 1 1 0; }
-.fl:not(.fl-wide) .fl-select { flex: 0 0 131px; }
+.fl:not(.fl-wide) .fl-select { flex: 0 0 132px; }
 </style>

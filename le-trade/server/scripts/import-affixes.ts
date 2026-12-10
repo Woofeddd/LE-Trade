@@ -110,6 +110,8 @@ const UNIQUE_ONLY: Record<string, string> = {
   'Metadata/Items/Rings/MirrorRing': 'Ring: unique only (Kalandra\'s Touch)',
   'Metadata/items/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordC': 'Charan\'s Sword: unique only (Oni-Goroshi)',
   'Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordD1': 'Ghostflame Blade: unique only (Dread Captain\'s Cutlass)',
+  // Drop disabled since 3.24 (poedb.tw: "Acquisition: Drop disabled"), replaced by Mechanical Belt.
+  'Metadata/Items/Belts/BeltE2': 'Mechalarm Belt: drop disabled (replaced by Mechanical Belt)',
 }
 const uniqueOnly = (b: Base) => UNIQUE_ONLY[b.id] ?? (b.tags.includes('talisman') ? 'Talisman: legacy, no longer drops' : b.tags.includes('demigods') ? 'Demigods base: unique only' : null)
 

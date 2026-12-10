@@ -2,32 +2,31 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { currencyTable, envInt, generation, phaseTable, selling } from './data.ts'
-import { generateGem } from './gems.ts'
 import { League, league, poisson, setLeague } from './league.ts'
 
 const randomSeed = () => (Math.random() * 0x7fffffff) | 0
-import { addMovementSpeed, generateItem, generateUnique, rollUnique, setGenerationBias } from './generator.ts'
-import { baseByName, catalogUniques } from './catalog.ts'
+import { rollUnique, setGenerationBias } from './generator.ts'
+import { catalogUniques } from './catalog.ts'
 import type { InventoryBridge } from './bridge.ts'
 import type { ItemGiver } from './localexile.ts'
 import type { RateSource } from './rates.ts'
 import { Rng } from './rng.ts'
 import type { Item, Offer, Phase, Price, Sale, Wallet } from './types.ts'
-import { MerchantPool } from './merchants.ts'
+import { MAP_TABS, MerchantPool, mapTabOf } from './merchants.ts'
 import { phaseAt, resolvePhase } from './phase-at.ts'
 import { buildKey, STOCK_VERSION, StockStore, type MarketState } from './stock-store.ts'
-import { fairValueChaos, hasStrongCoreAffix } from './valuation.ts'
+import { fairValueChaos } from './valuation.ts'
 import { expectedMinutes, pickBuyer, sampleSale, setDemandHook } from './agents/buyers.ts'
 import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
-import { farmerLabel, farmItem, farmerTable } from './farmers.ts'
-import { applySpecials, floorDivines } from './specials.ts'
-import { curation, needsMovementSpeed, prepareForSale, reasonFloorDivines, wouldList } from './reasons.ts'
+import { farmerLabel } from './farmers.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
+import { buildListings, buildListingsAsync, fairValueIn, makeListing, type GenCtx, type Made } from './listing-gen.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
 import { fromGameItem, GameItemError, type GameItem } from './game-item.ts'
 import { SpecError, toGiveSpec, type GiveSpec } from './item-spec.ts'
+import { setPriceAdjust, type PriceAdjust } from './price-adjust.ts'
 
 const HOUR = 3_600_000
 /** One completed sale for the dev sales log. kind: simulated buyer of a generated offer, of a Listing, a Profile on the
@@ -82,9 +81,12 @@ class OfferMap extends Map<string, Offer> {
   }
 }
 const generated = (o: Offer) => !o.seller && !o.game
-const salesCap = () => Number(process.env.LE_SALES_LOG ?? 500)
+/** The last sales kept in memory for the sales feed. */
+const SALES_CAP = 500
 /** Mod setting "Max market offers" (LE_MAX_OFFERS): caps every phase's Market Stock target; unset: the phase's. */
 const maxOffers = () => envInt('LE_MAX_OFFERS', 500, 1_000_000) ?? Infinity
+/** Mod setting "Max new listings per minute" (LE_MAX_RESTOCK): caps the restock; unset or 0: the phase's. */
+const maxRestock = () => envInt('LE_MAX_RESTOCK', 0, 100_000) ?? 0
 
 export class Market {
   readonly offers: Map<string, Offer> = new OfferMap()
@@ -94,6 +96,11 @@ export class Market {
   private rng: Rng
   private restockCarry = 0
   private merchants: MerchantPool
+  /** A background fill's progress (listings made of the fill's total); null when the market is filled. */
+  filling: { done: number; total: number } | null = null
+  /** Counts fills: a new fill (setPhase) stops a background fill still running. */
+  private fillJob = 0
+  private readonly background: boolean
   /** Set when purchases go into the game (LE_BRIDGE=localexile, P5 step 2); else into the Simulated Inventory. */
   giver: ItemGiver | null = null
   /** Offers being delivered to the game right now: nobody else can buy them meanwhile. */
@@ -127,16 +134,20 @@ export class Market {
    * `seed`: a fixed league seed (LE_SEED); without one the league seed is kept in the database and rolled on New League.
    * `persist` (default on): after a restart the market goes on where it stopped (stock-store.ts): League Day, League
    * Clock, Market Stock and sales log. Off: every start is a fresh market at the default phase (offline simulation).
+   * `background` (the server): a fill lists the uniques at once and the rest while the server serves (`filling`).
    */
-  constructor(private db: DatabaseSync, private bridge: InventoryBridge, private rates: RateSource, private seed?: number, opts: { persist?: boolean } = {}) {
+  constructor(private db: DatabaseSync, private bridge: InventoryBridge, private rates: RateSource, private seed?: number, opts: { persist?: boolean; background?: boolean } = {}) {
+    this.background = !!opts.background
     this.phase = phaseTable.phases.find(p => p.id === phaseTable.default) ?? phaseTable.phases[0]
     db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
     const stored = db.prepare("SELECT value FROM meta WHERE key = 'leagueSeed'").get() as { value: string } | undefined
     this.seed = seed ?? (stored ? Number(stored.value) : this.storeSeed(randomSeed()))
     setLeague(new League(this.seed))
+    const pa = db.prepare("SELECT value FROM meta WHERE key = 'priceAdjust'").get() as { value: string } | undefined
+    if (pa) setPriceAdjust(JSON.parse(pa.value) as PriceAdjust)
     this.rng = new Rng(this.seed)
     this.merchants = new MerchantPool(new Rng(this.seed ^ 0x5eed), 2500)
-    this.store = opts.persist === false ? null : new StockStore(db, salesCap())
+    this.store = opts.persist === false ? null : new StockStore(db, SALES_CAP)
     const state = this.store?.loadState()
     const now = Date.now()
     if (state) this.restorePhase(state, now)
@@ -161,8 +172,11 @@ export class Market {
       offers.onDelete = o => { if (generated(o)) store.removed(o.id) }
       this.salesLog.push(...store.loadSales())
     }
-    if (state && this.restoreStock(state, now)) this.trimStock()
-    else {
+    if (state && this.restoreStock(state, now)) {
+      this.trimStock()
+      // Stopped during a background fill: it goes on (its uniques are listed already).
+      if (state.filling) this.fillStock(now, state.filling)
+    } else {
       // No stock of this league and build: a fresh one for the phase (as setPhase makes it).
       if (state) this.rng = new Rng(this.seed ^ Math.imul(this.phase.leagueDay, 0x9e3779b1))
       store?.clear()
@@ -193,6 +207,8 @@ export class Market {
       if (o.sellAt !== undefined) o.sellAt += shift
       if (o.repriceAt !== undefined) o.repriceAt += shift
       if (buyer) this.nextBuyer.set(o.id, buyer)
+      // Maps listed before map sellers existed move to one (only map sellers sell maps).
+      if (o.item.category === 'map' && o.merchant?.kind !== 'maps') o.merchant = this.merchants.pickFor(o.item)
       this.offers.set(o.id, o) // written back with the moved clocks at the first save
     }
     this.rng = new Rng(s.rng)
@@ -212,6 +228,7 @@ export class Market {
 
   /** Writes what changed since the last save in one transaction; called every tick and after every purchase. */
   save(now = Date.now()): void {
+    this.history.flush()
     if (!this.store) return
     const named = !this.clock && phaseTable.phases.some(p => p.id === this.phase.id)
     const day = this.dayNow(now)
@@ -220,6 +237,7 @@ export class Market {
       clock: this.clock ? { minutesPerDay: this.clock.minutesPerDay } : null,
       savedAt: now, rng: this.rng.state, logWait: this.logWait, restockCarry: this.restockCarry,
       reservations: [...this.securedInGame].filter(([, r]) => r.until > now).map(([id, r]) => [id, r.buyer, r.until]),
+      ...(this.filling ? { filling: this.filling.total - this.filling.done } : {}),
     }
     this.store.flush(state, id => this.nextBuyer.get(id))
   }
@@ -238,12 +256,18 @@ export class Market {
   toChaos(p: Price): number { return p.amount * this.rates.chaosPer(p.currency) }
 
   /** Fair Value with the supply feedback's scarcity factor (ADR 0008), as of the market's time (the last tick). */
-  fairValue(item: Item): number {
-    const v = fairValueChaos(item, this.phase) * this.feedback.scarcity(item, this.now) * this.events.priceFactor(item, this.now)
-    // Floors in divines (specials.json): premium bases, Delve-only mods, alternate art and bugged items.
-    const floor = Math.max(floorDivines(item), reasonFloorDivines(item))
-    return floor > 0 ? Math.max(v, floor * this.rates.chaosPer('divine')) : v
+  fairValue(item: Item): number { return fairValueIn(this.genCtx(), item) }
+
+  /** An offer's Fair Value now: the model's value is kept on the offer for its league day (it moves only with the day's
+   *  prices), so revaluing it costs no valuation until the day changes; scarcity, events and floors apply anew. */
+  private offerFair(o: Offer): number {
+    const day = this.phase.leagueDay
+    if (o.baseFair === undefined || o.baseFairDay !== day) { o.baseFair = fairValueChaos(o.item, this.phase); o.baseFairDay = day }
+    return fairValueIn(this.genCtx(), o.item, o.baseFair)
   }
+
+  /** What valuing a new listing reads from this market (listing-gen.ts; worker threads get a copy). */
+  private genCtx(): GenCtx { return { phase: this.phase, now: this.now, divChaos: this.rates.chaosPer('divine'), feedback: this.feedback, events: this.events } }
 
   /** Starts a market event now (dev, or forced by kind); null when no target fits. */
   startEvent(kind?: string, now = Date.now()): MarketEvent | null {
@@ -288,6 +312,14 @@ export class Market {
    *  so a smaller market turns over at the same pace and keeps the phase's mix. */
   private stockRatio(): number { return this.phase.stockSize > 0 ? this.stockTarget() / this.phase.stockSize : 1 }
 
+  /** New generated offers a minute: the phase's, shrunk with a capped market, at most the mod's "Max new listings per
+   *  minute" (LE_MAX_RESTOCK; unset or 0: no limit). Fewer: the market's stock moves more slowly and each tick does less. */
+  restockPerMinute(): number {
+    const r = this.phase.restockPerMinute * this.stockRatio()
+    const cap = maxRestock()
+    return cap > 0 ? Math.min(r, cap) : r
+  }
+
   /** A saved stock above a (newly lowered) cap: the offers that would expire first leave at once, so a lower cap helps
    *  right after the restart instead of after the offers' lifetime. */
   private trimStock(): void {
@@ -302,22 +334,12 @@ export class Market {
 
   /** `initial`: part of a freshly filled market, so already listed for a while (spread over the offer lifetime). */
   private addGenerated(now: number, forced?: Item, initial = false): void {
-    // Farmers (farmers.json): a share of what is listed comes from players who run one kind of content, or craft.
-    const farmed = forced || this.rng.next() >= farmerTable.share ? null : farmItem(this.rng, this.phase, initial ? 0.33 : 1)
-    const unique = forced ?? farmed?.item ?? (this.rng.next() < this.phase.uniqueShare ? generateUnique(this.rng, this.phase) : null)
-    // Skill and support gems: a poe.ninja variant (generation.json gemShare of the rest).
-    const gem = unique ? null : this.rng.next() < (generation.gemShare ?? 0) ? generateGem(this.rng, this.phase) : null
-    // A seller lists what has a reason to sell (reasons.ts): most junk asking real money, and boots without movement
-    // speed, never reach the market; another item is drawn in their place.
-    let item = unique ?? gem ?? generateItem(this.rng, this.phase)
-    for (let t = 0; t < 6 && !unique && !gem && !wouldList(this.rng, item, fairValueChaos(item, this.phase)); t++) item = generateItem(this.rng, this.phase)
-    // Boots that still have no movement speed: most sellers would have rolled or crafted it first (curation.json bootsAddMs).
-    if (!unique && !gem && needsMovementSpeed(item) && this.rng.next() < (curation.bootsAddMs ?? 0)) addMovementSpeed(this.rng, item)
-    // Rare finds (specials.json): alternate art, Reflecting Mist halves, bugged items.
-    if (!forced) applySpecials(this.rng, item)
-    let fair = this.fairValue(item)
-    // Dear items come ready for sale (curation.json forSale): linked, qualitied, coloured sockets.
-    if (!forced && this.readyForSale(item, fair)) fair = this.fairValue(item)
+    this.listMade(now, makeListing(this.rng, this.genCtx(), initial, forced), initial)
+  }
+
+  /** Lists a made listing (listing-gen.ts): seller, asking price, merchant, age. */
+  private listMade(now: number, made: Made, initial: boolean): void {
+    const { item, fair, farmed } = made
     // Seller Types (ADR 0008) price around Fair Value: undercutters, fair, greedy and clueless sellers.
     const st = pickSeller(this.rng, this.phase.leagueDay)
     // Sellers also read the market: what sells fast is asked higher, what waits lower (sellers.json demandPricing).
@@ -327,26 +349,19 @@ export class Market {
     // Ages skew young (most items sell or get repriced soon), with a tail up to the lifetime.
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
     const o: Offer = {
-      id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, seller: null,
-      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
+      id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, baseFair: made.base, baseFairDay: this.phase.leagueDay, seller: null,
+      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pickFor(item), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
       ...(st.reprice ? { repriceAt: now + st.reprice.afterHours * HOUR * (initial ? this.rng.next() : 1) } : {}),
     }
     this.scheduleSale(o, now)
     this.offers.set(item.id, o)
     // Bulk (a farmer's unidentified gambles): the same seller lists more copies at the same price.
-    for (const x of farmed?.extra ?? []) {
-      const b: Offer = { ...o, id: x.id, item: x, fairValueChaos: this.fairValue(x) }
+    for (const x of made.extra ?? []) {
+      const b: Offer = { ...o, id: x.item.id, item: x.item, fairValueChaos: x.fair, baseFair: x.base }
       delete b.sellAt
       this.scheduleSale(b, now)
-      this.offers.set(x.id, b)
+      this.offers.set(x.item.id, b)
     }
-  }
-
-  /** curation.json forSale for one listing; true when it changed the item. */
-  private readyForSale(item: Item, fairChaos: number): boolean {
-    const base = baseByName.get(item.baseType)
-    const max = base?.sockets ? Math.min(base.sockets, base.w * base.h, 6) : 0
-    return prepareForSale(this.rng, item, fairChaos / this.rates.chaosPer('divine'), max, base?.req ?? { str: 0, dex: 0, int: 0 })
   }
 
   /** A mirror-tier crafter's least asking price: minDivines, toward upToMirrors Mirrors of Kalandra by `towardTop`. */
@@ -412,15 +427,36 @@ export class Market {
     this.db.prepare("INSERT INTO meta (key, value) VALUES ('feedback', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(this.feedback.state))
   }
 
-  fillStock(now = Date.now()): void {
-    for (let n = this.generatedCount(), target = this.stockTarget(); n < target; n++) this.addGenerated(now, undefined, true)
-    this.listUniques(now)
+  /** `resume`: the listings a background fill stopped by a restart still had to make (its uniques are listed). */
+  fillStock(now = Date.now(), resume?: number): void {
+    // The listings are made in chunks of their own random stream (listing-gen.ts), on worker threads when the fill is big,
+    // and listed here in chunk order: the same market however many threads made it.
+    const job = ++this.fillJob
+    this.filling = null
+    const uniques = resume === undefined
+    const n = resume ?? this.stockTarget() - this.generatedCount()
+    if (!this.background) {
+      if (n > 0) for (const made of buildListings(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!)) this.listMade(now, made, true)
+      if (uniques) this.listUniques(now)
+      return
+    }
+    // Background: the uniques at once (quick), the rest while the server serves; the market saves as it fills.
+    if (uniques) this.listUniques(now)
+    if (n <= 0) return
+    const filling = this.filling = { done: 0, total: n }
+    void buildListingsAsync(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!, made => {
+      if (job !== this.fillJob) return false
+      const t = Date.now()
+      for (const m of made) this.listMade(t, m, true)
+      filling.done += made.length
+      return true
+    }).catch(e => console.warn(`[le-trade] market fill: ${(e as Error).message}`))
+      .finally(() => { if (job === this.fillJob) { this.filling = null; this.save() } })
   }
 
   /** Copies of each unique on a freshly filled market: Poisson around the phase's uniqueCopies times the chance it has
    *  turned up by now (league.ts), so no Mageblood on day 1 but a few after a week. */
   private listUniques(now: number): void {
-    if (process.env.LE_ALL_UNIQUES === '1') return this.ensureAllUniques(now, true)
     const L = league()
     for (const u of catalogUniques) {
       const n = poisson(this.rng, this.phase.uniqueCopies * this.stockRatio() * L.uniqueAvailability(u.name, u.weight, this.phase.leagueDay))
@@ -428,11 +464,10 @@ export class Market {
     }
   }
 
-  /** LE_ALL_UNIQUES=1: every unique of the Item Catalog is always on sale at least once (ignores the league). */
-  private ensureAllUniques(now: number, initial = false): void {
-    const listed = new Set<string>()
-    for (const o of this.offers.values()) if (!o.seller && o.item.rarity === 'unique') listed.add(`${o.item.name}|${o.item.baseType}`)
-    for (const u of catalogUniques) if (!listed.has(`${u.name}|${u.base}`)) this.addGenerated(now, rollUnique(this.rng, u, this.phase), initial)
+  /** Sets and keeps the manual price factors (price-adjust.ts); new listings and repricing use them. */
+  savePriceAdjust(a: PriceAdjust): void {
+    setPriceAdjust(a)
+    this.db.prepare("INSERT INTO meta (key, value) VALUES ('priceAdjust', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(a))
   }
 
   /** The league seed (league.ts roll). */
@@ -442,16 +477,31 @@ export class Market {
     return seed
   }
 
-  /** A new offline league: a new roll (meta, luck, retention, first appearances) and a fresh market at this phase.
-   *  Profiles' items, wallets and own listings stay. */
-  newLeague(seed = randomSeed()): void {
+  /** A new offline league: a new roll (meta, luck, retention, first appearances) and a fresh market at this phase, or at
+   *  `day` (the mod's /letrade reset: day 1, with the market time running on at its speed). `clean` also forgets the old
+   *  league's sales log, price history and market events. Profiles' items, wallets and own listings stay. */
+  newLeague(seed = randomSeed(), day?: number, clean = false): void {
     this.seed = this.storeSeed(seed)
     setLeague(new League(seed))
     this.merchants = new MerchantPool(new Rng(seed ^ 0x5eed), 2500)
     this.feedback.reset()
     this.saveFeedback()
-    this.setPhase(this.phase.id)
+    if (clean) {
+      this.salesLog.length = 0
+      this.store?.clearSales()
+      this.history.clear()
+      this.events.state = { events: [], nextAt: this.events.state.nextAt } // the next event comes when it was due
+      this.floodCarry.clear()
+      this.saveEvents()
+    }
+    if (day === undefined) { this.setPhase(this.phase.id); return }
+    const minutesPerDay = this.clock?.minutesPerDay ?? null
+    this.setPhase(`day:${day}`)
+    this.setClock(minutesPerDay, day, Date.now())
   }
+
+  /** The Market Stock built again from scratch at the current league day (the mod's /letrade rebuild). */
+  rebuild(now = Date.now()): void { this.setDay(Math.max(1, this.leagueDayAt(now)), true, now) }
 
   /** A named phase (phases.json) or any league day ("day:12", "12"): the market is regenerated for it. */
   setPhase(id: string): void {
@@ -478,8 +528,9 @@ export class Market {
 
   // ---- market time (the League Clock for players: /letrade day, speed, time reset) ----
   /** Market time now: the league day, its phase, and how fast it runs (x real time; 0 = stopped). */
-  timeNow(now = Date.now()): { day: number; phase: string; label: string; speed: number } {
-    return { day: this.leagueDayAt(now), phase: this.phase.id, label: this.phase.label, speed: this.clock ? 1440 / this.clock.minutesPerDay : 0 }
+  timeNow(now = Date.now()): { day: number; phase: string; label: string; speed: number; filling?: number } {
+    return { day: this.leagueDayAt(now), phase: this.phase.id, label: this.phase.label, speed: this.clock ? 1440 / this.clock.minutesPerDay : 0,
+      ...(this.filling ? { filling: this.filling.done / this.filling.total } : {}) }
   }
   /** Market time runs `speed` times real time from the current day (1 = a league day per real day; 0 stops it). */
   setSpeed(speed: number, now = Date.now()): void {
@@ -535,7 +586,7 @@ export class Market {
       if (o.seller || o.game || !this.offers.has(o.id) || this.reservation(o.id, now)) continue
       n--
       this.living.revalued++
-      const fair = this.fairValue(o.item)
+      const fair = this.offerFair(o)
       const r = fair / o.fairValueChaos
       if (!(Number.isFinite(r) && r > 0) || Math.abs(Math.log(r)) < Math.log(1 + cfg.threshold)) continue
       o.fairValueChaos = fair
@@ -551,7 +602,7 @@ export class Market {
   }
 
   // ---- sales log (dev: who bought what at which price) ----
-  /** The last sales of every kind, newest last (in memory, LE_SALES_LOG entries, default 500). */
+  /** The last sales of every kind, newest last (in memory, the last SALES_CAP). */
   readonly salesLog: SaleLogEntry[] = []
   private logSale(o: Offer, buyer: string, kind: SaleLogEntry['kind'], now = Date.now()): void {
     const it = o.item
@@ -563,7 +614,7 @@ export class Market {
     })
     this.store?.sale(this.salesLog[this.salesLog.length - 1])
     this.history.record(it, o.priceChaos, now)
-    const cap = salesCap()
+    const cap = SALES_CAP
     if (this.salesLog.length > cap) this.salesLog.splice(0, this.salesLog.length - cap)
   }
 
@@ -591,7 +642,7 @@ export class Market {
       const day = this.clock.day0 + (now - this.clock.t0) / (this.clock.minutesPerDay * 60_000)
       if (day - this.phase.leagueDay >= 0.05) this.advanceTo(day)
     }
-    this.restockCarry += (this.phase.restockPerMinute * this.stockRatio() * elapsedMs) / 60_000
+    this.restockCarry += (this.restockPerMinute() * elapsedMs) / 60_000
     const cap = Math.round(this.stockTarget() * 1.1)
     // Count once per tick (each added offer is one more), not once per restocked offer: O(n) instead of O(n x k).
     let count = this.restockCarry >= 1 ? this.generatedCount() : 0
@@ -599,7 +650,6 @@ export class Market {
       this.restockCarry -= 1
       if (count < cap) { this.addGenerated(now); count++ }
     }
-    if (process.env.LE_ALL_UNIQUES === '1') this.ensureAllUniques(now)
     this.revalue(now, elapsedMs)
     this.save(now)
   }
@@ -802,15 +852,19 @@ export class Market {
       .sort((a, b) => a.indexedAt - b.indexedAt)
     if (!offers.length) return null
     const W = 12, H = 12
-    const tabs: { name: string; used: boolean[][]; items: MerchantWindowItem[] }[] = []
+    // A map seller's tabs: "Tier 1" .. "Tier 16", then "Special"; a full one goes on in "Tier 5 (2)".
+    const mapSeller = offers[0].merchant!.kind === 'maps'
+    const tabs: { group: string; name: string; used: boolean[][]; items: MerchantWindowItem[] }[] = []
     const skipped: string[] = []
-    const place = (w: number, h: number) => {
-      for (const t of tabs) for (let x = 0; x + w <= W; x++) for (let y = 0; y + h <= H; y++) {
+    const place = (group: string, w: number, h: number) => {
+      for (const t of tabs) if (t.group === group) for (let x = 0; x + w <= W; x++) for (let y = 0; y + h <= H; y++) {
         let free = true
         for (let j = y; j < y + h && free; j++) for (let i = x; i < x + w && free; i++) if (t.used[j][i]) free = false
         if (free) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) t.used[j][i] = true; return { t, x, y } }
       }
-      const t = { name: `Merchant Tab ${tabs.length + 1}`, used: Array.from({ length: H }, () => Array<boolean>(W).fill(false)), items: [] as MerchantWindowItem[] }
+      const n = tabs.filter(t => t.group === group).length
+      const name = mapSeller ? (n ? `${group} (${n + 1})` : group) : `Merchant Tab ${tabs.length + 1}`
+      const t = { group, name, used: Array.from({ length: H }, () => Array<boolean>(W).fill(false)), items: [] as MerchantWindowItem[] }
       tabs.push(t)
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) t.used[j][i] = true
       return { t, x: 0, y: 0 }
@@ -818,9 +872,10 @@ export class Market {
     for (const o of offers) {
       let spec: GiveSpec
       try { spec = toGiveSpec(o.item) } catch (e) { if (e instanceof SpecError) { skipped.push(e.message); continue } throw e }
-      const { t, x, y } = place(o.item.w, o.item.h)
+      const { t, x, y } = place(mapSeller ? mapTabOf(o.item) : '', o.item.w, o.item.h)
       t.items.push({ offerId: o.id, x, y, w: o.item.w, h: o.item.h, price: o.price, spec, name: [o.item.name, o.item.baseType].filter(Boolean).join(' ') })
     }
+    if (mapSeller) tabs.sort((a, b) => MAP_TABS.indexOf(a.group) - MAP_TABS.indexOf(b.group))
     return { character: offers[0].merchant!.character, account: offers[0].merchant!.account, tabs: tabs.map(({ name, items }) => ({ name, items })), skipped }
   }
 

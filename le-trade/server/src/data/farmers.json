@@ -1,8 +1,10 @@
 {
- "_note": "Farmers (domain/farmers.ts): players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start). Mirror-tier and expert crafts: doubleInfluenceChance = of the influenced ones, how many get a second influence; synthesisedChance = how many are synthesised instead, with synthImplicits [min, max] implicits; upToMirrors = the asking floor runs from minDivines up to that many Mirrors of Kalandra, priceSkew > 1 keeps most near minDivines. The Delver and minion crafter list Delve-only minion bases (+1 to maximum number of Spectres body armours, +1 Raise Spectre boots: items/extra-mods.json). Gamble sellers list unidentified uniques with big roll ranges (Watcher's Eye, Megalomaniac, Thread of Hope ...) and unidentified ilvl 84+ cluster jewels in bulk: `unid` lists them unidentified, `bulk` [min, max] copies at one price. Maven crafters elevate one to three influence mods (crafting.maven.elevate: weights by count). Abyss jewel crafters list their best abyss jewels; `overfill` makes a share of them hold 5 or 6 affixes, which the game never allows, labelled as bugged.",
+ "_note": "Farmers (domain/farmers.ts): crafting.<skill>.stage (2026-12-02, tiered generation): the crafter makes items of that stage (stages.json), best of stageTries, instead of the best of `tries` random rares (600 valuations for one mirror-tier listing). players who run one kind of content and list what it drops, or who craft. share = how much of the market's new listings come from farmers at all; each farmer's weight = how many of them there are (fromDay: they start then). A farmer lists one of its items, picked by weight: unique (one of names, a dearer one more often with pick 'dear'), base (a Normal base of names at item level 83-86, or rarity 'rare'), rare (a rare of category, best of tries by Build Demand, with mods forced onto it, optional ilvl and perfect rolls) or crafted (a crafter's rare: crafting[skill]). crafting: tries = rares made per one kept (the best by Build Demand), influenceChance / fracturedChance / perfect (top rolls), ilvl, markup = asking price x [min, max] on Fair Value (a name that sells), and minDivines = [min, max] divines the crafter asks at least (mirror-tier items). A farmer's listings carry its label on the site. The lists of boss and Heist uniques come from LocalExile's world.db (drop_boss_items, heist_curio_rewards). A freshly filled market makes its farmers' listings with a third of the tries (a faster start). Mirror-tier and expert crafts: doubleInfluenceChance = of the influenced ones, how many get a second influence; synthesisedChance = how many are synthesised instead, with synthImplicits [min, max] implicits; upToMirrors = the asking floor runs from minDivines up to that many Mirrors of Kalandra, priceSkew > 1 keeps most near minDivines. The Delver and minion crafter list Delve-only minion bases (+1 to maximum number of Spectres body armours, +1 Raise Spectre boots: items/extra-mods.json). Gamble sellers list unidentified uniques with big roll ranges (Watcher's Eye, Megalomaniac, Thread of Hope ...) and unidentified ilvl 84+ cluster jewels in bulk: `unid` lists them unidentified, `bulk` [min, max] copies at one price. Maven crafters elevate one to three influence mods (crafting.maven.elevate: weights by count). Abyss jewel crafters list their best abyss jewels; `overfill` makes a share of them hold 5 or 6 affixes, which the game never allows, labelled as bugged.",
  "share": 0.3,
  "crafting": {
   "novice": {
+   "stage": "earlyEnd",
+   "stageTries": 1,
    "tries": 4,
    "markup": [
     0.9,
@@ -10,6 +12,8 @@
    ]
   },
   "skilled": {
+   "stage": "midEnd",
+   "stageTries": 2,
    "tries": 15,
    "influenceChance": 0.3,
    "fracturedChance": 0.1,
@@ -23,6 +27,8 @@
    ]
   },
   "expert": {
+   "stage": "lateEnd",
+   "stageTries": 3,
    "tries": 120,
    "influenceChance": 0.6,
    "fracturedChance": 0.25,
@@ -46,6 +52,8 @@
    ]
   },
   "mirror": {
+   "stage": "endgame",
+   "stageTries": 5,
    "tries": 600,
    "influenceChance": 0.85,
    "fracturedChance": 0.3,
@@ -72,6 +80,8 @@
    "priceSkew": 2.5
   },
   "maven": {
+   "stage": "lateEnd",
+   "stageTries": 3,
    "tries": 60,
    "influenceChance": 1,
    "ilvl": [

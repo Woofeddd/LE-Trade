@@ -28,18 +28,12 @@ Item and currency icons (game art) are the only third-party files: they are fetc
 | `PORT` / `HOST` | 3000 / 0.0.0.0 | Server address (0.0.0.0 = reachable over LAN) |
 | `LE_SEED` | 1337 | Seed of the Market Stock |
 | `LE_DB` | server/le-trade.db | SQLite file (Profiles, inventories, Listings) |
-| `LE_RATES_FILE` / `LE_RATES_URL` | – | liveeconomy `rates.json` (file or e.g. `http://localhost:6114/rates.json`) |
-| `LE_RATES_LEAGUE` | Current from the file | League within the rates file |
-| `LE_LEAGUE` | Allflame | League name in the trade API |
-| `LE_ALL_UNIQUES` | 1 | `0`: do not keep every unique on sale |
+| `LE_RATES_FILE` | – | liveeconomy `rates.json` (the mod sets it); its current league |
 | `LE_BRIDGE` | simulated | `localexile`: purchases go into the game (character = profile name) through the waypoint-tools mod |
 | `LE_LOCALEXILE_DIR` | `C:/Games/LocalExile 3.29.0/LocalExile` | the LocalExile folder (its `data/waypoint-tools/`) |
-| `LE_DAY` | – | Dev: start at any league day (e.g. `7.5`); days between the named phases are interpolated |
-| `LE_DAY_MINUTES` | – | Dev: League Clock, real minutes per league day (the day runs on by itself) |
 | `LE_MARKET_CONSOLE` | on with `npm run dev`, else off | `1`: opens the Market console window on start (one per port); `0`: never. The mod always sets `0` (a development tool, not part of a release) |
 | `LE_STOCK_SCALE` | 1 | market size: every phase lists this many times its offers, restocks that much faster and lists that many more copies of each unique (the mod sets it from "Market size", default 4) |
 | `LE_MAX_OFFERS` / `LE_TICK_SECONDS` / `LE_REVALUE_MINUTES` | – | performance: cap of generated offers, market tick, living market round (the mod sets them from its settings) |
-| `LE_SALES_LOG` | 500 | Dev: how many recent sales the sales log keeps (in memory) |
 
 ## Editable tables (`server/src/data`, restart to apply)
 
@@ -49,15 +43,15 @@ Item and currency icons (game art) are the only third-party files: they are fetc
 - `items/gems.json`, `items/forbidden.json`: skill/support gems and Forbidden notables from client.db, generated:
   `npm run import:gems -w server -- "<LocalExile>\data"`
 - `generation.json`: Generation Engine shares (affix count, influence, fractured, crafted, corrupted)
-- `valuation.json`: Valuation Matrix (grades A/C/B, tier factors, synergies); unique pricing: `uniqueRangesDiv` (chase-unique [min, max] in divines per phase), `uniqueSmoothingDays`, `unpricedUniqueCapChaos`
+- `valuation.json`: least price, meta bases, the hybrid model's influence/fracture/Veiled factors; unique pricing: `uniqueRangesDiv` (chase-unique [min, max] in divines per phase), `uniqueSmoothingDays`, `unpricedUniqueCapChaos`
 - `phases.json`: League Phases (price level, quality, stock size, demand)
 - `selling.json`: sale limits (min/max wait, expiry, tick)
 - `buyers.json`: Buyer Types: share over the league day, tag preferences, Willingness to Pay, upgrade bar, wealth, strategy
 - `sellers.json`: Seller Types: asking factor, repricing, demand-aware pricing
 - `feedback.json`: supply feedback (generation and Fair Value follow demand, damped) and oversupply (faster repricing, seller exit)
 - `currencies.json`: currencies, fallback rates, starting wallet
-- `builds.json`: Build Demand, how rares are priced when `valuation.json` `rareModel` is `builds` (the default): per slot, what a great item has (total life, total resistances, energy shield, spell suppression, +gem levels, weapon pDPS/eDPS ...), and Build Profiles (life and resistances, energy shield caster, crit attacker, spell caster, damage over time, minions, magic find, physical/elemental attacker, caster weapons) that weigh them; an item is worth what its best builds pay. `rareModel: "matrix"` goes back to the grade/tier matrix. Tune with `npx tsx scripts/calib-builds.ts week4 30000 --top` (`--fit` suggests exponent and base values)
-- `valuation.json` `uniqueRolls`, `uniqueLinks`, `corruptionImplicits`: a unique's own copy against poe.ninja's typical one: roll quality (perfect rolls fetch a premium), 5 and 6 links, corruption implicits and double corruption (`scripts/calib-uniques.ts`). `generation.json` `uniqueCorruptedChance`, `uniqueCorruptOutcomes`, `doubleCorruptChance`: how many listed uniques a player corrupted
+- Normal, Magic and Rare items are priced by Cost-to-Recreate (`domain/valuation-c2r.ts`, `items/craft-db.json`): what the cheapest craft path to the mods a buyer searches for costs at the league day, with demand, brick and payoff rules; steps LocalExile cannot do yet are marked and priced higher (`valuation.json` `c2r`). `rare-matrix.json` holds the stat classes for every mod, the build archetypes and their weights and the crafting-base floors it uses. `stages.json`: the market lists items as a player of a progression stage would sell them, the stage drawn by league day (`domain/stage-gen.ts`). `server/scripts/bench-rare-valuation.ts` (reference items) and `server/scripts/check-rare-market.ts` (1000 generated items per phase, with gates) check it
+- `valuation.json` `uniqueRolls`, `uniqueLinks`, `corruptionImplicits`: a unique's own copy against poe.ninja's typical one: roll quality (perfect rolls fetch a premium), 5 and 6 links, corruption implicits and double corruption. `generation.json` `uniqueCorruptedChance`, `uniqueCorruptOutcomes`, `doubleCorruptChance`: how many listed uniques a player corrupted
 - `farmers.json`: Farmers, a share of the new listings: Heist farmers (replicas, experimented bases), Delvers (Delve and Abyss uniques, abyss jewels), boss rushers and uber boss killers (pinnacle uniques from LocalExile's drop tables), Legion 5-way farmers (timeless jewels), Blighters, minion gear crafters (+1 Raise Spectre Elder boots, +2 minion helmets ...) and crafters from hobby to mirror-tier (the best of many rares they made, perfect rolls and a name that sells). Each listing shows its farmer on the site (`scripts/farmers.ts`)
 - `events.json`: Market events: build spikes (a streamer's unique), skill spikes (a gem), nerfs, supply floods and meta shifts (rares with a mod tag) that move Fair Value, demand and supply for some hours, rising to a peak and fading
 
@@ -80,7 +74,7 @@ npm run le -w server -- clock 2 [day]     # 1 league day = 2 real minutes; "cloc
 npm run le -w server -- state
 ```
 
-`npm run le` talks to `http://localhost:3000`; the mod-started server is on 3100: `--url http://localhost:3100` or `LE_TRADE_URL`.
+`npm run le` talks to `http://localhost:3000`; the mod-started server is on 3100: `--url http://localhost:3100`.
 
 ## Known limitations
 

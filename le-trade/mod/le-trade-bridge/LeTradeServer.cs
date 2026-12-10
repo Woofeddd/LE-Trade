@@ -14,16 +14,19 @@ sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan
     int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
     int AltArtOneIn = 3333, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100,
     int MarketSpeed = 1, int ReasonMinChaos = 10, string Performance = "normal", int MemoryLimitMb = 0, int HistoryDays = 7,
-    bool ClientRateLimitOff = true)
+    bool ClientRateLimitOff = true, bool Overlay = true, bool OverlayClipboardWatch = false,
+    int MaxRestock = 0)
 {
-    /// <summary>What the Performance profile sets; Custom takes the advanced values as they are.</summary>
-    public Tuned Effective => Performance.ToLowerInvariant() switch
+    /// <summary>What the Performance profile sets; Custom takes the advanced values as they are. "Max market offers" caps
+    /// every profile's offers (a profile never lists more than it).</summary>
+    public Tuned Effective => (Performance.ToLowerInvariant() switch
     {
         "low" => new Tuned(MaxOffers: 15000, MarketSize: 1, TickSeconds: 10, RevalueMinutes: 30, MemoryLimitMb: 768, HistoryDays: 3),
         "high" => new Tuned(MaxOffers: 100000, MarketSize: 4, TickSeconds: 5, RevalueMinutes: 10, MemoryLimitMb: 0, HistoryDays: 7),
         "custom" => new Tuned(MaxOffers, MarketSize, TickSeconds, RevalueMinutes, MemoryLimitMb, HistoryDays),
         _ => new Tuned(MaxOffers: 40000, MarketSize: 2, TickSeconds: 5, RevalueMinutes: 15, MemoryLimitMb: 0, HistoryDays: 7),
-    };
+    }) is var t && MaxOffers > 0 && MaxOffers < t.MaxOffers ? t with { MaxOffers = MaxOffers } : t;
+
 
     /// <summary>The performance settings as one value: a running server with other ones is restarted (LeTradeServer.Ensure).</summary>
     public string Tuning
@@ -32,7 +35,7 @@ sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan
         {
             var t = Effective;
             return FormattableString.Invariant(
-                $"{t.MaxOffers}/{t.TickSeconds}/{t.RevalueMinutes}/{t.MarketSize}/{t.MemoryLimitMb}/{t.HistoryDays}/{AltArtOneIn}/{ReflectedOneIn}/{BuggedOneIn}/{FarmerPercent}/{CrafterPercent}/{MarketSpeed}/{ReasonMinChaos}");
+                $"{t.MaxOffers}/{t.TickSeconds}/{t.RevalueMinutes}/{t.MarketSize}/{t.MemoryLimitMb}/{t.HistoryDays}/{AltArtOneIn}/{ReflectedOneIn}/{BuggedOneIn}/{FarmerPercent}/{CrafterPercent}/{MarketSpeed}/{ReasonMinChaos}/c2r/{MaxRestock}");
         }
     }
 }
@@ -140,6 +143,8 @@ sealed class LeTradeServer
         info.Environment["LE_CLOCK_SPEED"] = _choices.MarketSpeed.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_REASON_MIN_CHAOS"] = _choices.ReasonMinChaos.ToString(CultureInfo.InvariantCulture);
         info.Environment["LE_REVALUE_MINUTES"] = tuned.RevalueMinutes.ToString(CultureInfo.InvariantCulture);
+        // The cap on new listings a minute (market.ts). Normal/Magic/Rare items are priced by Cost-to-Recreate only.
+        info.Environment["LE_MAX_RESTOCK"] = Math.Max(0, _choices.MaxRestock).ToString(CultureInfo.InvariantCulture);
         // The rates liveeconomy publishes to the Gateway (ExchangeRateStore.File); without them LE.trade uses poe.ninja's.
         string rates = Path.GetFullPath(Path.Combine("data", "currency-exchange-rates.json"));
         if (File.Exists(rates)) info.Environment["LE_RATES_FILE"] = rates;
@@ -275,7 +280,7 @@ sealed class LeTradeServer
     /// crashes. Its handle is kept in the AppDomain, not in this load's statics, because a mod reload must neither close it
     /// (that would end the server) nor make a second one.
     /// </summary>
-    static class Job
+    internal static class Job
     {
         const string Slot = "le-trade-bridge.server-job";
 

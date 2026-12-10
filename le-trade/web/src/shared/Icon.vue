@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Small line icons drawn for LE.trade (24x24, stroke = currentColor).
-defineProps<{ name: 'search' | 'history' | 'settings' | 'about' | 'plus' | 'down' | 'up' | 'close' | 'refresh' | 'copy' | 'target' | 'bag' | 'check' | 'chart' | 'coins' }>()
+defineProps<{ name: 'search' | 'history' | 'settings' | 'about' | 'plus' | 'down' | 'up' | 'close' | 'refresh' | 'copy' | 'target' | 'bag' | 'check' | 'chart' | 'coins' | 'mirror' | 'scroll' }>()
 </script>
 
 <template>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <template v-if="name === 'search'"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5.5 5.5" /></template>
     <template v-else-if="name === 'history'"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></template>
     <template v-else-if="name === 'settings'"><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></template>
@@ -20,5 +20,7 @@ defineProps<{ name: 'search' | 'history' | 'settings' | 'about' | 'plus' | 'down
     <template v-else-if="name === 'check'"><path d="m5 12 5 5 9-10" /></template>
     <template v-else-if="name === 'coins'"><ellipse cx="9" cy="7" rx="5.5" ry="2.5" /><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" /><path d="M9.5 15.4c.9 1.2 3 2.1 5.5 2.1 3 0 5.5-1.1 5.5-2.5v-4c0-1.4-2.5-2.5-5.5-2.5" /><path d="M20.5 15v4c0 1.4-2.5 2.5-5.5 2.5S9.5 20.4 9.5 19v-3.6" /></template>
     <template v-else-if="name === 'chart'"><path d="M4 4v16h16" /><path d="m7 15 4-4 3 3 5-6" /></template>
+    <template v-else-if="name === 'mirror'"><ellipse cx="12" cy="10.5" rx="6" ry="7.5" /><path d="M9.5 7.5 13 11M11 6l3.5 3.5M12 18v3.5M9 21.5h6" /></template>
+    <template v-else-if="name === 'scroll'"><path d="M7 4h11a2 2 0 0 1 2 2v1h-3" /><path d="M17 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1h10v1" /><path d="M7 4a2 2 0 0 0-2 2v11M9 9h5M9 12.5h5" /></template>
   </svg>
 </template>

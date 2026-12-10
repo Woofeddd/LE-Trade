@@ -8,7 +8,7 @@ In game, the Trade Market panel searches the same market, and Faustus's Currency
 at Path of Exile 3.29 (Allflame) prices for the market's league day, each item a little different per league
 (see Faustus's Currency Exchange below).
 
-Works with LocalExile's development build (`main` from commit `b46345409`); v0.6.1-beta is not supported. LocalExile is
+Works with LocalExile's development build (`main` at commit `c23dcebab`, after v0.7.2-beta); older builds are not supported. LocalExile is
 not part of LE.trade: get it yourself. The in-game Trade Market framing, "Leave Hideout" and Ctrl + click with a price
 into a merchant tab are LocalExile's own there. The mod turns off the game client's Trade Market rate limit (5 bytes of
 `Client\Game.patched.exe`, setting `clientRateLimitOff`): see [CLIENT-PATCH.md](../../../CLIENT-PATCH.md).
@@ -23,8 +23,10 @@ The market, listings and database stay in `data\mods\le-trade-bridge` and `data\
 | `port` | 3100 | `http://localhost:<port>/` |
 | `openBrowser` | true | `/letrade` opens the default browser (only for a player on this computer) |
 | `lan` | false | listen on every address instead of 127.0.0.1 (advanced) |
+| `overlay` | true | starts the price-check overlay (Ctrl+D over an item in game) with the market |
 | `performance` | normal | Low end / Normal / High end / Custom: sets max offers, market size, tick, living market round, server memory limit and price history days (table below) |
-| `maxOffers` | 100000 | Custom only (advanced): caps the generated offers of every League Phase (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
+| `maxOffers` | 100000 | caps the generated offers of every League Phase on top of the Performance profile (the lower value wins; Custom uses it as is) (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
+| `maxRestock` | 0 | most new listings a minute (`LE_MAX_RESTOCK`); 0 = the League Phase's pace |
 | `marketSize` | 4 | Custom only (advanced): how many players list (`LE_STOCK_SCALE`) |
 | `tickSeconds` | 5 | Custom only (advanced): market tick in seconds (`LE_TICK_SECONDS`, overrides `selling.json`) |
 | `revalueMinutes` | 10 | Custom only (advanced): living market round in minutes, 0 = off (`LE_REVALUE_MINUTES`, overrides `selling.json` `living`) |
@@ -34,7 +36,27 @@ The market, listings and database stay in `data\mods\le-trade-bridge` and `data\
 | `asyncWindow` | true | Faustus's "Purchase Items" opens the game's Merchant window; off: the plain vendor window (advanced) |
 | `clientRateLimitOff` | true | changes 5 bytes of `Client\Game.patched.exe` at the next start so the client's own Trade Market rate limit never locks; off puts the original bytes back ([CLIENT-PATCH.md](../../../CLIENT-PATCH.md)) |
 
-A change to port, LAN or the performance settings restarts the LE.trade server.
+A change to port, LAN, the performance settings, the pricing model or the market settings restarts the LE.trade server.
+
+In game:
+
+| Command | |
+|---|---|
+| `/letrade` | opens LE.trade in the browser |
+| `/letrade time` | the market's league day and time speed |
+| `/letrade day <n> [fresh]` | jumps to league day n; `fresh` builds the market for it from scratch |
+| `/letrade speed <x>`, `pause`, `resume` | market time at x real time, stopped, running again |
+| `/letrade time reset [fresh]` | back to day 1 |
+| `/letrade rebuild` | the market stock built again from scratch at today's day |
+| `/letrade reset confirm` | a new league from day 1: new league roll, market, sales log, price history and events; wallets, the site's inventory and own listings stay |
+
+Building a market takes a while on a big one: 125,000 offers (High end, late league) take about 40 s on a Ryzen 7 9800X3D
+(one core); a weaker CPU takes longer. The market builds in the background: the site and the game answer at once, the
+offers appear as they are made, `/letrade time` and the site's header show "Market building: N%", and a restart in the
+middle carries on where it stopped.
+
+Bought items come into the game through this mod, which builds what LocalExile's `/item_give` cannot: skill and support
+gems (21/20 and corrupted ones too, and Awakened supports, which LocalExile no longer drops) and tinctures. A Valdo Map comes without its reward: LocalExile has no data for it.
 
 | Performance | Max offers | Market size | Tick | Living market | Memory limit | Price history |
 |---|---|---|---|---|---|---|

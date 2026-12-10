@@ -158,8 +158,9 @@ test('explicit lines follow the stat description order, merge equal stats, and h
     const lines = j.explicitMods as string[], hashes = j.extended.hashes.explicit as [string, number[]][], ext = j.extended.mods.explicit as { tier: string }[]
     const shown = displayLines(explicitOf(it), it.baseType)
     assert.deepEqual(lines, shown.map(l => l.text))
-    // hashes: one per line that has a stat id, in line order, each naming mods that exist
-    assert.deepEqual(hashes.map(h => h[0]), shown.filter(l => l.trade).map(l => l.trade))
+    // hashes: one per line (id "" where the site has no stat, never null), in line order, each naming mods that exist
+    assert.equal(hashes.length, lines.length)
+    assert.deepEqual(hashes.map(h => h[0]), shown.map(l => l.trade ?? ''))
     for (const [, idx] of hashes) for (const i of idx) assert.ok(ext[i], `${it.baseType}: hash points at mod ${i}`)
     if (hashes.some(h => h[1].length > 1)) merged++
   }

@@ -1,40 +1,22 @@
 // Fair Value of an item in chaos at a League Phase.
-// Rares: Valuation Matrix (ADR 0001). Uniques: real poe.ninja price at the phase's league day.
+// Normal, magic and rare items: Cost-to-Recreate (valuation-c2r.ts, items/craft-db.json). Uniques: real poe.ninja price at the phase's league day.
+// Gems: poe.ninja price of their variant.
 import { valuation as V } from './data.ts'
-import { basePriceAt, clusterBasePriceAt, findUnique, forbiddenPriceAt, ninja, seriesAt, smoothedAt, uniquePriceAt } from './ninja.ts'
+import { basePriceAt, findUnique, forbiddenPriceAt, ninja, seriesAt, smoothedAt, uniquePriceAt } from './ninja.ts'
 import { gemPriceAt } from './gems.ts'
+import { mapPrice } from './maps.ts'
+import { miscPrice } from './misc.ts'
 import { league } from './league.ts'
-import { baseByName, catalogBases, catalogMods, catalogUniques, searchStats, uniqueByName } from './catalog.ts'
-import type { Grade, Item, Phase, Slot } from './types.ts'
-import { buildTable, buildValueChaos } from './builds.ts'
+import { catalogMods, catalogUniques, uniqueByName } from './catalog.ts'
+import type { Item, Phase } from './types.ts'
 import { curation, valueWithReasons } from './reasons.ts'
+import { estimateCostToRecreate } from './valuation-c2r.ts'
+import { timelessValue } from './timeless.ts'
+import { uniqueUsePremium } from './usage.ts'
+import { adjustFactor } from './price-adjust.ts'
 
-const hashOf = (id: string) => id.slice(id.indexOf('.') + 1)
-/** Grades by stat hash per slot: gradeTexts resolved through the official stat list, then explicit grades. */
-const gradeByHash = new Map<string, Map<string, Grade>>()
-const byText = new Map<string, string[]>()
-for (const g of searchStats) if (g.id === 'explicit') for (const e of g.entries) { if (!byText.has(e.text)) byText.set(e.text, []); byText.get(e.text)!.push(hashOf(e.id)) }
+
 const X = V as any
-/** Synergies (ADR 0001): each required part is a stat text (all its hashes, local or global) or a trade id. */
-const synergies = (V.synergies as any[]).map(s => ({
-  ...s, parts: ((s.requireTexts ?? s.require) as string[]).map(t => new Set(byText.get(t) ?? [hashOf(t)])),
-}))
-{
-  for (const [slot, gs] of Object.entries((V as any).gradeTexts ?? {}) as [string, Record<string, string[]>][]) {
-    const m = new Map<string, Grade>()
-    for (const grade of ['C', 'A'] as Grade[]) for (const t of gs[grade] ?? []) for (const h of byText.get(t) ?? []) m.set(h, grade)
-    gradeByHash.set(slot, m)
-  }
-  for (const [slot, g] of Object.entries(V.grades)) for (const [id, grade] of Object.entries(g)) {
-    if (!gradeByHash.has(slot)) gradeByHash.set(slot, new Map())
-    gradeByHash.get(slot)!.set(hashOf(id), grade)
-  }
-}
-
-export function gradeOf(item: Item, statId: string): Grade {
-  if (item.slot === 'unique') return 'B'
-  return gradeByHash.get(item.slot)?.get(hashOf(statId)) ?? 'B'
-}
 
 /** Phase-dependent value of `table` for a category: the longest matching prefix, else 1. */
 export function categoryFactor(table: Record<string, number> | undefined, category: string | undefined): number {
@@ -44,15 +26,31 @@ export function categoryFactor(table: Record<string, number> | undefined, catego
   return v
 }
 
+/** Fair Value with the manual price factors (price-adjust.ts) on top. */
 export function fairValueChaos(item: Item, phase: Phase): number {
+  const f = adjustFactor(item)
+  const v = rawFairValue(item, phase)
+  return f === 1 ? v : Math.max(V.minPriceChaos, Math.round(v * f))
+}
+
+function rawFairValue(item: Item, phase: Phase): number {
   // Gems: poe.ninja price of their variant (level / quality / corrupted) at the league day.
   // League meta (league.ts): this league's builds make some gems, uniques and item categories dearer than in Allflame.
+  // Maps (maps.ts): a fixed price by tier; a Valdo Map its reward unique's.
+  if (item.map) return Math.max(V.minPriceChaos, mapPrice(item, u => rawFairValue(u, phase), phase.leagueDay))
+  // Corpses, embers, fragments, logbooks ... (misc.ts): their price on the league day.
+  if (item.misc) return Math.max(V.minPriceChaos, Math.round(miscPrice(item, phase.leagueDay) ?? V.minPriceChaos))
   if (item.rarity === 'gem') return Math.max(V.minPriceChaos, Math.round((gemPriceAt(item, phase.leagueDay) ?? V.minPriceChaos) * league().priceFactor(item.name)))
   // Unidentified uniques: the unique's own art shows (item-json.ts, as in the game), so buyers know which unique it is
   // and pay for its rolls' chance (curation.json gambleFactor x the unique's typical price). Valuing them as the mean of
   // every unique on the base listed unidentified Magebloods (Heavy Belt) for about 8c.
+  // Uniques on sale before poe.ninja listed them this league (league.ts launch): dearer the earlier. One builds wear
+  // (usage.ts) costs up to +30 % more while it is scarce: at league start or while it has hardly turned up yet.
+  const uName = item.name.replace(/^Foulborn /, '')
+  const early = item.rarity === 'unique' ? league().uniquePremium(uName, phase.leagueDay)
+    * uniqueUsePremium(uName, league().uniqueAvailability(uName, uniqueByName.get(uName)?.weight, phase.leagueDay), phase.leagueDay) : 1
   if (item.rarity === 'unique' && item.identified === false) {
-    const typical = baseFairValue({ ...item, identified: undefined }, phase) * league().priceFactor(item.name.replace(/^Foulborn /, ''))
+    const typical = baseFairValue({ ...item, identified: undefined }, phase) * league().priceFactor(item.name.replace(/^Foulborn /, '')) * early
     return Math.max(V.minPriceChaos, Math.round(typical * (curation.gambleFactor ?? 1)))
   }
   // Unidentified rares are bought as bases (a gamble on the hidden mods): the poe.ninja base price.
@@ -62,7 +60,10 @@ export function fairValueChaos(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(baseFairValue({ ...item, rarity: 'normal', mods: [] }, phase) * (X.unidRareFactor ?? 1)))
   }
   // Uniques carry real market prices already; the phase's category scale is for generated rares and bases.
-  const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) : categoryFactor(phase.categoryPriceScale, item.category) * league().categoryFactor(item.category)
+  // Rares scale by the league day in Cost-to-Recreate itself (currency prices of the day); this league's category factor
+  // (league.ts) applies.
+  const scale = item.rarity === 'unique' ? league().priceFactor(item.name.replace(/^Foulborn /, '')) * early
+    : league().categoryFactor(item.category)
   const base = baseFairValue(item, phase) * scale
   // poe.ninja prices a typical copy: its rolls, links and corruption move a unique's price from there.
   // Special listings (specials.ts): alternate art and bugged items sell to collectors above what their mods are worth.
@@ -76,7 +77,7 @@ export function fairValueChaos(item: Item, phase: Phase): number {
 
 /** What this copy of a unique is worth against a typical one (`typical`, poe.ninja's price): roll quality, links, corruption. */
 export function uniqueCopyValue(item: Item, typical: number, phase: Phase): number {
-  let v = typical * rollFactor(item, typical) * corruptionFactor(item)
+  let v = typical * rollFactor(item, typical) * corruptionFactor(item) * (timelessValue(item, X.timeless)?.factor ?? 1)
   v += linkValue(item, phase)
   return v
 }
@@ -92,7 +93,8 @@ export function rollQuality(item: Item): number | null {
   for (const g of u.groups ?? []) for (const o of g.options) ranges.set(o.mod, undefined)
   let sum = 0, n = 0
   for (const m of [...(item.implicits ?? []), ...(item.mods ?? [])]) {
-    if (m.mutated || !ranges.has(m.id)) continue
+    // A timeless jewel's seed is not a roll quality: timeless.ts prices it by what it does.
+    if (m.mutated || !ranges.has(m.id) || m.id.startsWith('UniqueJewelAlternateTreeInRadius')) continue
     const r = ranges.get(m.id), def = catalogMods.get(m.id)
     m.values.forEach((v, i) => {
       const x = r?.[String(i)] ?? (def?.stats[i] ? [def.stats[i].min, def.stats[i].max] as [number, number] : undefined)
@@ -171,94 +173,6 @@ function baseFairValue(item: Item, phase: Phase): number {
     return Math.max(V.minPriceChaos, Math.round(Math.min(X.unpricedUniqueCapChaos ?? 300, 1.5 / Math.pow(w, 1.1)) * phase.priceScale))
   }
   if (item.slot === 'unique') return V.minPriceChaos
-  // Normal crafting bases: by item level on the best bases (ilvl 86 > 85 > 84), else vendor value.
-  if (item.rarity === 'normal') {
-    // poe.ninja's crafting base price (item level 82-86, by influence) when it lists the base.
-    const ninjaBase = basePriceAt(item.baseType, Object.keys(item.influences ?? {}), item.ilvl, phase.leagueDay)
-    if (ninjaBase != null) return Math.max(V.minPriceChaos, Math.round(ninjaBase))
-    const cb = X.craftBase ?? {}
-    const base = baseByName.get(item.baseType)
-    const top = (base?.dropLevel ?? 0) >= 60
-    const f = (cb.ilvlFactors ?? []).find((x: { minIlvl: number }) => item.ilvl >= x.minIlvl)?.factor ?? 0
-    // Within its category, the highest bases (by drop level) are the ones crafters buy: rank 1, 2, 3 … get rankFactors.
-    const rank = base ? catalogBases.filter(b => b.category === base.category && b.dropLevel > base.dropLevel).length : 99
-    const rf = (cb.rankFactors ?? [])[rank] ?? 1
-    return Math.max(V.minPriceChaos, Math.round((top ? (cb.chaos ?? 1) * f * rf : 0) * (V.metaBases.includes(item.baseType) ? V.metaBaseFactor : 1) * phase.priceScale))
-  }
-  // Cluster jewels: number of notables, fewer passives on Large (8) / Medium (4) are the sought ones.
-  if (item.category === 'jewel.cluster') {
-    const cj = X.cluster ?? {}
-    // Each notable multiplies the value; the notables builds look for (metaNotables, by mod id without the
-    // AfflictionNotable prefix) count more.
-    const meta = new Set<string>(cj.metaNotables ?? [])
-    const notableValue = (item.mods ?? []).filter(m => m.id.startsWith('AfflictionNotable'))
-      .reduce((v, m) => v * (meta.has(m.id.slice(17).replace(/_+$/, '')) ? cj.metaNotableFactor ?? cj.notableFactor ?? 3 : cj.notableFactor ?? 3), 1)
-    // JewelExpansionPassiveNodes holds [theme row, passive count] (older items: [count]).
-    const pn = item.enchants?.find(e => e.id === 'JewelExpansionPassiveNodes') ?? item.enchants?.[0]
-    const passives = pn ? pn.values[pn.values.length - 1] : 0
-    const size = item.baseType.split(' ')[0]
-    const low = (size === 'Large' && passives === 8) || (size === 'Medium' && passives === 4)
-    // The enchanted base is worth what poe.ninja paid for it (theme, size, passives at this league day); notables add to it.
-    const themeLine = pn?.lines.find(l => l.text.startsWith('Added Small Passive Skills grant: '))?.text
-    const basePrice = themeLine ? clusterBasePriceAt(themeLine, item.baseType, passives, phase.leagueDay) : null
-    const mods = (cj.baseChaos?.[size] ?? 1) * notableValue * (low ? cj.lowPassivesFactor ?? 1 : 1) * phase.priceScale
-    return Math.max(V.minPriceChaos, Math.round((basePrice ?? 0) + mods))
-  }
-  const affixes = affixesOf(item)
-  let price: number
-  // Build Demand (builds.ts, valuation.json rareModel "builds"): what the builds that would wear it pay, from its totals,
-  // key mods and weapon DPS. Slots builds.json does not price (jewels, flasks) and legacy items use the Valuation Matrix.
-  const builds = X.rareModel === 'builds' && item.mods && buildTable.baseChaos[item.slot as Slot] ? buildValueChaos(item).chaos : 0
-  if (builds > 0) price = builds
-  else {
-    let score = 0
-    for (const a of affixes) {
-      const tf = V.tierFactor[a.tier - 1] ?? V.tierFactor[V.tierFactor.length - 1]
-      // Hybrid mods (two stats) count by their best line, a little more than a single stat.
-      score += V.gradeWeights[a.grade ?? gradeOf(item, a.id)] * tf * (a.crafted ? X.craftedFactor ?? 0.35 : 1) * (a.hashes.length > 1 ? X.hybridFactor ?? 1 : 1)
-    }
-    price = (V.baseValueChaos[item.slot as Slot] ?? 0) * Math.pow(score, V.scoreExponent)
-    for (const syn of synergies) {
-      if (syn.slot !== item.slot) continue
-      const ok = syn.parts.every((hs: Set<string>) => affixes.some(a => a.hashes.some(h => hs.has(h)) && a.tier <= syn.requireMaxTier))
-      if (ok) price *= syn.factor
-    }
-  }
-  if (item.meta || V.metaBases.includes(item.baseType)) price *= V.metaBaseFactor
-  const ilvl = V.ilvlFactors.find(f => item.ilvl >= f.minIlvl)
-  if (ilvl) price *= ilvl.factor
-  const prefixes = affixes.filter(a => a.kind === 'prefix').length
-  const suffixes = affixes.length - prefixes
-  if (prefixes < 3 || suffixes < 3) price *= V.openAffixBonus
-
-    if (item.influences) price *= Math.pow(X.influenceFactor ?? 1, Object.keys(item.influences).length)
-  if (item.fractured && affixes.some(a => a.fractured && a.tier <= 2 && gradeOf(item, a.id) === 'A')) price *= X.fracturedFactor ?? 1
-  if (item.corrupted) price *= X.corruptedFactor ?? 1
-  // Implicits players pay for: eldritch (by tier), synthesis (by grade), a Labyrinth enchant, an unrevealed Veiled affix.
-  const implicits = item.implicits ?? []
-  if (item.eldritch) for (const m of implicits) price *= (X.eldritchTierFactor ?? [])[m.tier - 1] ?? 1
-  if (item.synthesised) for (const m of implicits) price *= m.lines.some(l => l.trade && gradeOf(item, 'explicit' + l.trade.slice(l.trade.indexOf('.'))) === 'A') ? X.synthesisedAFactor ?? 1 : X.synthesisedFactor ?? 1
-  if (item.enchants?.length) price *= X.enchantFactor ?? 1
-  if (item.veiled) price *= X.veiledFactor ?? 1
-  price *= phase.priceScale
-  return Math.max(V.minPriceChaos, Math.round(price))
-}
-
-/** Rares buyers want: a strong core affix (uniques have no affixes and use the base demand). */
-export function hasStrongCoreAffix(item: Item): boolean {
-  return affixesOf(item).some(a => a.tier <= 2 && gradeOf(item, a.id) === 'A')
-}
-
-/** Explicit affixes as (trade stat id, kind, tier); legacy items carry them directly. */
-type Affix = { id: string; hashes: string[]; grade?: Grade; kind: string; tier: number; crafted?: boolean; fractured?: boolean }
-function affixesOf(item: Item): Affix[] {
-  if (item.mods) return item.mods.filter(m => !m.veiled).map(m => {
-    const traded = m.lines.filter(l => l.trade).map(l => l.trade!)
-    const hashes = [...new Set(traded.map(hashOf))]
-    // The line with the best grade decides (a hybrid "Life + Armour" counts as Life).
-    const order: Grade[] = ['A', 'B', 'C']
-    const best = traded.slice().sort((a, b) => order.indexOf(gradeOf(item, a)) - order.indexOf(gradeOf(item, b)))[0]
-    return { id: best ?? m.id, hashes, grade: best ? gradeOf(item, best) : undefined, kind: m.kind, tier: m.tier, crafted: m.crafted, fractured: m.fractured }
-  })
-  return (item.affixes ?? []).map(a => ({ ...a, hashes: [hashOf(a.id)] }))
+  // Normal, magic and rare items (crafting bases, jewels, flasks, clusters included): Cost-to-Recreate.
+  return estimateCostToRecreate(item, phase).fairChaos
 }

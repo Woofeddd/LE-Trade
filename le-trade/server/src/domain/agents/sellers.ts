@@ -17,7 +17,11 @@ export function pickSeller(rng: Rng, day: number): SellerTypeDef {
 /** Asking price factor on Fair Value; uniques and gems have a known price, so sellers stray less. */
 export function askingFactor(rng: Rng, t: SellerTypeDef, item: Item): number {
   const known = item.rarity === 'unique' || item.rarity === 'gem'
-  return t.factor.mu * rng.logNormal(t.factor.sigma * (known ? sellerTable.knownMarketSigma : 1))
+  const f = t.factor.mu * rng.logNormal(t.factor.sigma * (known ? sellerTable.knownMarketSigma : 1))
+  // Upper cap (sellers.json factor.max / maxNormal for white bases): a 5x clueless ask is noise on live, but in a
+  // local market a 25 Div white bow at the top of a sorted search reads as a bug (Neon 2026-12-02 0725).
+  const max = item.rarity === 'normal' ? t.factor.maxNormal ?? t.factor.max : t.factor.max
+  return max !== undefined ? Math.min(max, f) : f
 }
 
 /** Demand-aware asking (sellers.json demandPricing): (reference / expected minutes at Fair Value)^elasticity, clamped.

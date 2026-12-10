@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LE.trade's "Autoprice" tables by hand or as an offline check (see Program.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LeceAssetPipeline Condition="'$(LeceAssetPipeline)' == ''">E:\LocalExile\lece\repo\src\LocalExile.Client.Cli\bin\Release\net10.0\LocalExile.Client.AssetPipeline.dll</LeceAssetPipeline>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="LocalExile.Client.AssetPipeline" HintPath="$(LeceAssetPipeline)" />
+    <Reference Include="OozSharp" HintPath="$([System.IO.Path]::GetDirectoryName('$(LeceAssetPipeline)'))\OozSharp.dll" />
+    <Compile Include="..\..\mod\le-trade-client\AutopriceTables.cs" />
+  </ItemGroup>
+</Project>

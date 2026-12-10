@@ -42,6 +42,7 @@ export class WaypointToolsGiver implements ItemGiver {
     let spec
     try { spec = toGiveSpec(item) } catch (e) { if (e instanceof SpecError) return { ok: false, message: e.message }; throw e }
     if (spec.unique) return { ok: false, message: 'uniques can only be delivered by the le-trade-bridge mod (not built yet)' }
+    if (spec.gem) return { ok: false, message: 'gems can only be delivered by the le-trade-bridge mod: buy it in game (Travel to Hideout)' }
     if (!(await this.available())) return { ok: false, message: 'LocalExile is not running (waypoint-tools mod not loaded)' }
 
     const id = randomUUID()
@@ -249,5 +250,41 @@ export class GamePlayers {
   async at(address: string): Promise<GamePlayer[]> {
     const a = normalAddress(address)
     return (await this.all()).filter(p => normalAddress(p.address) === a)
+  }
+}
+
+/**
+ * What happens in game, as the mod reports it (data/mods/le-trade-bridge/events/<time>-<id>.json, LeTradeBridgeMod.Emit):
+ * each event goes to `take` once, in the order written, and its file is removed.
+ */
+export class EventFeed {
+  private readonly dir: string
+  private timer: NodeJS.Timeout | null = null
+
+  constructor(localExileDir: string, private take: (e: { type: string } & Record<string, unknown>) => void, private log: (m: string) => void = () => {}) {
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'events')
+  }
+
+  start(intervalMs = 1000): void {
+    this.timer = setInterval(() => void this.poll().catch(e => this.log(`events: ${(e as Error).message}`)), intervalMs)
+    this.timer.unref()
+  }
+
+  stop(): void { if (this.timer) clearInterval(this.timer) }
+
+  async poll(): Promise<number> {
+    let files: string[]
+    try { files = (await readdir(this.dir)).filter(f => f.endsWith('.json')).sort() } catch { return 0 }
+    let n = 0
+    for (const f of files) {
+      const file = join(this.dir, f)
+      let e: { type?: string } & Record<string, unknown>
+      try { e = JSON.parse(await readFile(file, 'utf8')) } catch { continue } // being written: next look
+      await rm(file, { force: true })
+      if (typeof e.type !== 'string') continue
+      try { this.take(e as { type: string } & Record<string, unknown>) } catch (err) { this.log(`event ${f}: ${(err as Error).message}`) }
+      n++
+    }
+    return n
   }
 }

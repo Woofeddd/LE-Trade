@@ -35,7 +35,11 @@ test('generated gems are priced poe.ninja variants and render as gems', () => {
     assert.equal(j.frameType, 4)
     assert.ok(j.properties.some((p: { name: string }) => p.name === 'Level'))
   }
-  assert.throws(() => toGiveSpec(generateGem(rng, week4)!), /gems cannot be given/)
+  // The game item: the le-trade-bridge mod makes the gem by name, level and quality (/item_give refuses gems).
+  const g = generateGem(rng, week4)!
+  const spec = toGiveSpec(g)
+  assert.deepEqual(spec.gem, { name: g.name, level: g.gem!.level, quality: g.quality ?? 0 })
+  assert.equal(spec.states?.includes('corrupted') ?? false, !!g.corrupted)
 })
 
 test('an unidentified unique is worth about the unique (its art shows which one), and hides its mods', () => {

@@ -17,4 +17,12 @@ release/
 /CHANGELOG.md
 /HANDOFF.md
 /docs/
+/talk/
+/rewrite/
 /.claude/
+
+# Rust build output of the price-check overlay host
+le-trade/overlay-host/target/
+
+# Raw build scrapes (44 MB); scripts/import-build-demand.ts turns them into data/build-demand.json
+le-trade/server/src/data/builds/

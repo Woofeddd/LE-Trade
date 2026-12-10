@@ -3,7 +3,7 @@
 // count; open, the conversations on the left (Global, then DMs, newest first; a dot when the other side is online) and
 // the open conversation on the right. A name in the global channel opens a DM with them; "New" starts one by name.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { chat, dmChannel, GLOBAL, markRead, openDm, saveUi, send, startChat, unreadTotal } from './chat'
+import { chat, GLOBAL, markRead, openDm, saveUi, send, startChat, unreadTotal } from './chat'
 import { PROFILE_RE, requireProfile, session, toast } from './session'
 
 const text = ref('')
@@ -74,12 +74,12 @@ onMounted(() => { startChat(); if (chat.open) void scrollDown(true) })
     </button>
     <section v-else class="chat-win" aria-label="Market chat">
       <header class="chat-head">
-        <span class="chat-title">Market Chat</span>
+        <span class="chat-title">Market chat</span>
         <span class="chat-online">{{ chat.online.length }} online</span>
         <button type="button" class="chat-x" title="Close" @click="toggle">&times;</button>
       </header>
       <div v-if="!session.profile" class="chat-empty">
-        <p>{{ session.auth ? 'Log in to chat.' : 'Choose a profile to chat.' }}</p>
+        <p>{{ session.auth ? 'Log in to chat' : 'Choose a profile to chat' }}</p>
         <button type="button" class="btn btn-brown" @click="requireProfile()">{{ session.auth ? 'Log in' : 'Choose profile' }}</button>
       </div>
       <div v-else class="chat-body">
@@ -114,20 +114,20 @@ onMounted(() => { startChat(); if (chat.open) void scrollDown(true) })
 <style>
 .chat-dock { position: fixed; right: 16px; bottom: 16px; z-index: 700; }
 .chat-fab {
-  display: flex; align-items: center; gap: 8px; padding: 8px 18px; color: var(--text-light);
-  font: 600 16px var(--font-title); letter-spacing: 0.08em;
-  background: linear-gradient(180deg, #3a2c16, #1a130a); border: 1px solid #6b5a3a; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8);
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; color: var(--text-light);
+  font: 16px var(--font-caps);
+  background: var(--brown-bg); border: 1px solid var(--brown-border); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.12s var(--ease);
 }
-.chat-fab:hover { filter: brightness(1.2); }
-.chat-badge { min-width: 18px; padding: 0 5px; color: #fff; background: #b02a2a; border-radius: 9px; font: bold 11px/18px var(--font-body); text-align: center; letter-spacing: 0; }
+.chat-fab:hover { background: var(--brown-hover); }
+.chat-badge { min-width: 18px; padding: 0 4px; color: #fff; background: #8e2f26; border-radius: 9px; font: 11px/18px var(--font-body); text-align: center; }
 .chat-win {
   display: flex; flex-direction: column; width: 440px; height: 480px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
-  border: 1px solid #4a3f2c; background: linear-gradient(180deg, #17130d, #0b0907);
-  box-shadow: inset 0 0 0 3px #000, inset 0 0 0 4px #2c2519, 0 8px 30px rgba(0, 0, 0, 0.85);
+  border: 1px solid #3a3226; background: #100f0d; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
 }
-.chat-head { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: linear-gradient(180deg, #3a2c16, #1a130a); border-bottom: 1px solid #6b5a3a; }
-.chat-title { color: var(--text-light); font: 600 17px var(--font-title); letter-spacing: 0.08em; }
-.chat-online { color: #4dc64d; font-size: 11px; }
+.chat-head { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 8px 0 12px; background: #1a1712; border-bottom: 1px solid var(--brown-border); }
+.chat-title { color: var(--text-light); font: 18px var(--font-caps); }
+.chat-online { color: var(--text-muted); font-size: 12px; }
 .chat-x { margin-left: auto; padding: 0 4px; color: var(--text); background: none; border: 0; font-size: 22px; line-height: 1; }
 .chat-x:hover { color: var(--text-light); }
 .chat-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1; color: #8b7a5e; font-family: var(--font-caps); font-size: 16px; }
@@ -140,18 +140,18 @@ onMounted(() => { startChat(); if (chat.open) void scrollDown(true) })
 .chat-conv:hover { background: rgba(90, 56, 6, 0.3); }
 .chat-conv.active { color: #fff; background: rgba(90, 56, 6, 0.55); }
 .chat-conv-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.chat-new { color: #4aa3df; }
-.chat-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #444; }
-.chat-dot.on { background: #4dc64d; box-shadow: 0 0 5px #4dc64d; }
+.chat-new { color: var(--link); }
+.chat-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #444; }
+.chat-dot.on { background: var(--ok); }
 .chat-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .chat-sub { padding: 5px 8px; color: var(--text-light); font: 15px var(--font-caps); border-bottom: 1px solid #1f1a12; }
 .chat-list { flex: 1; overflow-y: auto; padding: 6px 8px; font-size: 12px; line-height: 1.45; }
 .chat-msg { margin-bottom: 3px; color: var(--text-bright); overflow-wrap: anywhere; }
-.chat-time { margin-right: 5px; color: #5e5545; font-size: 10px; }
-.chat-from { color: #e8c547; font-weight: bold; }
-.chat-msg.mine .chat-from { color: #4aa3df; }
+.chat-time { margin-right: 4px; color: var(--text-muted); font-size: 11px; }
+.chat-from { color: var(--text-light); }
+.chat-msg.mine .chat-from { color: var(--link); }
 .chat-text { white-space: pre-wrap; }
-.chat-dim { color: #7f735e; }
+.chat-dim { color: var(--text-muted); }
 .chat-none { padding: 20px 4px; text-align: center; }
 .chat-form { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px; border-top: 1px solid #2c2519; }
 .chat-input { flex: 1; height: auto; min-height: 40px; resize: none; font: 13px var(--font-body); }

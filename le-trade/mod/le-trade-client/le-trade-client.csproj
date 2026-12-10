@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The client half for LECE (LocalExile Client Extender): the "LE.trade prices" tab in LECE's ImGui overlay. Built beside
+       the bridge (same output folder) when the LECE SDK is there; LECEs client host loads it from Client\Mods\le-trade-bridge\. -->
+  <PropertyGroup>
+    <ModId>le-trade-bridge</ModId>
+    <AssemblyName>le-trade-bridge.Client</AssemblyName>
+    <OutputPath>$(LocalExileDir)Mods\Binaries\$(ModId)\</OutputPath>
+    <OutputPath Condition="'$(ModOutput)' != ''">$(ModOutput)</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only the client SDK: the server assemblies of Directory.Build.props do not exist in the game client. -->
+    <Reference Remove="@(Reference)" />
+    <Reference Include="LocalExile.Client.Sdk" HintPath="$(LeceSdk)" Private="false" />
+    <None Remove="mod.json" />
+    <None Remove="settings.json" />
+    <EmbeddedResource Include="autoprice-icon.dds" LogicalName="autoprice-icon.dds" />
+  </ItemGroup>
+  <!-- The client half as LECE loads it: <output>\client\ holds the DLL, settings.json (the MapHack switches LECE's mod menu
+       shows) and the bridge's mod.json without its server dependencies (the client loader would refuse them). A build
+       into a LocalExile folder (no ModOutput) also puts it into <LocalExile>\Client\Mods\le-trade-bridge\. -->
+  <Target Name="LeceClientFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <ClientDir>$(OutputPath)client\</ClientDir>
+      <ClientManifest>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\le-trade-bridge\mod.json')), '"depends":\s*\[[^\]]*\]', '"depends": []'))</ClientManifest>
+    </PropertyGroup>
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll;settings.json" DestinationFolder="$(ClientDir)" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(ClientDir)mod.json" Lines="$(ClientManifest)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <ClientFiles Include="$(ClientDir)*" />
+    </ItemGroup>
+    <Copy Condition="'$(ModOutput)' == '' and '$(LocalExileRoot)' != ''" SourceFiles="@(ClientFiles)"
+          DestinationFolder="$(LocalExileDir)Client\Mods\$(ModId)\" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

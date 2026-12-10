@@ -35,6 +35,8 @@ export interface MarketState {
   restockCarry: number
   /** Travel to Hideout reservations: [offer id, buyer, until]. */
   reservations?: [string, string, number][]
+  /** Saved during a background fill: the listings it still has to make (on restart it goes on). */
+  filling?: number
 }
 
 let key: string | undefined
@@ -96,6 +98,8 @@ export class StockStore {
   /** The whole generated stock is replaced (new phase, new league, other build). */
   clear(): void { this.cleared = true; this.put.clear(); this.gone.clear() }
   sale(e: SaleLogEntry): void { this.sales.push(e) }
+  /** Forgets the sales log (a new league). */
+  clearSales(): void { this.sales = []; this.db.exec('DELETE FROM sales_log') }
   get pending(): number { return this.put.size + this.gone.size + this.sales.length + (this.cleared ? 1 : 0) }
 
   /** Writes everything buffered and the state in one transaction; `buyerOf`: the Buyer Type that takes an offer at its

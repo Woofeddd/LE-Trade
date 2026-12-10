@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
+import { valuation } from './data.ts'
 
 export interface NinjaUnique {
   name: string; base: string; variant: string; category: string; icon: string; w: number; h: number
@@ -23,7 +24,7 @@ export interface NinjaLeague {
 }
 export interface NinjaGem { name: string; variant: string; level: number; quality: number; corrupted: boolean; prices: (number | null)[] }
 
-const file = join(DATA_DIR, 'ninja', `${(process.env.LE_NINJA_LEAGUE ?? 'allflame').toLowerCase()}.json`)
+const file = join(DATA_DIR, 'ninja', 'allflame.json')
 export const ninja: NinjaLeague | null = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as NinjaLeague) : null
 
 const clampDay = (day: number) => Math.max(0, Math.min(day, (ninja?.days ?? 1) - 1))
@@ -52,9 +53,53 @@ function expand(points: (number | null)[], days: number): (number | null)[] {
   for (let i = 0; i < points.length; i += 2) out.fill(points[i + 1], points[i]!)
   return out
 }
+/**
+ * A crafting base's daily price, smoothed: poe.ninja lists few of most bases, so a day's price jumps (Focused Amulet
+ * 190 -> 462 -> 184 -> 443 -> 74 Div on consecutive days, Hypnotic Eye Jewel 0 -> 14 -> 5 Div). Days below 2% of the
+ * series' median count as missing (a near-empty listing, mostly at the first and last days), and each day takes the
+ * median of the known days within 4 on either side. Missing days stay missing (seriesAt bridges them).
+ */
+export function smoothBaseSeries(series: (number | null)[], radius = 4): (number | null)[] {
+  const known = series.filter((v): v is number => v != null && v > 0).sort((a, b) => a - b)
+  if (known.length < 3) return series
+  const floor = known[Math.floor(known.length / 2)] * 0.02
+  const clean = series.map(v => (v == null || v < floor ? null : v))
+  return clean.map((v, i) => {
+    if (v == null) return null
+    const w: number[] = []
+    for (let j = Math.max(0, i - radius); j <= Math.min(clean.length - 1, i + radius); j++) if (clean[j] != null) w.push(clean[j]!)
+    w.sort((a, b) => a - b)
+    return w.length % 2 ? w[(w.length - 1) / 2] : (w[w.length / 2 - 1] + w[w.length / 2]) / 2
+  })
+}
+
+/**
+ * The stash dump's Divine and Mirror prices have broken days (Neon's 3.29 macro analysis, 2026-12-01): the Mirror at
+ * 694c (3 Div) on days 58-62, 820c on day 38, the Divine at 204c on day 60 between 342c and 360c. poe.ninja's
+ * currency exchange history (<league>-exchange.json) runs clean through them. The Mirror takes the exchange's Mirror
+ * Shard x 20 on every day it has one; the Divine takes the exchange's Divine Orb on days the two differ by more than 1.5x.
+ */
+function repairCurrency(currency: Record<string, (number | null)[]>): void {
+  const exchange = file.replace(/\.json$/, '-exchange.json')
+  if (!existsSync(exchange)) return
+  const items = Object.values((JSON.parse(readFileSync(exchange, 'utf8')) as { items: Record<string, { name: string; price: (number | null)[] }> }).items)
+  const ref = (name: string) => items.find(i => i.name === name)?.price
+  const shard = ref('Mirror Shard'), divine = ref('Divine Orb')
+  if (shard && currency.mirror) currency.mirror = currency.mirror.map((v, i) => (shard[i] != null && shard[i]! > 0 ? shard[i]! * 20 : v))
+  if (divine && currency.divine) currency.divine = currency.divine.map((v, i) => {
+    const r = divine[i]
+    return v != null && r != null && r > 0 && (v / r > 1.5 || r / v > 1.5) ? r : v
+  })
+}
+
 if (ninja) {
+  repairCurrency(ninja.currency)
   for (const g of ninja.gems ?? []) g.prices = expand(g.prices, ninja.days)
-  for (const b of ninja.bases ?? []) { b.low = expand(b.low, ninja.days); b.high = expand(b.high, ninja.days) }
+  for (const b of ninja.bases ?? []) {
+    b.low = smoothBaseSeries(expand(b.low, ninja.days))
+    // Item level 86 is never cheaper than 82 (it rolls everything 82 does); smoothed apart, the two can cross.
+    b.high = smoothBaseSeries(expand(b.high, ninja.days)).map((v, i) => (v != null && b.low[i] != null ? Math.max(v, b.low[i]!) : v))
+  }
 }
 
 const byKey = new Map((ninja?.uniques ?? []).map(u => [`${u.name}|${u.base}|${u.variant}`, u]))
@@ -142,7 +187,18 @@ export function basePriceAt(base: string, influences: string[], ilvl: number, da
   const b = baseByKey.get(`${base}|${inf}`)
   const lo = seriesAt(b?.low, day), hi = seriesAt(b?.high, day)
   if (lo == null || hi == null) return null
-  return lo + (hi - lo) * Math.min(1, (ilvl - 82) / 4)
+  return capBase(base, influences.length > 0, lo + (hi - lo) * Math.min(1, (ilvl - 82) / 4), day)
+}
+
+/** Fun first (valuation.json baseCaps, 2026-12-02): live meta spikes of a 200k-player league (Crude Bow i86 620c, Focused
+ *  Amulet 170d) make bases unaffordable to experiment with in a solo game. Plain bases cost at most plainDiv Div,
+ *  influenced and premium bases (premium list) at most specialDiv Div. */
+function capBase(base: string, influenced: boolean, chaos: number, day: number): number {
+  const caps = valuation.baseCaps
+  if (!caps) return chaos
+  const div = seriesAt(ninja?.currency.divine, day) ?? 199
+  const capDiv = influenced || caps.premium.includes(base) ? caps.specialDiv : caps.plainDiv
+  return Math.min(chaos, capDiv * div)
 }
 
 const forbiddenByKey = new Map((ninja?.forbidden ?? []).map(f => [`${f.jewel}|${f.notable}`, f]))

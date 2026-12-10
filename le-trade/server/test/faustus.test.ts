@@ -1,7 +1,7 @@
 // Faustus's Currency Exchange at the 3.29 economy (faustus.ts): every listed item priced, ±10% per league, availability by day.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildRates, CHAOS, exchangeChaos, exchangeData, presence, rollFactor } from '../src/domain/faustus.ts'
+import { buildRates, CHAOS, exchangeChaos, exchangeData, hourlyVolume, LAUNCH_DAYS, LAUNCH_PREMIUM, launchPremium, rollFactor } from '../src/domain/faustus.ts'
 
 const data = exchangeData!
 const MIRROR = 'Metadata/Items/Currency/CurrencyDuplicate', DIVINE = 'Metadata/Items/Currency/CurrencyModValues'
@@ -36,17 +36,24 @@ test('the league roll keeps every price within ±10% of Allflame and differs bet
   assert.ok(Math.abs(r - 1) < 0.02, `shard x20 / orb = ${r}`)
 })
 
-test('nobody sells a Mirror on day 1; it turns up thin and is there every hour later', () => {
-  const mirror = data.items[MIRROR]
-  assert.equal(presence(mirror, 0, data), 0)
-  assert.equal(presence(mirror, 1, data), 0)
-  assert.equal(exchangeChaos(MIRROR, 1, 1), null)
-  assert.equal(presence(mirror, 60, data), 1)
-  const hours = (day: number) => Array.from({ length: 24 }, (_, h) => buildRates(day0 + h * 3_600_000, clock(day), 9, { historyHours: 0 })!.leagues[data.league][MIRROR]).filter(Boolean).length
-  assert.equal(hours(1), 0)
-  assert.equal(hours(60), 24)
-  // Divines trade from day 1, every hour.
-  assert.equal(presence(data.items[DIVINE], 1, data), 1)
+test('every item is on offer every hour from the first hour; launch prices are dear and fall to poe.ninja by day 3', () => {
+  const league = Object.keys(data.items).filter(id => data.items[id].league)
+  for (const day of [0, 0.5, 1, 2, 7, 60, 110]) for (const h of [0, 7, 19]) {
+    const offered = buildRates(day0 + h * 3_600_000, clock(day), 9, { historyHours: 0 })!.leagues[data.league]
+    assert.equal(Object.keys(offered).length, league.length, `day ${day} hour ${h}`)
+  }
+  assert.equal(launchPremium(0), LAUNCH_PREMIUM)
+  assert.ok(launchPremium(1) > 1.5 && launchPremium(2) > 1 && launchPremium(2) < launchPremium(1))
+  assert.equal(launchPremium(LAUNCH_DAYS), 1)
+  // A Mirror on day 0: its first Allflame price (day 3) times the premium; afterwards poe.ninja's run.
+  const mirror = data.items[MIRROR], first = mirror.price.find(v => v != null)!
+  const m0 = exchangeChaos(MIRROR, 0, 1)! / rollFactor(1, MIRROR, 0)
+  assert.ok(Math.abs(m0 / (first * LAUNCH_PREMIUM) - 1) < 1e-9, `${m0} vs ${first} x ${LAUNCH_PREMIUM}`)
+  const d40 = exchangeChaos(DIVINE, 40, 1)! / rollFactor(1, DIVINE, 40)
+  assert.ok(Math.abs(d40 / data.items[DIVINE].price[40]! - 1) < 1e-9)
+  // Chaos stays the unit; thin items still trade (a wide spread, not an empty shelf).
+  assert.equal(exchangeChaos(CHAOS, 0, 1), 1)
+  for (const id of league) assert.ok(hourlyVolume(data.items[id], 0, data) >= 1)
 })
 
 test('the rates file is what LocalExile reads: chaos 1, weekly volume, history in unix hours, Standard and the league', () => {

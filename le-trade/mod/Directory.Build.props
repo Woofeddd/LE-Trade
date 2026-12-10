@@ -7,6 +7,8 @@
     <LocalExileRoot Condition="'$(LocalExileRoot)' == ''">C:\Games\LocalExile 3.29.0\LocalExile</LocalExileRoot>
     <LocalExileDir>$([MSBuild]::EnsureTrailingSlash('$(LocalExileRoot)'))</LocalExileDir>
     <ModId>$(MSBuildProjectName.ToLowerInvariant())</ModId>
+    <!-- LECE's client SDK (built from LocalExile-ClientExtender), for the client half le-trade-client. -->
+    <LeceSdk Condition="'$(LeceSdk)' == ''">E:\LocalExile\lece\repo\src\LocalExile.Client.Sdk\bin\Release\net10.0\LocalExile.Client.Sdk.dll</LeceSdk>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -22,6 +24,7 @@
     <Reference Include="GameServer.Modding" HintPath="$(LocalExileDir)app\GameServer.Modding.dll" Private="false" />
     <Reference Include="GameServer.Gateway" HintPath="$(LocalExileDir)app\GameServer.Gateway.dll" Private="false" />
     <Reference Include="GameServer.Core" HintPath="$(LocalExileDir)app\GameServer.Core.dll" Private="false" />
+    <Reference Include="GameServer.Storage" HintPath="$(LocalExileDir)app\GameServer.Storage.dll" Private="false" />
     <Reference Include="Game" HintPath="$(LocalExileDir)Modules\Core\Game\bin\game.dll" Private="false" />
     <None Include="mod.json" CopyToOutputDirectory="PreserveNewest" />
     <None Remove="README.md" />

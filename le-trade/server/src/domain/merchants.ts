@@ -1,6 +1,6 @@
 // Simulated merchants: account and character names in the style players pick, and an online status.
 import type { Rng } from './rng.ts'
-import type { Merchant } from './types.ts'
+import type { Item, Merchant } from './types.ts'
 
 const FIRST = ['Shadow', 'Dark', 'Grim', 'Frost', 'Storm', 'Blood', 'Iron', 'Void', 'Ash', 'Ember', 'Silent', 'Lucky', 'Mad', 'Old', 'Pale',
   'Rogue', 'Salty', 'Sneaky', 'Spicy', 'Toxic', 'Wild', 'Zero', 'Cursed', 'Holy', 'Lazy', 'Crimson', 'Golden', 'Hollow', 'Night', 'Sun']
@@ -35,9 +35,12 @@ function characterName(rng: Rng, account: string): string {
   }
 }
 
-/** A pool of merchants; each sells several items, like real stash-tab sellers. */
+const MAP_SELLERS = 6
+
+/** A pool of merchants; each sells several items, like real stash-tab sellers. A few are map sellers (`kind: 'maps'`). */
 export class MerchantPool {
   private pool: Merchant[] = []
+  private mapSellers: Merchant[] = []
   constructor(private rng: Rng, size: number) {
     for (let i = 0; i < size; i++) {
       const account = accountName(rng)
@@ -45,8 +48,30 @@ export class MerchantPool {
       // Most offers that show up in a default search belong to online sellers; a share is AFK or offline.
       this.pool.push({ account, character: characterName(rng, account), status: r < 0.72 ? 'online' : r < 0.82 ? 'afk' : 'offline' })
     }
+    // Made after the pool, so the ordinary merchants keep their names. Map sellers are mostly online (a shop).
+    // Unique names: the Faustus window finds a merchant by character name.
+    const taken = new Set(this.pool.map(m => m.character.toLowerCase()))
+    while (this.mapSellers.length < MAP_SELLERS) {
+      const character = `${cap(rng.pick(SECOND))}Maps${rng.pick(['', '_AF', 'Shop', 'Atlas'])}`
+      if (taken.has(character.toLowerCase())) continue
+      taken.add(character.toLowerCase())
+      this.mapSellers.push({ account: accountName(rng), character, status: rng.next() < 0.9 ? 'online' : 'afk', kind: 'maps' })
+    }
   }
   /** Heavy-tailed: a few merchants list a lot, most list a little. */
   pick(): Merchant { return this.pool[Math.floor(this.pool.length * Math.pow(this.rng.next(), 2.2))] }
-  get all(): readonly Merchant[] { return this.pool }
+  /** The merchant of a listing: maps only at map sellers (the first ones list the most), the rest anywhere. */
+  pickFor(item: Item): Merchant {
+    if (item.category === 'map') return this.mapSellers[Math.floor(this.mapSellers.length * Math.pow(this.rng.next(), 1.5))]
+    return this.pick()
+  }
+  get all(): readonly Merchant[] { return [...this.pool, ...this.mapSellers] }
 }
+
+/** A map seller's tab for a map: "Tier 1" .. "Tier 16"; everything else (Valdo, Nightmare, unique, Originator, Blighted,
+ *  Blight-ravaged) "Special". */
+export function mapTabOf(item: Item): string {
+  const m = item.map
+  return m && !m.blight && !m.originator && item.rarity !== 'unique' && m.tier >= 1 && m.tier <= 16 ? `Tier ${m.tier}` : 'Special'
+}
+export const MAP_TABS = [...Array.from({ length: 16 }, (_, i) => `Tier ${i + 1}`), 'Special']

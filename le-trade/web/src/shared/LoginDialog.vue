@@ -55,17 +55,16 @@ onMounted(() => { void nextTick(() => first.value?.focus()) })
 <style>
 .ld-backdrop { position: fixed; inset: 0; z-index: 950; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
 .ld {
-  width: 380px; max-width: 100%; border: 1px solid #4a3f2c; background: linear-gradient(180deg, #17130d, #0b0907);
-  box-shadow: inset 0 0 0 3px #000, inset 0 0 0 4px #2c2519, 0 10px 40px #000;
+  width: 380px; max-width: 100%; border: 1px solid #3a3226; background: #100f0d; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
 }
-.ld-title { padding: 7px 0; text-align: center; color: var(--text-light); font: 600 20px var(--font-title); letter-spacing: 0.1em; background: linear-gradient(180deg, #3a2c16, #1a130a); border-bottom: 1px solid #6b5a3a; }
-.ld-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 16px; }
+.ld-title { padding: 8px 0; text-align: center; color: var(--text-light); font: 20px var(--font-caps); background: #1a1712; border-bottom: 1px solid var(--brown-border); }
+.ld-body { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; }
 .ld-text { margin: 0 0 6px; color: var(--text); font-size: 12px; }
 .ld-text b { color: var(--text-light); }
-.ld-label { color: #8b7a5e; font: 14px var(--font-caps); }
+.ld-label { color: var(--text); font: 14px var(--font-caps); }
 .ld-field { width: 100%; }
-.ld-error { margin: 4px 0 0; color: #e05555; font-size: 12px; }
+.ld-error { margin: 4px 0 0; color: var(--bad); font-size: 12px; }
 .ld-profiles { display: flex; flex-wrap: wrap; gap: 4px; }
 .ld-on { border-color: #c8a85c; color: #fff; }
-.ld-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.ld-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 </style>

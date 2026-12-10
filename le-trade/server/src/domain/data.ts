@@ -1,25 +1,42 @@
-// Loads the editable JSON tables in src/data (or LE_DATA_DIR). Edit and restart the server to apply.
+// Loads the editable JSON tables in src/data. Edit and restart the server to apply.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
-import type { Grade, Phase, Slot } from './types.ts'
+import type { Phase } from './types.ts'
 
 const dataDir = DATA_DIR
 const load = <T>(file: string): T => JSON.parse(readFileSync(join(dataDir, file), 'utf8')) as T
 
 export interface ValuationTable {
-  gradeWeights: Record<Grade, number>
-  tierFactor: number[]
-  scoreExponent: number
-  baseValueChaos: Record<Slot, number>
-  metaBaseFactor: number
   /** Base types buyers pay more for (best defences / implicit). */
   metaBases: string[]
-  ilvlFactors: { minIlvl: number; factor: number }[]
-  openAffixBonus: number
   minPriceChaos: number
-  grades: Record<Slot, Record<string, Grade>>
-  synergies: { name: string; slot: Slot; requireMaxTier: number; require: string[]; factor: number }[]
+  /** Cost-to-Recreate settings (valuation-c2r.ts). */
+  c2r?: {
+    /** Craft steps LocalExile can do (true) or not yet (false). */
+    localExile?: Partial<Record<'fossils' | 'veiledChaos' | 'harvestAugmentAfterMetamod' | 'harvestReforgeAfterLock' | 'eldritchSides' | 'awakenerOrb', boolean>>
+    /** Cost factor on a step LocalExile cannot do yet (default 1.5): the path stays priced, a playable one wins when close. */
+    unplayableSurcharge?: number
+    /** Blight anoint: factor on its three oils' cost (default 0.8). */
+    anoint?: { factor?: number }
+    /** Mod from a source (mod-sources.json): factor on its essence's / fossil's price, or chaos x the mod's utility for drops (Temple, Breach). */
+    modSources?: Partial<Record<'essence' | 'corruptedEssence' | 'fossil' | 'temple' | 'breach', { factor?: number; chaos?: number }>>
+    cluster?: { altSide?: number; wrongPassives?: number; regularFactor?: number; searchW?: number }
+    /** Fractured bases from drops: factor on their market term (self-fracturing stays the upper bound). */
+    fracture?: { marketFactor?: number }
+    /** Craft payoff floor: premium for 3 / 4 / 5+ strong mods on the softly damped search cost (knee, exp), at most maxLift x the market price,
+     *  fading to no lift between fadeDiv[0] and fadeDiv[1] Div of search cost. */
+    /** Tier ceiling: a rare with few good mods (useful, tier <= goodTier and in the top goodShare of its ladder) sells for at
+     *  most ceilingDiv[good mods] Divines; from ceilingDiv.length good mods on, no ceiling. */
+    tierCeiling?: { enabled?: boolean; goodUtility?: number; goodTier?: number; goodShare?: number; ceilingDiv?: number[] }
+    payoff?: { premium?: number[]; kneeDiv?: number; exp?: number; maxLift?: number; fadeDiv?: number[]; minSearchShare?: number }
+    buildDemand?: { enabled?: boolean; exp?: number; min?: number; max?: number }
+    slotBuyers?: { enabled?: boolean; exp?: number; refShare?: number }
+  }
+  /** Build usage (usage.ts): sale-rate factor, top bases by worn share, capped price lift on scarce worn uniques. */
+  usage?: { rateExp?: number; rateMin?: number; rateMax?: number; topBaseShare?: number; uniqueFullShare?: number; uniqueLift?: number; startDays?: number }
+  /** Price caps for bases (ninja.ts basePriceAt): plain bases plainDiv, influenced and premium bases specialDiv. */
+  baseCaps?: { plainDiv: number; specialDiv: number; premium: string[] }
   /** Awakened supports poe.ninja has no rows for: the template gem's series x a factor per gem (gems.ts). */
   awakenedGems?: { template: string; factor: [number, number] }
 }
@@ -76,7 +93,7 @@ export interface GenerationTable {
   influenceChance: number; influences: Record<string, number>
   corruptedChance: number; corruptImplicitChance: number; fracturedChance: number; craftedChance: number
   doubleInfluenceChance: number; eldritchChance: number; enchantChance: number; synthesisedChance: number; veiledChance: number; foulbornChance: number; magicChance: number; normalChance: number
-  unidRareChance?: number; unidUniqueChance?: number; gemShare?: number
+  unidRareChance?: number; unidUniqueChance?: number; gemShare?: number; mapShare?: number; miscShare?: number
   /** Uniques: share corrupted (x the phase's craftScale), what the Vaal Orb did, and the share of those corrupted twice. */
   uniqueCorruptedChance?: number; uniqueCorruptOutcomes?: { implicit: number; nothing: number; sockets: number }; doubleCorruptChance?: number
   veiledGenericWeight?: number; runeEnchantChance?: number; unveiledShare?: number; clusterThemes?: Record<string, number>
@@ -92,6 +109,7 @@ export const generation = load<GenerationTable>('generation.json')
 
 export interface SupplyTable {
   playerCurve: [number, number][]; campaignDays: number; uniqueRefWeight: number
+  launch: { premium: number; days: number; uniqueFloor: number }
   roll: { priceSigma: number; supplySigma: number; categorySigma: number; firstSeenSigma: number; retention: [number, number] }
 }
 export const supply = load<SupplyTable>('supply.json')
@@ -104,10 +122,12 @@ export interface BuyerTypeDef {
   id: string; label: string; share: DayCurve; fromDay?: number; activity?: number
   require?: string[]; requireAny?: string[]; exclude?: string[]; tagWeights?: Record<string, number>
   wtp: { mu: number; sigma: number }; upgradeBar: number | null; wealth: number; strategy?: string
+  /** false: this type ignores build usage (usage.ts saleUse), e.g. collectors buy rarity, not builds. */
+  usage?: boolean
 }
 export interface BuyerTable { baseRatePerMinute: number; resaleMinutes?: number; types: BuyerTypeDef[] }
 export interface SellerTypeDef {
-  id: string; label: string; share: DayCurve; factor: { mu: number; sigma: number }
+  id: string; label: string; share: DayCurve; factor: { mu: number; sigma: number; max?: number; maxNormal?: number }
   reprice: { afterHours: number; step: number; floor: number } | null
 }
 export interface SellerTable {

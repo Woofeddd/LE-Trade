@@ -113,8 +113,9 @@ export function priceGameItem(g: StashEntry['item'], id: string, ctx: Ctx): Pric
   }
   try {
     const item = fromGameItem(g, id)
-    const category = item.rarity === 'unique' ? 'Uniques' : item.rarity === 'rare' ? 'Rares' : 'Magic & Normal'
-    return { key: `i:${id}`, name: item.name, category, rarity: item.rarity ?? 'normal', each: fairValueChaos(item, ctx.market.phase), stack: 1, item }
+    // Corpses, embers, incubators, fragments ... (misc.ts): their own category, a stack counted whole.
+    const category = item.misc ? 'Other Items' : item.rarity === 'unique' ? 'Uniques' : item.rarity === 'rare' ? 'Rares' : 'Magic & Normal'
+    return { key: `i:${id}`, name: item.name, category, rarity: item.rarity ?? 'normal', each: fairValueChaos(item, ctx.market.phase), stack: item.misc ? stack : 1, item }
   } catch (e) {
     if (!(e instanceof GameItemError)) throw e
     const name = g.name ?? g.baseName ?? g.base ?? 'Unknown item'
@@ -245,6 +246,7 @@ export class WealthTracker {
   }
 
   /** A snapshot from the mod (StashFeed). */
+  allSnapshots(): StashSnapshot[] { return [...this.snapshots.values()] }
   setSnapshot(s: StashSnapshot): void { this.snapshots.set(`${s.account}@${s.league}`.toLowerCase(), s) }
 
   /** The snapshot of a Profile name: its account's or its character's, the most recently written if there are several. */

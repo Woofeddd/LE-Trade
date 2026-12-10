@@ -1,256 +1,66 @@
 {
-  "rareModel": "builds",
-  "_note": "Valuation Matrix (ADR 0001). price = baseValue[slot] * score^scoreExponent * synergy * baseFactors * phase.priceScale; score = sum(gradeWeight[grade] * tierFactor[tier-1]). Unlisted stats count as grade B. Calibrated 2026-11-24 on the 3.29 catalog (week4): p50 ~3c, p90 ~20c, p99 ~1.3 div, p99.9 ~4 div, max ~20 div. Re-check with: npm run calib -w server. gradeTexts: per slot, the official stat texts graded A or C (all others B); resolved to stat hashes at start, so explicit, crafted and fractured lines of a stat share a grade. craftedFactor scales a bench craft's contribution to the score; influenceFactor / fracturedFactor (fractured A-grade T1-2 affix) / corruptedFactor multiply the price. synergies: requireTexts are official stat texts (every hash with that text counts). hybridFactor: a two-stat mod over a single one. eldritchTierFactor: per eldritch implicit by its tier. synthesisedAFactor/synthesisedFactor: per synthesis implicit with/without an A-grade stat. enchantFactor/veiledFactor: Labyrinth enchant, unrevealed Veiled affix. craftBase: Normal top bases (dropLevel >= 60) by item level. cluster: cluster jewel = baseChaos[size] * notableFactor^notables (* lowPassivesFactor for 8-passive Large / 4-passive Medium). Double influence counts influenceFactor twice. craftBase.rankFactors: Normal bases by rank of drop level in their category (1st, 2nd, 3rd highest). cluster.metaNotables/metaNotableFactor: notables builds look for (AfflictionNotable<Id>) and their factor instead of notableFactor. Gems: poe.ninja price of their variant. Normal bases: poe.ninja crafting base price (item level 82-86, by influence) when listed, else craftBase. unidRareFactor: an unidentified rare = its poe.ninja base price (else craftBase) x factor. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. rareModel: 'builds' prices rares by Build Demand (builds.json: totals, key mods, weapon DPS, per build); 'matrix' by the grades and tiers above (jewels and flasks always use the matrix). Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), uniqueLinks (chaos a 5 or 6 link adds, x the phase's price scale), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice). awakenedGems: Awakened supports poe.ninja has no rows for (all but Empower/Enhance/Enlighten) get the template gem's price series x a factor per gem, log-uniform in factor [min, max] by the gem's name (gems.ts variantsOf; an estimate).",
-  "gradeWeights": {
-    "A": 10,
-    "C": 2.5,
-    "B": 1.2
-  },
-  "tierFactor": [
-    0.7,
-    0.49,
-    0.343,
-    0.2401,
-    0.1681,
-    0.1176,
-    0.0824,
-    0.0576,
-    0.0404
-  ],
-  "scoreExponent": 3.25,
-  "baseValueChaos": {
-    "boots": 0.0331,
-    "gloves": 0.0331,
-    "helmet": 0.0331,
-    "body": 0.0331,
-    "amulet": 0.0442,
-    "ring": 0.0331,
-    "belt": 0.0331,
-    "weapon": 0.0331,
-    "shield": 0.0331,
-    "quiver": 0.0331,
-    "jewel": 0.0442,
-    "flask": 0.0111
-  },
-  "metaBaseFactor": 1.5,
-  "ilvlFactors": [
-    {
-      "minIlvl": 86,
-      "factor": 1.3
-    },
-    {
-      "minIlvl": 84,
-      "factor": 1.15
-    }
-  ],
-  "openAffixBonus": 1.15,
+  "_note": "Fair Value of non-unique items is Cost-to-Recreate (domain/valuation-c2r.ts, items/craft-db.json; data/rare-matrix.json holds the build archetypes and mod profiles); this file keeps what the rest needs. minPriceChaos: the least any item is worth. metaBases: base types buyers pay more for. influenceFactor / fracturedFactor / veiledFactor: item-wide factors for influences (per influence), a fractured chase mod and an unrevealed Veiled affix. unidRareFactor: an unidentified rare = its poe.ninja base price x factor. Gems: poe.ninja price of their variant. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), uniqueLinks (chaos a 5 or 6 link adds, x the phase's price scale), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice). uniqueRangesDiv: chase uniques stay inside their typical league range (divines at the league day); uniqueSmoothingDays: days of poe.ninja smoothing; unpricedUniqueCapChaos: cap for a unique poe.ninja does not list. awakenedGems: Awakened supports poe.ninja has no rows for (all but Empower/Enhance/Enlighten) get the template gem's price series x a factor per gem, log-uniform in factor [min, max] by the gem's name (gems.ts variantsOf; an estimate).",
   "minPriceChaos": 1,
-  "grades": {
-    "boots": {
-      "explicit.stat_2250533757": "A",
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_3372524247": "C",
-      "explicit.stat_4220027924": "C",
-      "explicit.stat_1671376347": "C",
-      "explicit.stat_2923486259": "C",
-      "explicit.stat_3489782002": "C"
-    },
-    "gloves": {
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_3372524247": "C",
-      "explicit.stat_4220027924": "C",
-      "explicit.stat_1671376347": "C",
-      "explicit.stat_2923486259": "C",
-      "explicit.stat_3489782002": "C",
-      "explicit.stat_3261801346": "C"
-    },
-    "helmet": {
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_3489782002": "C",
-      "explicit.stat_3372524247": "C",
-      "explicit.stat_4220027924": "C",
-      "explicit.stat_1671376347": "C",
-      "explicit.stat_2923486259": "C",
-      "explicit.stat_587431675": "C"
-    },
-    "body": {
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_3489782002": "A",
-      "explicit.stat_3372524247": "C",
-      "explicit.stat_4220027924": "C",
-      "explicit.stat_1671376347": "C",
-      "explicit.stat_2923486259": "C"
-    },
-    "amulet": {
-      "explicit.stat_4283407333": "A",
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_587431675": "A",
-      "explicit.stat_2901986750": "C",
-      "explicit.stat_3489782002": "C",
-      "explicit.stat_4080418644": "C",
-      "explicit.stat_3261801346": "C",
-      "explicit.stat_328541901": "C"
-    },
-    "ring": {
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_2901986750": "C",
-      "explicit.stat_3372524247": "C",
-      "explicit.stat_4220027924": "C",
-      "explicit.stat_1671376347": "C",
-      "explicit.stat_2923486259": "C"
-    },
-    "belt": {
-      "explicit.stat_3299347043": "A",
-      "explicit.stat_3372524247": "C",
-      "explicit.stat_4220027924": "C",
-      "explicit.stat_1671376347": "C",
-      "explicit.stat_4080418644": "C",
-      "explicit.stat_2923486259": "C"
-    },
-    "weapon": {
-      "explicit.stat_1940865751": "A",
-      "explicit.stat_210067635": "A",
-      "explicit.stat_691932474": "C",
-      "explicit.stat_4080418644": "C",
-      "explicit.stat_3261801346": "C"
-    },
-    "shield": {},
-    "quiver": {},
-    "jewel": {},
-    "flask": {}
+  "baseCaps": {
+    "_note": "Fun first (Neon 2026-12-02 0725, part 1 #2): live meta spikes of a 200k-player league (Crude Bow i86 620c, Focused Amulet 34000c, Simplex 13000c at day 27) make experimenting with bases unaffordable in a solo game. Plain bases at most plainDiv Div (43 of 866 plain bases were above 150c), influenced and premium bases at most specialDiv Div.",
+    "plainDiv": 0.75,
+    "specialDiv": 25,
+    "premium": ["Focused Amulet", "Simplex Amulet", "Astrolabe Amulet", "Helical Ring", "Gloam Ring", "Dusk Ring", "Penumbra Ring", "Tenebrous Ring", "Cogwork Ring", "Geodesic Ring", "Formless Ring", "Manifold Ring", "Shadowed Ring", "Ornate Quiver"]
   },
-  "synergies": [
-    {
-      "name": "Life + Movement Speed boots",
-      "slot": "boots",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "#% increased Movement Speed"
-      ],
-      "factor": 3
+  "c2r": {
+    "buildDemand": {
+      "_note": "Build demand (scripts/import-build-demand.ts, build-demand.json from the pobarchives 3.29 Allflame scrape): demand x (mean top-3 build share of the item's mods / the slot's typical worn item)^exp, within [min, max].",
+      "enabled": true,
+      "exp": 0.5,
+      "min": 0.6,
+      "max": 1.4
     },
-    {
-      "name": "Movement Speed + Suppress boots",
-      "slot": "boots",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "#% increased Movement Speed",
-        "+#% chance to Suppress Spell Damage"
-      ],
-      "factor": 2
+    "slotBuyers": {
+      "_note": "Fewer buyers in a slot (build-demand.json, pobarchives 3.29 Allflame): share of the scraped builds wearing a rare there (rings: per ring slot). Below refShare, demand x (share/refShare)^exp; never above 1. Quivers 4 %, shields 29 %, amulets 40 %, belts 36 %.",
+      "enabled": true,
+      "exp": 0.35,
+      "refShare": 0.5
     },
-    {
-      "name": "Life + Suppress gloves",
-      "slot": "gloves",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "+#% chance to Suppress Spell Damage"
-      ],
-      "factor": 1.8
+    "tierCeiling": {
+      "_note": "Trader rule (Discord, 2026-12-08): one in-demand T1 mod does not make an item worth Divines; it takes 3-4 more wanted mods at T4 or better. A good mod: utility >= goodUtility in the item's archetype (or chase), not crafted, tier <= goodTier and within the top goodShare of its tier ladder (rounded up). An item with g good mods sells for at most ceilingDiv[g] Divines on its mods (implicits, fracture, base and implicit floors still apply after); from ceilingDiv.length good mods on, no ceiling. Good mods count for the archetype in which most of them are useful. Not for jewels, flasks, trinkets (one heist currency mod sells them), half-finished craft bases (one side done: crafters buy them), mirror candidates, items with a fractured chase mod, chase implicit, chase influence mod, mod-source mod (fossil, essence, Temple, Breach), Veiled or elevated mod.",
+      "enabled": true,
+      "goodUtility": 0.4,
+      "goodTier": 4,
+      "goodShare": 0.5,
+      "ceilingDiv": [0.3, 1, 1, 5]
     },
-    {
-      "name": "Life + Attack Speed gloves",
-      "slot": "gloves",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "#% increased Attack Speed"
-      ],
-      "factor": 1.6
+    "modSources": { "fossil": { "factor": 5 }, "temple": { "chaos": 40 }, "breach": { "chaos": 75 } },
+    "_note": "Cost-to-Recreate (domain/valuation-c2r.ts). localExile: craft steps the pinned LocalExile build can do. false = the step costs unplayableSurcharge times more: the market's 3.29 crafters can still do it (prices stay sane where LocalExile has no cheap path), but a path the player can repeat in LocalExile wins whenever it comes close (fun first: the player can beat the market with the tools they have). The price-check formula names the unplayable steps. Checked in LocalExile main c23dcebab (2026-12-04): fossils have no apply handler (ItemCatalog IsFossil only); Veiled Chaos and Awakener's Orb only drop; Harvest Augment refuses items with a metamod and Harvest Reforge refuses items with a prefix/suffix lock (HarvestCrafting.cs: ReforgeTag only takes Cannot Roll Attack/Caster); Eldritch Chaos/Exalt/Annul act as the plain orbs (no prefix/suffix side by dominance, CurrencyEffects.cs). Set true when LocalExile adds the step.",
+    "localExile": {
+      "fossils": false,
+      "veiledChaos": false,
+      "harvestAugmentAfterMetamod": false,
+      "harvestReforgeAfterLock": false,
+      "eldritchSides": false,
+      "awakenerOrb": false
     },
-    {
-      "name": "Life + Suppress body",
-      "slot": "body",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "+#% chance to Suppress Spell Damage"
-      ],
-      "factor": 1.8
+    "unplayableSurcharge": 1.5,
+    "cluster": {
+      "_note": "Cluster jewels (valuation-c2r.ts estimateClusterC2R, 2026-12-02): craft cost from the theme's own mod pool, the wanted notables (meta ones; with none, the others) one after another, Alteration spam for the rarest, then Regal and Exalted slams, each step paying for the failed tries of the next. altSide: share of Alteration rolls with a mod on the wanted side. wrongPassives: factor for a passive count buyers do not want (rare-matrix.json clusterRules). regularFactor: clusters without meta notables sell for this share of the craft cost. Stackers (35% effect) keep the Alteration/Fossil estimate (whole set at once). searchW: exact chain cost ^ searchW, as rares (buyers take similar notables; the exact chain put a 2-notable medium at 28d).",
+      "altSide": 0.75,
+      "wrongPassives": 0.25,
+      "regularFactor": 0.2,
+      "searchW": 0.8
     },
-    {
-      "name": "Life + Suppress helmet",
-      "slot": "helmet",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "+#% chance to Suppress Spell Damage"
-      ],
-      "factor": 1.6
+    "fracture": {
+      "_note": "Fractured bases from drops (fracturedBaseCostChaos): marketFactor on the drop-market term. Neon 2026-12-02 (talk 0705, section 4): the term was 1.5-2.2x under the week-4 ranges (T1 %phys 4.8d vs 7-13d, +1 gems 4.2d vs 6-11d, T1 suppress 1.6d vs 2-5d); self-fracturing (4 x base + Fracturing Orb + prep) stays the upper bound.",
+      "marketFactor": 1.8
     },
-    {
-      "name": "Phys + Attack Speed weapon",
-      "slot": "weapon",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "Adds # to # Physical Damage",
-        "#% increased Attack Speed"
-      ],
-      "factor": 4
-    },
-    {
-      "name": "Crit chance + Crit multi weapon",
-      "slot": "weapon",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "#% increased Critical Strike Chance",
-        "+#% to Global Critical Strike Multiplier"
-      ],
-      "factor": 2
-    },
-    {
-      "name": "Gem level + Life amulet",
-      "slot": "amulet",
-      "requireMaxTier": 3,
-      "requireTexts": [
-        "+# to Level of all Skill Gems",
-        "+# to maximum Life"
-      ],
-      "factor": 3
-    },
-    {
-      "name": "Crit multi + Life amulet",
-      "slot": "amulet",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+#% to Global Critical Strike Multiplier",
-        "+# to maximum Life"
-      ],
-      "factor": 1.8
-    },
-    {
-      "name": "Life + Phys to attacks ring",
-      "slot": "ring",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "Adds # to # Physical Damage to Attacks"
-      ],
-      "factor": 1.6
-    },
-    {
-      "name": "Life + Armour/ES belt",
-      "slot": "belt",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "+# to maximum Life",
-        "+# to Armour"
-      ],
-      "factor": 1.4
-    },
-    {
-      "name": "Life + Crit multi jewel",
-      "slot": "jewel",
-      "requireMaxTier": 2,
-      "requireTexts": [
-        "#% increased maximum Life",
-        "+#% to Global Critical Strike Multiplier"
-      ],
-      "factor": 2
+    "payoff": {
+      "_note": "Fun first (2026-12-02): a finished coherent item (3+ strong mods, search share >= minSearchShare, open base) sells for at least premium[3, 4, 5+ strong] x the cost of crafting its searched mods, damped softly (knee kneeDiv Div, ^exp), but at most maxLift x the market price (the craft estimate is rough; buying upgrades is the other half of the progression), and that lift fades to none between fadeDiv[0] and fadeDiv[1] Div of search cost (such items come from luck, not targeted crafts). Measured before: such items sold for 0.67-0.99x their craft cost (median), so buying always beat crafting.",
+      "premium": [1.2, 1.28, 1.35],
+      "kneeDiv": 12,
+      "exp": 0.75,
+      "maxLift": 1.25,
+      "fadeDiv": [40, 200],
+      "minSearchShare": 0.6
     }
-  ],
+  },
   "metaBases": [
     "Two-Toned Boots",
     "Spiked Gloves",
@@ -273,363 +83,9 @@
     "Sorcerer Boots",
     "Slink Boots"
   ],
-  "gradeTexts": {
-    "boots": {
-      "A": [
-        "+# to maximum Life",
-        "#% increased Movement Speed",
-        "+#% chance to Suppress Spell Damage"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to all Elemental Resistances",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Energy Shield",
-        "+# to maximum Energy Shield",
-        "#% increased Armour",
-        "#% increased Evasion Rating",
-        "#% increased Armour and Evasion",
-        "#% increased Armour and Energy Shield",
-        "#% increased Evasion and Energy Shield"
-      ]
-    },
-    "gloves": {
-      "A": [
-        "+# to maximum Life",
-        "+#% chance to Suppress Spell Damage",
-        "#% increased Attack Speed"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Energy Shield",
-        "+# to maximum Energy Shield",
-        "#% increased Armour",
-        "#% increased Evasion Rating",
-        "#% increased Armour and Evasion",
-        "#% increased Armour and Energy Shield",
-        "#% increased Evasion and Energy Shield",
-        "Adds # to # Physical Damage to Attacks"
-      ]
-    },
-    "helmet": {
-      "A": [
-        "+# to maximum Life",
-        "+# to Level of Socketed Minion Gems",
-        "+# to Accuracy Rating"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Energy Shield",
-        "+# to maximum Energy Shield",
-        "#% increased Armour",
-        "#% increased Evasion Rating",
-        "#% increased Armour and Evasion",
-        "#% increased Armour and Energy Shield",
-        "#% increased Evasion and Energy Shield",
-        "#% increased maximum Mana"
-      ]
-    },
-    "body": {
-      "A": [
-        "+# to maximum Life",
-        "#% increased maximum Life",
-        "+#% chance to Suppress Spell Damage",
-        "+# to Level of Socketed Gems"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Energy Shield",
-        "+# to maximum Energy Shield",
-        "#% increased Armour",
-        "#% increased Evasion Rating",
-        "#% increased Armour and Evasion",
-        "#% increased Armour and Energy Shield",
-        "#% increased Evasion and Energy Shield"
-      ]
-    },
-    "shield": {
-      "A": [
-        "+# to maximum Life",
-        "#% increased Spell Damage",
-        "+#% to Global Critical Strike Multiplier",
-        "+#% chance to Suppress Spell Damage"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to all Elemental Resistances",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Energy Shield",
-        "+# to maximum Energy Shield",
-        "#% increased Armour",
-        "#% increased Evasion Rating",
-        "#% increased Armour and Evasion",
-        "#% increased Armour and Energy Shield",
-        "#% increased Evasion and Energy Shield",
-        "+#% Chance to Block"
-      ]
-    },
-    "quiver": {
-      "A": [
-        "+# to maximum Life",
-        "+#% to Global Critical Strike Multiplier",
-        "#% increased Attack Speed",
-        "Adds # to # Physical Damage to Attacks"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "#% increased Global Critical Strike Chance",
-        "#% increased Elemental Damage with Attack Skills"
-      ]
-    },
-    "amulet": {
-      "A": [
-        "+# to maximum Life",
-        "+# to Level of all Skill Gems",
-        "+#% to Global Critical Strike Multiplier",
-        "#% increased maximum Energy Shield",
-        "+#% to Damage over Time Multiplier",
-        "+# to Level of all Spell Skill Gems"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to all Elemental Resistances",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Global Critical Strike Chance",
-        "#% increased Spell Damage",
-        "#% increased Cast Speed",
-        "+# to maximum Energy Shield",
-        "#% increased Elemental Damage with Attack Skills"
-      ]
-    },
-    "ring": {
-      "A": [
-        "+# to maximum Life",
-        "#% increased Elemental Damage with Attack Skills"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to all Elemental Resistances",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Cast Speed",
-        "+# to maximum Energy Shield",
-        "#% increased Rarity of Items found",
-        "Adds # to # Physical Damage to Attacks",
-        "#% increased Attack Speed"
-      ]
-    },
-    "belt": {
-      "A": [
-        "+# to maximum Life",
-        "#% increased maximum Life",
-        "#% increased Elemental Damage with Attack Skills"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to Chaos Resistance",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "+# to maximum Energy Shield",
-        "#% increased Flask Effect Duration",
-        "#% increased effect of Flasks on you",
-        "+# to Armour"
-      ]
-    },
-    "weapon": {
-      "A": [
-        "#% increased Physical Damage",
-        "Adds # to # Physical Damage",
-        "#% increased Attack Speed",
-        "+#% to Global Critical Strike Multiplier",
-        "+# to Level of all Spell Skill Gems",
-        "#% increased Spell Damage",
-        "+#% to Damage over Time Multiplier",
-        "+# to Level of Socketed Gems"
-      ],
-      "C": [
-        "#% increased Critical Strike Chance",
-        "Adds # to # Fire Damage",
-        "Adds # to # Cold Damage",
-        "Adds # to # Lightning Damage",
-        "Adds # to # Chaos Damage",
-        "#% increased Cast Speed",
-        "#% increased Elemental Damage with Attack Skills",
-        "#% increased Fire Damage",
-        "#% increased Cold Damage",
-        "#% increased Lightning Damage",
-        "+# to Accuracy Rating"
-      ]
-    },
-    "jewel": {
-      "A": [
-        "#% increased maximum Life",
-        "#% increased maximum Energy Shield",
-        "+#% to Critical Strike Multiplier with One Handed Melee Weapons",
-        "+#% to Global Critical Strike Multiplier",
-        "#% increased Attack Speed",
-        "#% increased Cast Speed"
-      ],
-      "C": [
-        "+#% to Fire Resistance",
-        "+#% to Cold Resistance",
-        "+#% to Lightning Resistance",
-        "+#% to Chaos Resistance",
-        "+#% to all Elemental Resistances",
-        "+# to Strength",
-        "+# to Dexterity",
-        "+# to Intelligence",
-        "+# to all Attributes",
-        "#% increased Damage",
-        "#% increased Spell Damage",
-        "#% increased Global Critical Strike Chance"
-      ]
-    },
-    "flask": {
-      "A": [
-        "#% increased Effect",
-        "#% increased Movement Speed during Effect",
-        "#% chance to Avoid being Stunned during Effect"
-      ],
-      "C": [
-        "#% increased Charge Recovery",
-        "#% reduced Charges per use",
-        "#% increased Duration"
-      ]
-    }
-  },
-  "craftedFactor": 0.35,
   "influenceFactor": 1.4,
   "fracturedFactor": 1.3,
-  "corruptedFactor": 0.8,
-  "hybridFactor": 1.05,
-  "eldritchTierFactor": [
-    1.8,
-    1.4,
-    1.15,
-    1.05,
-    1,
-    1
-  ],
-  "synthesisedAFactor": 1.5,
-  "synthesisedFactor": 1.05,
-  "enchantFactor": 1.15,
   "veiledFactor": 1.4,
-  "craftBase": {
-    "chaos": 4,
-    "ilvlFactors": [
-      {
-        "minIlvl": 86,
-        "factor": 3
-      },
-      {
-        "minIlvl": 85,
-        "factor": 1.6
-      },
-      {
-        "minIlvl": 84,
-        "factor": 1
-      },
-      {
-        "minIlvl": 82,
-        "factor": 0.4
-      }
-    ],
-    "rankFactors": [
-      1.5,
-      1.25,
-      1.1
-    ]
-  },
-  "cluster": {
-    "baseChaos": {
-      "Large": 1,
-      "Medium": 1,
-      "Small": 1
-    },
-    "notableFactor": 4,
-    "lowPassivesFactor": 2,
-    "metaNotableFactor": 12,
-    "metaNotables": [
-      "FeedtheFury",
-      "FueltheFight",
-      "BornofChaos",
-      "CorrosiveElements",
-      "DoryanisLesson",
-      "EyeoftheStorm",
-      "DisorientingDisplay",
-      "OverwhelmingMalice",
-      "UnwaveringFocus",
-      "WickedPall",
-      "Haemorrhage",
-      "RoteReinforcement",
-      "MageHunter",
-      "Renewal",
-      "RapidInfusion",
-      "WishforDeath",
-      "UnholyGrace",
-      "PurposefulHarbinger",
-      "Snowstorm",
-      "StormDrinker",
-      "Sadist",
-      "ProdigiousDefense",
-      "SmitetheWeak",
-      "MartialProwess",
-      "IronBreaker",
-      "ExpansiveMight",
-      "HoundsMark",
-      "PreciseRetaliation"
-    ]
-  },
   "uniqueSmoothingDays": 2,
   "unpricedUniqueCapChaos": 300,
   "uniqueRangesDiv": {
@@ -816,6 +272,21 @@
     }
   },
   "unidRareFactor": 1.0,
+  "usage": {
+    "_note": "Build usage (domain/usage.ts, data/build-demand.json from the pobarchives 3.29 Allflame scrape). Sales (agents/buyers.ts, every buyer type but collectors): rate x usage^rateExp within [rateMin, rateMax]; usage = the item against a typical worn one of its kind: rares by their mods (top-3 build share / slot ref), crafting bases (normal, magic) by their base (share of the category's worn rares / topBaseShare), uniques by builds wearing them / the median worn unique; an item no build wears still sells at rateMin. Top bases (mod-profile.ts TOP_BASES): bases with at least topBaseShare of their category's worn rares; categories with fewer than 40 worn rares keep the hand list (rare-matrix.json topBasesByCategory). Uniques: price x (1 + uniqueLift x min(1, share of builds / uniqueFullShare) x scarcity), scarcity = max(league start fading to 0 by startDays, 1 - chance the unique has turned up, league.ts).",
+    "rateExp": 0.5,
+    "rateMin": 0.5,
+    "rateMax": 2,
+    "topBaseShare": 0.05,
+    "uniqueFullShare": 0.05,
+    "uniqueLift": 0.3,
+    "startDays": 7
+  },
+  "timeless": {
+    "_note": "Timeless jewels (domain/timeless.ts, data/timeless-demand.json): typical poe.ninja price x seed x conqueror. Seed: where the seed's fit to scraped builds' passives sits among random seeds; top 10% and below x1, top 1% x sqrt(maxSeedMult), top 0.1% x maxSeedMult. Only for jewels whose builds pick seeds (not Militant Faith). Conqueror: sqrt(share of builds x conquerors) within [lo, hi].",
+    "maxSeedMult": 30,
+    "conqueror": [0.5, 1.6]
+  },
   "uniqueRolls": {
     "minChaos": 10,
     "fullChaos": 150,
@@ -915,6 +386,9 @@
   },
   "awakenedGems": {
     "template": "Awakened Enhance Support",
-    "factor": [0.03, 0.4]
+    "factor": [
+      0.03,
+      0.4
+    ]
   }
 }

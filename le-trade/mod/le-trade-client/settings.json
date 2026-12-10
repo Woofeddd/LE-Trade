@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "title": "LE.trade MapHack",
+  "settings": {
+    "mapHack": {
+      "type": "bool",
+      "default": false,
+      "label": "Enable MapHack",
+      "description": "Master switch for map outline reveal, A* trace lines, target icons and monster/pack display. Off = zero draw calls.",
+      "category": "General",
+      "applies": "live"
+    },
+    "reveal": {
+      "type": "bool",
+      "default": true,
+      "label": "Map Outline Reveal",
+      "description": "Draws cached Marching Squares wall edges across the area.",
+      "category": "Map",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "traceLines": {
+      "type": "bool",
+      "default": true,
+      "label": "Trace Lines",
+      "description": "Draws dotted A* paths with directional arrows from your character to enabled map targets.",
+      "category": "Trace Lines",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "traceTargets": {
+      "type": "choices",
+      "default": [
+        "waypoint",
+        "checkpoint",
+        "exit",
+        "objective",
+        "boss"
+      ],
+      "options": [
+        {
+          "value": "waypoint",
+          "label": "Waypoint"
+        },
+        {
+          "value": "checkpoint",
+          "label": "Checkpoint"
+        },
+        {
+          "value": "exit",
+          "label": "Area Exit"
+        },
+        {
+          "value": "objective",
+          "label": "Map Objective"
+        },
+        {
+          "value": "boss",
+          "label": "Boss"
+        }
+      ],
+      "label": "Trace Targets",
+      "description": "Which target categories receive trace lines and map icons (Waypoint/Checkpoint yellow, Exit/Objective/Boss purple).",
+      "category": "Trace Lines",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "mobDisplay": {
+      "type": "bool",
+      "default": true,
+      "label": "Monster Icons",
+      "description": "Draws hostile monster markers colored by rarity (Normal white, Magic blue, Rare yellow, Unique orange).",
+      "category": "Monsters",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "mobPacks": {
+      "type": "bool",
+      "default": true,
+      "label": "Monster Pack Boxes",
+      "description": "Clusters hostile monsters within 30 cells into pack boxes showing per-rarity counts and pack value.",
+      "category": "Monsters",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "mobMinRarity": {
+      "type": "choice",
+      "default": "normal",
+      "options": [
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "magic",
+          "label": "Magic"
+        },
+        {
+          "value": "rare",
+          "label": "Rare"
+        },
+        {
+          "value": "unique",
+          "label": "Unique"
+        }
+      ],
+      "label": "Minimum Monster Rarity",
+      "description": "Lowest monster rarity displayed for icons and pack boxes.",
+      "category": "Monsters",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "redStarLoot": {
+      "type": "bool",
+      "default": true,
+      "label": "Red Star Items",
+      "description": "Marks ground items your active item filter gives a Red Star minimap icon (e.g. Divine Orbs) with a red star and name; off-screen ones get an edge arrow.",
+      "category": "Loot",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "hotkey": {
+      "type": "string",
+      "default": "F9",
+      "label": "Toggle Hotkey",
+      "description": "Quick toggle key (e.g. F9, F10, Home) via LECE passthrough hotkeys.",
+      "category": "General",
+      "applies": "live"
+    }
+  }
+}

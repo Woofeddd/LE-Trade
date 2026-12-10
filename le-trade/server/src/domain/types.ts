@@ -3,11 +3,7 @@
 /** Valuation group of a rare item. */
 export type Slot = 'boots' | 'gloves' | 'helmet' | 'body' | 'amulet' | 'ring' | 'belt' | 'weapon' | 'shield' | 'quiver' | 'jewel' | 'flask' | 'trinket'
 /** Rares use a Slot; uniques are valued from poe.ninja and use 'unique'. */
-export type ItemSlot = Slot | 'unique' | 'gem'
-export type Grade = 'A' | 'C' | 'B'
-
-/** Legacy rolled affix (items generated before the catalog). */
-export interface RolledAffix { id: string; text: string; kind: 'prefix' | 'suffix'; tier: number; value: number }
+export type ItemSlot = Slot | 'unique' | 'gem' | 'map' | 'misc'
 
 /** One rendered line of a mod: in-game text, official trade stat id and the value searched by. */
 export interface ModLine { text: string; trade?: string; value?: number }
@@ -33,6 +29,11 @@ export interface Item {
   /** Skill / support gem: level, transfigured, support (quality is `quality`); xp = its total experience (below the
    *  maximum level only: the tooltip's "Experience x/y", y = the next level's total from gems.json `xp`). */
   gem?: { level: number; support: boolean; transfigured: boolean; variant: string; xp?: number }
+  /** A map (maps.ts): its tier (17: Valdo / Nightmare Map), a Valdo Map's reward unique, its mods' Item Quantity / Rarity /
+   *  Pack Size %, Blighted, Originator influenced (the MapZanaInfluenced implicit, added by the bridge). */
+  map?: { tier: number; reward?: Item; iiq?: number; iir?: number; pack?: number; blight?: 'blighted' | 'ravaged'; originator?: boolean }
+  /** A non-equipment item (misc.ts): its group and base id (items/misc.json). */
+  misc?: { group: string; base: string }
   /** Trade category id (e.g. armour.boots); uniques carry it, rares derive it from slot. */
   category?: string
   /** poe.ninja variant of a unique (e.g. "2 Jewels"), empty if none. */
@@ -42,8 +43,6 @@ export interface Item {
   h: number
   meta: boolean
   icon?: string
-  /** Legacy only. */
-  affixes?: RolledAffix[]
   /** Item class (catalog), e.g. "Body Armour". */
   class?: string
   implicits?: ItemMod[]
@@ -110,6 +109,8 @@ export interface Offer {
   price: Price
   priceChaos: number
   fairValueChaos: number
+  /** The pricing model's value of the item (fairValueChaos) at league day baseFairDay: revaluing the same day reuses it. */
+  baseFair?: number; baseFairDay?: number
   seller: string | null
   indexedAt: number
   expiresAt: number
@@ -128,7 +129,8 @@ export interface Offer {
 
 export interface GameListing { account: string; league: string; character: string; itemId: number; tab: number; note: string }
 
-export interface Merchant { account: string; character: string; status: 'online' | 'afk' | 'offline' }
+/** `maps`: a map seller (merchants.ts): sells most listed maps, in tabs by tier (Market.merchantWindow). */
+export interface Merchant { account: string; character: string; status: 'online' | 'afk' | 'offline'; kind?: 'maps' }
 
 export interface Sale { id: string; profile: string; item: string; price: Price; priceChaos: number; at: number }
 

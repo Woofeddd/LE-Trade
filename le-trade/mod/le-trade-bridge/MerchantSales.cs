@@ -21,7 +21,7 @@ sealed class MerchantSales(IModContext mod, PriceNotes notes)
     readonly ConcurrentDictionary<string, Lock> _noticeLocks = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>One sale to tell the seller's client about.</summary>
-    sealed record Notice(int Tab, uint ItemId, string ItemName, string Price, ulong Timestamp, uint CurrencyHash, uint Amount);
+    sealed record Notice(int Tab, uint ItemId, string ItemName, string Price, ulong Timestamp, uint CurrencyHash, uint Amount, string? Text = null);
 
     /// <summary>
     /// The "sold" request: <c>{account, league, itemId, note, price: {amount, currency}, buyer?}</c>. Answers ok when the item
@@ -67,6 +67,32 @@ sealed class MerchantSales(IModContext mod, PriceNotes notes)
         return (itemName, now);
     }
 
+    /// <summary>A Services reward (<c>reward: [{currency, amount}]</c>): checked now, paid when the returned action runs. The
+    /// currency goes to the Merchant Tab Earnings (collected at Faustus) and the client hears it with <paramref name="text"/>.
+    /// Null action with the reason when the account has no Merchant Tab or a currency is unknown: nothing is paid.</summary>
+    public (Action? Pay, string? Error) PrepareReward(string account, string league, JsonNode? reward, string text)
+    {
+        var lines = new List<(uint Hash, uint Amount, string Text)>();
+        foreach (var node in reward as JsonArray ?? [])
+        {
+            if ((string?)node?["currency"] is not { } currency || (int?)node?["amount"] is not int amount || amount <= 0) continue;
+            if (notes.MetadataOf(currency) is not { } metadata) return (null, $"unknown currency {currency}");
+            lines.Add((InstanceEntities.ObjectTypeHash(metadata), (uint)amount, $"{amount} {notes.TextOf(currency)}"));
+        }
+        if (lines.Count == 0) return (null, "reward [{currency, amount}] is required");
+        AccountStash trade;
+        try { trade = AccountStash.ForTrade(account, Program.Items, league.Length == 0 ? null : league); }
+        catch (InvalidOperationException e) { return (null, e.Message); }
+        return (() =>
+        {
+            foreach (var l in lines) trade.AddTradeEarnings(l.Hash, l.Amount);
+            string paid = string.Join(" + ", lines.Select(l => l.Text));
+            Queue($"{account}@{league}", new Notice(-1, 0, "", paid, (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds(), 0, 0,
+                $"{text}: {paid} (in Faustus's Earnings)."));
+            mod.Log($"service reward for {account}@{league}: {paid} ({text})");
+        }, null);
+    }
+
     public static string NameOf(Item item)
     {
         string? name = item.NameWords.Count > 0 ? Rolls.NameOf(item.NameWords) : null;
@@ -96,7 +122,7 @@ sealed class MerchantSales(IModContext mod, PriceNotes notes)
         {
             if (n.Tab >= 0 && n.Tab < trade.Count)
                 await SendTabChange(player, trade, n.Tab, [n.ItemId], [], $"le-trade-bridge: {n.ItemName} sold, leaves Merchant Tab {n.Tab}");
-            await me.Tell($"{n.ItemName} has sold for {n.Price}.");
+            await me.Tell(n.Text ?? $"{n.ItemName} has sold for {n.Price}.");
         }
         // The history and the balance as they are now (the client keeps its own copy of the history once loaded).
         var catalog = ItemsFor(player);

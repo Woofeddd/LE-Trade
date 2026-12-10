@@ -28,6 +28,12 @@
   ],
   "campaignDays": 0.75,
   "uniqueRefWeight": 0.005,
+  "launch": {
+    "_note": "A lively market from the first hour (faustus.ts, league.ts): premium = price factor at day 0, falling ((1 - day/end)^2) to 1 by `days` (Faustus) or by the day poe.ninja first listed the unique / gem, if earlier. uniqueFloor = least turn-up chance of every unique poe.ninja listed in Allflame (rare drops are on sale from day 0, dear at first, then at their poe.ninja price).",
+    "premium": 3,
+    "days": 3,
+    "uniqueFloor": 0.5
+  },
   "roll": {
     "priceSigma": 0.25,
     "supplySigma": 0.4,

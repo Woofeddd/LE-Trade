@@ -16,7 +16,26 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
 {
     /// <summary>The version of the request, reply and event files; LE.trade reads it from <c>loaded.json</c>.</summary>
     const int Protocol = 1;
-    static readonly string[] Actions = ["ping", "sold", "travel"];
+
+    /// <summary>The LECE client half reads its switches (the MapHack's) from Client\Mods\le-trade-bridge\settings.json, which a
+    /// Waypoint install does not write: the release carries it as client-settings.json here, copied over before the client
+    /// starts (the client folder is replaced on each install).</summary>
+    static void CopyClientSettings(IModContext mod)
+    {
+        string source = Path.Combine(mod.Folder, "client-settings.json");
+        string clientMod = Path.Combine(GameServer.Core.ServerConfig.ClientFolder, "Mods", mod.Manifest.Id);
+        if (!File.Exists(source) || !Directory.Exists(clientMod)) return;
+        string target = Path.Combine(clientMod, "settings.json");
+        try
+        {
+            if (File.Exists(target) && File.ReadAllText(target) == File.ReadAllText(source)) return;
+            File.Copy(source, target, true);
+            mod.Log($"client settings copied to {target}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"client settings not copied: {e.Message}"); }
+    }
+
+    static readonly string[] Actions = ["ping", "sold", "travel", "handin", "bossjobs", "aurabot"];
 
     static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
     static readonly string Requests = Path.Combine(Root, "requests");
@@ -32,11 +51,15 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     readonly HashSet<string> _greeted = new(StringComparer.OrdinalIgnoreCase);
     IModContext _mod = null!;
     LeTradeServer _server = null!;
+    LeTradeOverlay? _overlay;
     MerchantSales _sales = null!;
     MarketPurchases _purchases = null!;
     ServerChoices _choices = null!;
     Timer? _scan;
     FaustusExchange? _exchange;
+    ServiceDesk _desk = null!;
+    AuraBots _bots = null!;
+    MapMobs? _mapMobs;
     bool _disposed;
     bool _serverEnsured;
 
@@ -110,16 +133,17 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"writing {Loaded} failed: {e.Message}"); }
         // The client's own Trade Market rate limit (Client\Game.patched.exe, before the client starts).
         mod.Log(ClientRateLimit.Apply(_choices.ClientRateLimitOff));
+        CopyClientSettings(mod);
         string id = mod.Manifest.Id;
         // Not "/trade": the client keeps that one for itself (it never reaches the server).
-        GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset", OpenTrade);
+        GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset, rebuild, reset confirm", OpenTrade);
         // Faustus offers "Manage Shop" (own hideout) and "Purchase Items" (another's) only with this flag (NPCTalk 3548/3549,
         // QuestFlags 3332). LocalExile never sets it: grant it in every hideout, for the area only (not saved). Not in SSF.
         GameEvents.AreaQuestFlags.Add(id, player => !player.Character.Ssf && HideoutCatalog.ByArea(player.Layout.Hash) is not null ? AsyncTradeFlags : NoFlags);
         GameEvents.EnterMessages.Add(id, Greet);
         var notes = new PriceNotes(Path.Combine(mod.Folder, "server"));
         _sales = new MerchantSales(mod, notes);
-        var shops = new MerchantShops(mod, notes, _sales);
+        var shops = new MerchantShops(mod, notes, _sales, () => _choices.Port);
         GameEvents.AreaTick.Add(id, GameEvents.Always(shops.Tick));
         GameEvents.Packet(InstanceItems.SetItemNoteId).Add(id, shops.OnSetNote);
         // C->S 0x01a2 (Ctrl + click with a price into a merchant tab) is LocalExile's own since LocalExile#1643.
@@ -133,6 +157,18 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         // Phase D (spike): the client's Trade Market panel, answered from LE.trade's trade API.
         var panel = new MarketPanel(mod, () => _choices.Port, _purchases);
         foreach (ushort request in MarketPanel.Requests) GameEvents.Packet(request).Add(id, panel.OnRequest);
+        // Services (LE.trade's Services page): hand-ins, rewards in the Earnings, boss-kill jobs and rented aura bots.
+        _desk = new ServiceDesk(mod, _sales, notes);
+        _bots = new AuraBots(mod, _desk, _sales, notes);
+        GameEvents.AreaTick.Add(id, GameEvents.Always(_desk.Tick));
+        GameEvents.AreaTick.Add(id, GameEvents.Always(_bots.Tick));
+        GameEvents.MonsterKilled.Add(id, _desk.OnKill);
+        GameEvents.BeforeEnterMessages.Add(id, _bots.OnBeforeEnter);
+        GameEvents.EnterMessages.Add(id, _bots.OnEnter);
+        GameEvents.AreaPopulated.Add(id, _bots.OnAreaPopulated);
+        GameEvents.Drops.Add(id, _bots.OnDrops);
+        // Phase 2 MapHack: broadcasts whole-area hostile monster positions over LECE 0x02C9/0x02CA slot 0xA0 only when subscribed.
+        _mapMobs = new MapMobs(mod);
         // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).
         if (_choices.FaustusExchange && _choices.Autostart) _exchange = new FaustusExchange(mod, () => _choices.Port);
         _scan = new Timer(_ => Scan(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(250));
@@ -146,6 +182,10 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         _serverEnsured = true;
         try { _server.Ensure(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _mod.Log($"LE.trade server: {e.Message}"); }
+        // The price-check overlay (PLAN-OVERLAY.md): on the machine whose Gateway runs the game, beside the server.
+        _overlay = new LeTradeOverlay(_mod, _choices);
+        try { _overlay.Ensure(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _mod.Log($"price-check overlay: {e.Message}"); }
     }
 
     /// <summary>/letrade: opens LE.trade in the browser of this machine, or names the address for a player on another one.</summary>
@@ -154,6 +194,19 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         var me = PlayerOf(player);
         if (!_choices.Autostart) { await me.Tell("LE.trade: the server's autostart is off (Waypoint → Mods → LE.trade Bridge → Settings)."); return; }
         if (!_server.Running()) { await me.Tell("LE.trade: the server is not running; see data/mods/le-trade-bridge/server.log."); return; }
+        // "fresh", "rebuild" and "reset confirm" build the whole market stock again (a minute or more on a big market):
+        // awaiting it here would hold this player's Gateway loop until the client times out. Answer at once and report the
+        // result when the server is done.
+        if (args.Length > 0 && Rebuilds(args))
+        {
+            await me.Tell("LE.trade: building the market stock again, this takes a minute or more on a big market ...");
+            _ = Task.Run(async () =>
+            {
+                try { await me.Tell(await MarketTime(args)); }
+                catch (Exception e) { _mod.Log($"/letrade {string.Join(' ', args)}: {e.Message}"); }
+            });
+            return;
+        }
         if (args.Length > 0) { await me.Tell(await MarketTime(args)); return; }
         string remote = player.Connection.Remote;
         bool local = remote.StartsWith("127.", StringComparison.Ordinal) || remote.StartsWith("[::1]", StringComparison.Ordinal) || remote.StartsWith("::1", StringComparison.Ordinal);
@@ -170,10 +223,20 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         await me.Tell(local ? $"LE.trade: {_server.LocalUrl}" : $"LE.trade: http://<this server's address>:{_server.Port}/");
     }
 
-    static readonly HttpClient TimeHttp = new() { Timeout = TimeSpan.FromSeconds(300) };
+    static readonly HttpClient TimeHttp = new() { Timeout = TimeSpan.FromSeconds(900) };
 
-    /// <summary>/letrade time | day N [fresh] | speed X | pause | resume | time reset [fresh]: the market's league day and how
-    /// fast it moves (x real time), through the server's /api/le/time.</summary>
+    /// <summary>Whether a /letrade command builds the market stock again (fresh, rebuild, reset confirm).</summary>
+    static bool Rebuilds(string[] args) =>
+        args.Any(a => a.Equals("fresh", StringComparison.OrdinalIgnoreCase))
+        || args[0].Equals("rebuild", StringComparison.OrdinalIgnoreCase)
+        || (args[0].Equals("reset", StringComparison.OrdinalIgnoreCase) && args.Length > 1 && args[1].Equals("confirm", StringComparison.OrdinalIgnoreCase));
+
+    const string TimeHelp = "LE.trade: /letrade time | day <n> [fresh] | speed <x> | pause | resume | time reset [fresh] | rebuild | reset confirm";
+
+    /// <summary>/letrade time | day N [fresh] | speed X | pause | resume | time reset [fresh] | rebuild | reset confirm: the
+    /// market's league day and how fast it moves (x real time), through the server's /api/le/time. rebuild: the market stock
+    /// built again from scratch at today's day. reset confirm: a new league from day 1 (new league roll, market, sales log,
+    /// price history and events); wallets, the site's inventory and own listings stay.</summary>
     async Task<string> MarketTime(string[] args)
     {
         string verb = args[0].ToLowerInvariant();
@@ -186,9 +249,14 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             "speed" when args.Length > 1 && double.TryParse(args[1].TrimEnd('x', 'X'), NumberStyles.Float, CultureInfo.InvariantCulture, out double s) => FormattableString.Invariant($"{{\"speed\":{s}}}"),
             "pause" or "stop" => "{\"speed\":0}",
             "resume" or "start" => FormattableString.Invariant($"{{\"speed\":{Math.Max(1, _choices.MarketSpeed)}}}"),
+            "rebuild" => "{\"rebuild\":true}",
+            "reset" when args.Length > 1 && args[1].Equals("confirm", StringComparison.OrdinalIgnoreCase) => "{\"league\":true}",
+            "reset" => "reset?",
             _ => "?",
         };
-        if (body == "?") return "LE.trade: /letrade time | day <n> [fresh] | speed <x> | pause | resume | time reset [fresh]";
+        if (body == "?") return TimeHelp;
+        if (body == "reset?") return "LE.trade: /letrade reset confirm starts a new league at day 1: a new market, league roll, sales log, price history and events. Your wallet, the site's inventory and your listings stay.";
+        string done = verb switch { "rebuild" => "; the market was built again", "reset" => "; a new league started", _ => fresh ? "; a fresh market was built" : "" };
         string url = $"http://127.0.0.1:{_choices.Port}/api/le/time";
         try
         {
@@ -201,7 +269,9 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             double day = root.GetProperty("day").GetDouble(), speed = root.GetProperty("speed").GetDouble();
             string label = root.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "";
             string pace = speed <= 0 ? "stopped" : FormattableString.Invariant($"{speed:0.##}x real time");
-            return FormattableString.Invariant($"LE.trade: market day {Math.Floor(day)} ({label}), time {pace}{(fresh ? "; a fresh market was built" : "")}");
+            // A market built in the background: the search finds what is listed so far.
+            if (root.TryGetProperty("filling", out var f)) done = FormattableString.Invariant($"{(done.Length > 0 ? done.Replace("was built", "is being built") : "")}; market building: {Math.Floor(f.GetDouble() * 100)}%");
+            return FormattableString.Invariant($"LE.trade: market day {Math.Floor(day)} ({label}), time {pace}{done}");
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
         { return $"LE.trade: market time: {e.Message}"; }
@@ -219,8 +289,11 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _overlay?.Stop("the mod unloads");
         lock (_scanning) _disposed = true;
         _exchange?.Dispose();
+        _mapMobs?.Dispose();
+        _bots?.Dispose();
         using (var stopped = new ManualResetEvent(false))
             if (_scan?.Dispose(stopped) == true) stopped.WaitOne(TimeSpan.FromSeconds(2));
         // Unanswered requests stay for the next load. loaded.json goes only when it is this Gateway's.
@@ -231,7 +304,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// <summary>The characters in game now (LocalExile's own list of connections that entered an area). Not from ticks: an
     /// area collects its tick work when the player enters it, so after a hot reload a tick hook sees nobody until the next area.</summary>
     static List<string> InGame() =>
-        [.. Program.InGame.Keys.Select(CharacterName).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+        [.. Program.InGame.Keys.Where(p => p.HasClient).Select(CharacterName).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
     /// Whether this Gateway is the one <c>loaded.json</c> names: the first to load the mod in this folder, while it runs.
@@ -336,6 +409,18 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
                 Answer(id, file, travelOk, travelMessage, travelOk && MarketPurchases.CharacterOf((string?)json["who"] ?? "") is { } character
                     ? new JsonObject { ["character"] = character } : null);
                 break;
+            case "handin":
+                var (handOk, handMessage) = _desk.HandIn(json);
+                Answer(id, file, handOk, handMessage);
+                break;
+            case "bossjobs":
+                var (bossOk, bossMessage) = _desk.SyncBossJobs(json);
+                Answer(id, file, bossOk, bossMessage);
+                break;
+            case "aurabot":
+                var (botOk, botMessage, botData) = _bots.Rent(json);
+                Answer(id, file, botOk, botMessage, botData);
+                break;
             case "sold":
                 var (ok, message, data) = _sales.Sell(json);
                 Answer(id, file, ok, message, data);
@@ -368,7 +453,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// </summary>
     void WritePlayers()
     {
-        var list = Program.InGame.Keys
+        var list = Program.InGame.Keys.Where(p => p.HasClient)
             .Select(p => (Character: CharacterName(p), Account: p.Character.Account ?? CharacterName(p), League: p.Character.League ?? "",
                 Address: AddressOf(p.Connection.Remote)))
             .Where(p => p.Character.Length > 0)

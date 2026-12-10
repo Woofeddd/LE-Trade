@@ -56,11 +56,11 @@ export const results = reactive({
 export const STATUS_OPTIONS = [
   { id: 'any', text: 'Any' },
   { id: 'online', text: 'Online' },
-  { id: 'onlineleague', text: 'Online in League' },
+  { id: 'onlineleague', text: 'Online in league' },
 ]
 export const STAT_GROUP_TYPES = [
   { id: 'and', text: 'And' }, { id: 'not', text: 'Not' }, { id: 'if', text: 'If' },
-  { id: 'count', text: 'Count' }, { id: 'weight', text: 'Weighted Sum' },
+  { id: 'count', text: 'Count' }, { id: 'weight', text: 'Weighted sum' },
 ]
 
 // ---------- static data ----------

@@ -51,7 +51,7 @@ function clear() { clearSearch() }
   <div class="search-panel">
     <div class="search-bar">
       <SearchSelect class="sb-item" :options="itemOptions" :model-value="search.item?.key ?? null" :free-text="search.item?.text || search.term"
-        free clearable placeholder="Search Items..." @pick="pickItem" @free="freeText" />
+        free clearable placeholder="Search items" @pick="pickItem" @free="freeText" />
       <div class="sb-realm" title="Realm">PC</div>
       <SearchSelect class="sb-league" :options="leagueOptions" :model-value="search.league" :searchable="false" @update:model-value="search.league = String($event)" />
       <SearchSelect class="sb-status" :options="STATUS_OPTIONS" :model-value="search.status" :searchable="false" @update:model-value="search.status = String($event)" />
@@ -70,7 +70,7 @@ function clear() { clearSearch() }
       <div class="controls-right">
         <button type="button" class="btn" @click="clear">Clear</button>
         <button type="button" class="btn btn-blue controls-toggle" @click="search.showFilters = !search.showFilters">
-          {{ search.showFilters ? 'Hide Filters' : 'Show Filters' }} <Icon :name="search.showFilters ? 'up' : 'down'" class="btn-icon" />
+          {{ search.showFilters ? 'Hide filters' : 'Show filters' }} <Icon :name="search.showFilters ? 'up' : 'down'" class="btn-icon" />
         </button>
       </div>
     </div>
@@ -78,26 +78,26 @@ function clear() { clearSearch() }
 </template>
 
 <style>
-.search-bar { display: flex; gap: 5px; height: 42px; padding: 8px 8px 0; }
-.search-bar > * { height: 34px; }
+.search-bar { display: flex; gap: 4px; padding: 8px 8px 0; }
+.search-bar > * { height: 36px; }
 .sb-item { flex: 1 1 auto; }
 .sb-item .ss-box { padding-left: 12px; }
-.sb-realm { flex: 0 0 90px; display: flex; align-items: center; justify-content: center; color: var(--text-bright); background: var(--input-bg); border: 1px solid #000; font-family: var(--font-caps); font-size: 15px; }
+.sb-realm { flex: 0 0 88px; display: flex; align-items: center; justify-content: center; color: var(--text-bright); background: var(--input-bg); border: 1px solid #000; font-family: var(--font-caps); font-size: 16px; }
 .sb-league { flex: 0 0 200px; }
 .sb-status { flex: 0 0 200px; }
 
-.filter-pane { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; padding: 10px 8px 2px; }
+.filter-pane { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 12px 8px 4px; }
 
-.controls { display: grid; grid-template-columns: 1fr minmax(240px, 370px) 1fr; gap: 10px; align-items: center; padding: 8px 8px; }
+.controls { display: grid; grid-template-columns: 1fr minmax(240px, 368px) 1fr; gap: 12px; align-items: center; padding: 8px; }
 .controls-search { width: 100%; }
-.controls-right { display: flex; justify-content: flex-end; gap: 6px; }
+.controls-right { display: flex; justify-content: flex-end; gap: 4px; }
 .controls-right .btn { min-width: 96px; }
 .controls-toggle { min-width: 128px !important; }
 .btn-icon { width: 16px; height: 16px; }
 
 @media (max-width: 900px) {
   .filter-pane { grid-template-columns: 1fr; }
-  .search-bar { flex-wrap: wrap; height: auto; }
+  .search-bar { flex-wrap: wrap; }
   .sb-item { flex-basis: 100%; }
 }
 </style>

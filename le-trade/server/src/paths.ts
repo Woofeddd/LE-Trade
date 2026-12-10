@@ -10,9 +10,9 @@ export const BUNDLED = typeof __LE_BUNDLED__ !== 'undefined' && __LE_BUNDLED__
 const here = dirname(fileURLToPath(import.meta.url))
 
 /** The JSON data (items, phases, currencies, ninja, …): server/src/data, or data/ beside the bundle. */
-export const DATA_DIR = process.env.LE_DATA_DIR ?? join(here, 'data')
+export const DATA_DIR = join(here, 'data')
 /** The web UI's folder (its build is WEB_DIR/dist): le-trade/web, or web/ beside the bundle. */
-export const WEB_DIR = process.env.LE_WEB_DIR ?? (BUNDLED ? join(here, 'web') : join(here, '..', '..', 'web'))
+export const WEB_DIR = BUNDLED ? join(here, 'web') : join(here, '..', '..', 'web')
 /** The icon mirror: server/cdn-cache, or cdn-cache/ beside the bundle (the mod points it into data/mods). */
 export const CDN_CACHE = process.env.LE_CDN_CACHE ?? (BUNDLED ? join(here, 'cdn-cache') : join(here, '..', 'cdn-cache'))
 /** The database: server/le-trade.db, or le-trade.db beside the bundle (the mod points it into data/mods). */

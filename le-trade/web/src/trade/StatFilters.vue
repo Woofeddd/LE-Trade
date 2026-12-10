@@ -47,12 +47,12 @@ const groupName = (t: string) => STAT_GROUP_TYPES.find(x => x.id === t)?.text ??
 <template>
   <div class="sf">
     <header class="fg-head sf-head">
-      <span class="fg-title">Stat Filters</span>
+      <span class="fg-title">Stat filters</span>
       <button v-if="search.stats.length" type="button" class="icon-btn" title="Remove all stat filters" @click="search.stats = []"><Icon name="close" /></button>
     </header>
 
     <div v-if="!search.stats.length" class="sf-group">
-      <SearchSelect class="sf-add" :options="statOptions" reset centred placeholder="+ Add Stat Filter" @pick="addStat(null, $event.id)" />
+      <SearchSelect class="sf-add" :options="statOptions" reset centred placeholder="+ Add stat filter" @pick="addStat(null, $event.id)" />
     </div>
 
     <section v-for="(g, gi) in search.stats" :key="gi" class="sf-group" :class="{ 'sf-off': g.disabled }" @keydown.enter="emit('submit')">
@@ -82,37 +82,34 @@ const groupName = (t: string) => STAT_GROUP_TYPES.find(x => x.id === t)?.text ??
         <button type="button" class="icon-btn" title="Remove" @click="g.filters.splice(fi, 1)"><Icon name="close" /></button>
       </div>
 
-      <SearchSelect class="sf-add" :options="statOptions" reset centred placeholder="+ Add Stat Filter" @pick="addStat(g, $event.id)" />
+      <SearchSelect class="sf-add" :options="statOptions" reset centred placeholder="+ Add stat filter" @pick="addStat(g, $event.id)" />
     </section>
 
     <div class="sf-addgroup">
-      <SearchSelect :options="STAT_GROUP_TYPES" :searchable="false" reset centred placeholder="+ Add Stat Group" @pick="addGroup($event.id)" />
+      <SearchSelect :options="STAT_GROUP_TYPES" :searchable="false" reset centred placeholder="+ Add stat group" @pick="addGroup($event.id)" />
     </div>
   </div>
 </template>
 
 <style>
 .sf-head { cursor: default; }
-.sf-head .fg-title { padding-left: 41px; }
-.sf-group { margin: 4px 0 8px; padding-left: 39px; }
-.sf-ghead, .sf-row { display: flex; align-items: center; gap: 3px; min-height: 30px; margin-bottom: 3px; }
-.sf-ghead { margin-left: -39px; }
-.sf-row { margin-left: -39px; }
-.sf-ghead .fg-toggle, .sf-row .fg-toggle { margin-right: 6px; }
-.fg-toggle.on::before { background: #d8d0c0; box-shadow: inset 0 0 0 2px #0c0c0c; }
-.sf-type { flex: 0 0 160px; height: 30px; }
+.sf-head .fg-title { padding-left: 40px; color: var(--text-light); }
+.sf-group { margin: 4px 0 8px; padding-left: 40px; }
+.sf-ghead, .sf-row { display: flex; align-items: center; gap: 4px; min-height: 32px; margin: 0 0 4px -40px; }
+.sf-ghead .fg-toggle, .sf-row .fg-toggle { margin-right: 4px; }
+.sf-type { flex: 0 0 160px; height: 32px; }
 .sf-gname { flex: 1; }
 .sf-ghead .fl-num:first-of-type { margin-left: auto; }
 .sf-label {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; overflow: hidden; white-space: nowrap;
-  color: #c9c3ff; background: var(--cell-bg); font-family: var(--font-caps); font-size: 15px;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; overflow: hidden; white-space: nowrap;
+  color: #c9c3ff; background: var(--cell-bg); font-family: var(--font-caps); font-size: 16px;
 }
-.sf-kind { flex: none; color: #8d8475; font-size: 12px; text-transform: lowercase; }
-.sf-option { flex: 0 0 160px; height: 30px; }
+.sf-kind { flex: none; color: var(--text-muted); font-size: 12px; text-transform: lowercase; }
+.sf-option { flex: 0 0 160px; height: 32px; }
 .sf-off .sf-label, .sf-off.sf-row .sf-label { opacity: 0.45; text-decoration: line-through; }
-.sf-add { height: 30px; }
+.sf-add { height: 32px; }
 .sf-add .ss-box { background: #2a2c2e; }
-.sf-addgroup { display: flex; justify-content: flex-end; margin-top: 10px; }
-.sf-addgroup .ss { width: 260px; height: 30px; }
+.sf-addgroup { display: flex; justify-content: flex-end; margin-top: 12px; }
+.sf-addgroup .ss { width: 260px; height: 32px; }
 .sf-addgroup .ss-box { background: #2a2c2e; }
 </style>

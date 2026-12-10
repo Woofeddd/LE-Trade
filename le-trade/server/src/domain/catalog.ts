@@ -37,15 +37,17 @@ export interface CatalogMod {
   /** Text before every line (Eldritch Presence implicits). */
   prefix?: string
 }
-interface Desc { stats: string[]; variants: { when: string[]; text: string; handlers: [string, number][] }[] }
+export interface Desc { stats: string[]; variants: { when: string[]; text: string; handlers: [string, number][] }[] }
 /** A unique item (LocalExile world.db): fixed mods, optional random roll groups and variants. */
 export interface CatalogUnique {
   name: string; base: string; baseId: string; category: string; w: number; h: number; icon: string; level: number; dropLevel: number
   corrupted: boolean
   implicits: { mod: string; ranges?: Record<string, [number, number]> }[]
   mods: { mod: string; ranges?: Record<string, [number, number]> }[]
-  groups?: { count: number; options: { mod: string; weight: number }[] }[]
-  variants?: { name: string; weight: number; mods: string[] }[]
+  /** Random roll groups: `count` of the options; highCount from item level highLevel (world.db unique_item_roll_groups). */
+  groups?: { count: number; highLevel?: number; highCount?: number; options: { mod: string; weight: number }[] }[]
+  /** A variant's mods: ids, or an id with fixed ranges (Thread of Hope's ring: { mod, ranges: { 0: [3, 3] } }). */
+  variants?: { name: string; weight: number; mods: (string | { mod: string; ranges?: Record<string, [number, number]> })[] }[]
   /** Mutated mods its Foulborn version can carry. */
   foulborn?: string[]
   /** Mutated mod -> the unique mod it replaces (same family or stat); the others replace a random mod. */
@@ -74,7 +76,16 @@ export const uniqueByName = new Map(catalogUniques.map(u => [u.name, u]))
 
 /** Ascendancy notables by passive hash (Forbidden Flame / Flesh: unique_jewel_grants_notable_hash_part_1). */
 export const ascendancyNotables = load<{ name: string; hash: number; ascendancy: string }[]>('forbidden.json')
-const passiveName = new Map(ascendancyNotables.map(p => [p.hash, p.name]))
+/** Blight anoints (items/anoints.json, import-items.ts): the notable a recipe of three oils allocates on an amulet. */
+export const anoints = load<{ hash: number; name: string; oils: string[] }[]>('anoints.json')
+/** Ring anoints (items/ring-anoints.json): the Blight tower enchantment mod a recipe of two oils gives a ring. */
+export const ringAnoints = load<{ mod: string; oils: string[] }[]>('ring-anoints.json')
+export type ModSourceKind = 'essence' | 'corruptedEssence' | 'fossil' | 'temple' | 'breach'
+/** Mod sources (items/mod-sources.json, import-items.ts): an essence, fossil, the Temple or Breach and the mods it puts on
+ *  a category that the category's pool cannot roll; `price` names the exchange item, `bases` limits it (Grasping Mail). */
+export interface ModSource { kind: ModSourceKind; name: string; price?: string; bases?: string[]; mods: Record<string, string[]> }
+export const modSources = load<ModSource[]>('mod-sources.json')
+const passiveName = new Map([...ascendancyNotables, ...anoints].map(p => [p.hash, p.name]))
 
 // ---------- mod lines ----------
 function holds(cond: string, v: number): boolean {
@@ -104,11 +115,11 @@ const fmt = (v: number, spec: string, dp = 2) => {
 }
 
 /** The in-game lines of a mod with rolled values (one per stat in mod order), each with its trade stat id and value. */
-export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
+export function renderMod(def: CatalogMod, values: number[], table: Desc[] = descs): ModLine[] {
   const valueOf = (stat: string) => { const i = def.stats.findIndex(s => s.id === stat); return i >= 0 ? values[i] : 0 }
   const out: ModLine[] = []
   for (const l of def.lines) {
-    const d = descs[l.desc]
+    const d = table[l.desc]
     const vals = d.stats.map(valueOf)
     // A stat at 0 is not shown in game (the other minion counts of a "+1 to maximum number of Spectres" mod).
     if (vals.length && vals.every(v => v === 0)) continue
@@ -127,7 +138,7 @@ export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
         used.push(shown[i])
         if (variant.handlers.some(([h, n]) => h === 'passive_hash' && n === i + 1)) return passiveName.get(vals[i]) ?? String(vals[i])
         return fmt(shown[i], spec, dps[i])
-      })
+      }).replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g, '$1') // the game's link markup: [PhysicalThorns|Physical Thorns] shows its last part
       // Trade value: "Adds # to #" is searched by the average; "reduced" lines count as negative.
       let value = used.length > 1 && l.avg[pi] ? (used[0] + used[1]) / 2 : used[0]
       if (value !== undefined && variant.handlers.some(([h]) => h === 'negate') && /reduced|less/.test(part)) value = -value
@@ -141,6 +152,21 @@ export function renderMod(def: CatalogMod, values: number[]): ModLine[] {
       if (id) parts[0] = { ...parts[0], trade: id }
     }
     out.push(...parts)
+  }
+  return out
+}
+const statIndex = new WeakMap<Desc[], Map<string, number>>()
+/** In-game text of loose stats (passives, timeless jewel alternates) by a description table (default descs.json):
+ *  stats sharing a description render together; a stat with none shows as "id: value". */
+export function renderStats(stats: [string, number][], table: Desc[] = descs): string[] {
+  let index = statIndex.get(table)
+  if (!index) { index = new Map(); for (const [i, d] of table.entries()) for (const x of d.stats) if (!index.has(x)) index.set(x, i); statIndex.set(table, index) }
+  const groups = new Map<number, [string, number][]>(), out: string[] = []
+  for (const st of stats) { const i = index.get(st[0]); if (i === undefined) out.push(`${st[0]}: ${st[1]}`); else groups.set(i, [...(groups.get(i) ?? []), st]) }
+  for (const [i, g] of groups) {
+    const def = { stats: g.map(([id]) => ({ id, min: 0, max: 0 })), lines: [{ desc: i, trade: [], avg: [] }] } as unknown as CatalogMod
+    const lines = renderMod(def, g.map(x => x[1]), table).map(l => l.text)
+    out.unshift(...(lines.length ? lines : g.map(([id, v]) => `${id}: ${v}`)))
   }
   return out
 }
@@ -160,6 +186,10 @@ export interface DisplayLine { text: string; trade?: string; mods: number[] }
  *  stat_descriptions.txt, e.g. attributes before accuracy before evasion), the same stat from several mods summed into
  *  one line (Life prefix + Life/Armour hybrid = one Life line). Clients label a line's tier through `hashes`, which must
  *  follow this order. Values carry the base's mod effect. Mods outside the catalog keep their own lines, last. */
+/** A map's mods add to its Item Quantity / Rarity / Pack Size, which the tooltip shows as properties, not as mod lines. */
+export const MAP_PROPERTY_STATS = { iiq: 'map_item_drop_quantity_+%', iir: 'map_item_drop_rarity_+%', pack: 'map_pack_size_+%' } as const
+const mapPropertyStats = new Set<string>(Object.values(MAP_PROPERTY_STATS))
+
 export function displayLines(mods: ItemMod[], baseType?: string): DisplayLine[] {
   const rules = affixRules(baseType ? baseByName.get(baseType)?.implicits ?? [] : [])
   const groups = new Map<number, { line: CatalogMod['lines'][number]; stats: Map<string, number>; mods: number[] }>()
@@ -169,6 +199,7 @@ export function displayLines(mods: ItemMod[], baseType?: string): DisplayLine[] 
     if (!def || m.veiled || def.prefix || !def.lines.length) { m.lines.forEach(l => rest.push({ order: Infinity, text: l.text, ...(l.trade ? { trade: l.trade } : {}), mods: [i] })); return }
     const vals = withEffect(m.values, m.kind === 'implicit' ? 0 : effectOf(rules, m.kind))
     for (const l of def.lines) {
+      if (mapPropertyStats.has(descs[l.desc].stats[0]!)) continue
       let g = groups.get(l.desc)
       if (!g) groups.set(l.desc, g = { line: l, stats: new Map(), mods: [] })
       if (!g.mods.includes(i)) g.mods.push(i)
@@ -190,7 +221,7 @@ export function displayLines(mods: ItemMod[], baseType?: string): DisplayLine[] 
     else for (const l of rendered) out.push({ order: desc, text: l.text, ...(l.trade ? { trade: l.trade } : {}), mods: g.mods })
   }
   // A line the import left without a stat id: the trade site's stat with the same text ("Socketed Gems are Supported by
-  // Level # Chance to Poison"), so `hashes` keeps one entry per line wherever the site has the stat.
+  // Level # Chance to Poison"), so `hashes` carries the stat id wherever the site has the stat.
   for (const l of out) if (!l.trade) { const id = tradeByTemplate().get(l.text.replace(/\d+(\.\d+)?/g, '#').toLowerCase()); if (id) l.trade = id }
   return [...out, ...rest].sort((a, b) => a.order - b.order).map(({ order, ...l }) => { void order; return l })
 }
@@ -355,11 +386,10 @@ export function baseTier(base: CatalogBase | undefined, modId: string): { tier: 
   return e ? { tier: e.tier!, tierCount: e.tierCount } : undefined
 }
 
-/** Legacy items (before the catalog) carry `affixes` with a "#" text instead of mods. */
+/** The explicit lines of an item's tooltip; a unique without mods (price only) shows its variant. */
 export function explicitLines(item: Item): string[] {
   if (item.mods) return displayLines(explicitOf(item), item.baseType).map(l => l.text)
-  if (item.rarity === 'unique') return item.variant ? [item.variant] : [] // legacy unique (price only)
-  return (item.affixes ?? []).map(a => a.text.replace('#', String(a.value)))
+  return item.rarity === 'unique' && item.variant ? [item.variant] : []
 }
 /** The mods of each tooltip section (the official API lists fractured, crafted and mutated lines apart from explicit ones). */
 export const explicitOf = (item: Item) => (item.mods ?? []).filter(m => !m.fractured && !m.crafted && !m.veiled && !m.mutated)

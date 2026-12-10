@@ -1,5 +1,5 @@
 // Rate Source: chaos value per currency.
-// 1. liveeconomy mod's rates.json, if configured (LE_RATES_FILE = path, or LE_RATES_URL = e.g. http://localhost:6114/rates.json)
+// 1. liveeconomy mod's rates.json, if configured (LE_RATES_FILE = its path)
 // 2. otherwise Faustus's exchange prices (faustus.ts: poe.ninja's 3.29 exchange history, rolled ±10% per league) at the
 //    League Phase's league day, else poe.ninja's currency series
 // 3. otherwise the fallback values in currencies.json
@@ -36,13 +36,13 @@ export class RateSource {
   }
 
   async refresh(log: (msg: string) => void): Promise<void> {
-    const file = process.env.LE_RATES_FILE, url = process.env.LE_RATES_URL
-    if (!file && !url) return
+    const file = process.env.LE_RATES_FILE
+    if (!file) return
     try {
-      const text = file ? await readFile(file, 'utf8') : await (await fetch(url!)).text()
+      const text = await readFile(file, 'utf8')
       const json = JSON.parse(text) as LiveEconomyRates
       const leagues = json.Leagues ?? json.leagues ?? {}
-      const league = process.env.LE_RATES_LEAGUE ?? json.Current ?? json.current ?? Object.keys(leagues)[0]
+      const league = json.Current ?? json.current ?? Object.keys(leagues)[0]
       const table = leagues[league]
       if (!table) throw new Error(`league "${league}" not in rates file`)
       for (const c of currencyTable.currencies) {
@@ -53,7 +53,7 @@ export class RateSource {
       this.rates.set('chaos', 1)
       this.live = true
       this.league = league
-      this.source = file ?? url!
+      this.source = file
       log(`rates loaded from ${this.source} (league ${league}): ${JSON.stringify(this.all())}`)
     } catch (e) {
       log(`rates refresh failed, keeping previous rates: ${(e as Error).message}`)

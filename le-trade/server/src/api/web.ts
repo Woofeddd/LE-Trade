@@ -1,8 +1,10 @@
 // Serves LE.trade's own web UI (le-trade/web, ADR 0004):
 // - /trade, /trade/* : the trade search page;  /account/inventory : the inventory page;  /account/wealth : the wealth page
+// - /overlay : the price-check overlay (PLAN-OVERLAY.md)
 // - production: the built files in web/dist;  development (--web-dev): Vite as middleware, with hot reload
 // - /gen/image/* : item and currency icons (game art) from a local mirror. A missing icon is fetched once from the
 //   official CDN and stored; with LE_CDN_OFFLINE=1 nothing is fetched. No other third-party file is served.
+//   /gen/art/<path>: game art by its file path (the CDN's /image/Art/<path>), for items without a trade-site icon.
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, normalize, sep } from 'node:path'
@@ -20,24 +22,33 @@ const TYPES: Record<string, string> = {
 }
 
 const inflight = new Map<string, Promise<Buffer | null>>()
+/** Icons the CDN did not give (error, timeout, not found), by file: not asked for again until then (no log flood offline). */
+const failed = new Map<string, number>()
 
 /** An icon from the local mirror; fetched from the CDN and stored the first time it is asked for. */
 async function icon(path: string, query: string, log: (m: string) => void): Promise<Buffer | null> {
-  if (!path.startsWith('/gen/image/')) return null
+  const src = path.startsWith('/gen/image/') ? path : path.startsWith('/gen/art/') ? '/image/Art/' + path.slice('/gen/art/'.length) : null
+  if (!src) return null
   const file = normalize(join(CACHE, path))
   if (!file.startsWith(normalize(CACHE) + sep)) return null
   if (existsSync(file)) return readFile(file)
-  if (process.env.LE_CDN_OFFLINE === '1') return null
+  if (process.env.LE_CDN_OFFLINE === '1' || (failed.get(file) ?? 0) > Date.now()) return null
   let p = inflight.get(file)
   if (!p) {
     p = (async () => {
-      const res = await fetch(CDN + path + query)
-      if (!res.ok) { log(`icon mirror: ${path} -> ${res.status}`); return null }
-      const body = Buffer.from(await res.arrayBuffer())
-      await mkdir(dirname(file), { recursive: true })
-      await writeFile(file, body)
-      log(`icon mirror: stored ${path}`)
-      return body
+      try {
+        const res = await fetch(CDN + src + query, { signal: AbortSignal.timeout(3000) })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const body = Buffer.from(await res.arrayBuffer())
+        await mkdir(dirname(file), { recursive: true })
+        await writeFile(file, body)
+        log(`icon mirror: stored ${path}`)
+        return body
+      } catch (e) {
+        failed.set(file, Date.now() + 600_000)
+        log(`icon mirror: ${path} not fetched (${(e as Error).message}), retry in 10 min`)
+        return null
+      }
     })().finally(() => inflight.delete(file))
     inflight.set(file, p)
   }
@@ -54,8 +65,10 @@ export function prefetchIcons(icons: (string | undefined)[], log: (m: string) =>
   }
 }
 
+type Page = 'trade' | 'inventory' | 'wealth' | 'overlay' | 'pricelab'
+
 export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }): Promise<void> {
-  let page: (name: 'trade' | 'inventory' | 'wealth', url: string) => Promise<string>
+  let page: (name: Page, url: string) => Promise<string>
 
   if (opts.dev) {
     app.log.info('web UI: starting Vite (development)')
@@ -77,6 +90,8 @@ export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }
     if (!existsSync(join(DIST, 'trade.html'))) app.log.warn('web UI not built: run "npm run build" in le-trade (or start with "npm run dev")')
     page = async name => readFile(join(DIST, `${name}.html`), 'utf8')
     app.get('/favicon.svg', async (_req, reply) => reply.type('image/svg+xml').header('cache-control', 'public, max-age=86400').send(await readFile(join(DIST, 'favicon.svg'))))
+    // The generic map key icon (3.29 Map (Tier N) has none on the CDN); from Awakened PoE Trade (MIT).
+    app.get('/map.png', async (_req, reply) => reply.type('image/png').header('cache-control', 'public, max-age=86400').send(await readFile(join(DIST, 'map.png'))))
     app.get('/assets/*', async (req, reply) => {
       const rel = (req.params as { '*': string })['*']
       const file = normalize(join(DIST, 'assets', rel))
@@ -87,12 +102,17 @@ export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }
     })
   }
 
-  const send = (name: 'trade' | 'inventory' | 'wealth') => async (req: FastifyRequest, reply: FastifyReply) =>
+  const send = (name: Page) => async (req: FastifyRequest, reply: FastifyReply) =>
     reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(await page(name, req.url))
   app.get('/trade', send('trade'))
   app.get('/trade/*', send('trade'))
   app.get('/account/inventory', send('inventory'))
   app.get('/account/wealth', send('wealth'))
+  // The price-check overlay (PLAN-OVERLAY.md): the native host shows it; in a browser it takes pasted item text.
+  app.get('/overlay', send('overlay'))
+  app.get('/overlay.html', send('overlay'))
+  // Price Lab (api/pricelab.ts): generated rares, their Cost-to-Recreate price and the build demand per affix.
+  app.get('/pricelab', send('pricelab'))
 
   app.get('/gen/*', async (req, reply) => {
     const url = req.raw.url ?? ''

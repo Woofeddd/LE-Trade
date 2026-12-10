@@ -19,7 +19,7 @@ body:
     attributes:
       label: LocalExile version
       description: As shown in release.json or Waypoint
-      placeholder: "0.6.2-dev (main b46345409 or later)"
+      placeholder: "0.7.2-dev (main 167e6166c)"
     validations:
       required: true
   - type: dropdown
