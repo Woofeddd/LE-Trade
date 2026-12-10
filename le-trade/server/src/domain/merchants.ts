@@ -68,9 +68,10 @@ export class MerchantPool {
   get all(): readonly Merchant[] { return [...this.pool, ...this.mapSellers] }
 }
 
-/** A map seller's tab for a map: "Tier 1" .. "Tier 16", everything else (Valdo, Blighted, Blight-ravaged) "Special". */
+/** A map seller's tab for a map: "Tier 1" .. "Tier 16"; everything else (Valdo, Nightmare, unique, Originator, Blighted,
+ *  Blight-ravaged) "Special". */
 export function mapTabOf(item: Item): string {
   const m = item.map
-  return m && !m.blight && m.tier >= 1 && m.tier <= 16 ? `Tier ${m.tier}` : 'Special'
+  return m && !m.blight && !m.originator && item.rarity !== 'unique' && m.tier >= 1 && m.tier <= 16 ? `Tier ${m.tier}` : 'Special'
 }
 export const MAP_TABS = [...Array.from({ length: 16 }, (_, i) => `Tier ${i + 1}`), 'Special']
