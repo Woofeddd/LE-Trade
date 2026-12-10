@@ -29,7 +29,9 @@ export const uniqueMaps = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'uniqu
 /** 1c at tier 1 up to 5c at tier 16 (whole chaos). */
 export const mapTierPrice = (tier: number) => Math.round(1 + 4 * (Math.min(16, Math.max(1, tier)) - 1) / 15)
 /** Fun-league prices of the special maps (chaos): a Nightmare Map, Originator influence (x the map's price), a unique map. */
-const NIGHTMARE_PRICE = 25, ORIGINATOR_FACTOR = 3, EIGHT_MOD_FACTOR = 2
+export const NIGHTMARE_PRICE = 25
+const ORIGINATOR_FACTOR = 3, EIGHT_MOD_FACTOR = 2
+export const NIGHTMARE_MAP_ID = 'Metadata/Items/Maps/MapKeyNightmareBoss'
 const uniqueMapPrice = (tier: number) => 4 + tier
 
 /** A map's price: its tier's, a Blighted map's by its tier on the league day, a Nightmare or unique map's, x more for

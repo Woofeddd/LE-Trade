@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { AURA_BOT_BUILDS, AURA_BOTS, botBridgePayload, botPriceDiv, botStrength, difficultyOf, fills, rewardOf, Services, WINDOW, type BossJob, type BotRole, type BotStage } from '../src/domain/services.ts'
+import { AURA_BOT_BUILDS, AURA_BOTS, BOSS_TIERS, BOSSES, bossReward, botBridgePayload, botPriceDiv, botStrength, difficultyOf, fills, rewardOf, Services, WINDOW, type BossJob, type BotRole, type BotStage } from '../src/domain/services.ts'
 import type { Market } from '../src/domain/market.ts'
 import type { RateSource } from '../src/domain/rates.ts'
 import type { Item } from '../src/domain/types.ts'
@@ -143,4 +143,26 @@ test('difficultyOf: more and better tiers score higher', () => {
   const hard = difficultyOf([1, 1, 1, 2].map(tier => ({ tier, tierCount: 8 })))
   assert.ok(easy < 0.5 && hard > 3.5, `${easy} ${hard}`)
   assert.equal(difficultyOf([{ tier: 3 }]), 0.5)
+})
+
+test('boss kills: every boss has a priced key on day 1 and 14, the Maven pays on her Nucleus, rewards never free', () => {
+  for (const day of [1, 14]) {
+    const market = { leagueSeed: 7, phase: { leagueDay: day }, offers: new Map() } as unknown as Market
+    const bosses = new Services(new DatabaseSync(':memory:'), market, { chaosPer: () => 200 } as unknown as RateSource).board(0).bosses
+    const offered = new Set(bosses.map(b => b.boss))
+    for (const b of BOSSES) assert.ok(offered.has(b.boss), `day ${day}: ${b.boss} offered (key priced)`)
+    for (const b of bosses) {
+      const t = BOSS_TIERS[b.tier!]
+      const floor = 'floor' in t ? t.floor : t.floorDiv * 200
+      assert.ok(b.rewardChaos >= b.keyChaos + floor, `${b.boss}: ${b.rewardChaos} >= ${b.keyChaos} + ${floor}`)
+    }
+  }
+  const maven = BOSSES.find(b => b.boss === 'The Maven')!
+  assert.deepEqual(maven.kill, ['Metadata/Monsters/MavenBoss/MavenBrainBoss'])
+  // Uber pinnacles that share the normal fight's monsters pay only in an Uber run; Tul and Esh both must die.
+  assert.ok(BOSSES.filter(b => b.tier === 3 && !b.boss.includes('Incarnation')).every(b => b.uber && b.keys.length === 4))
+  assert.ok(BOSSES.find(b => b.boss.startsWith('It That Was Tul'))!.killAll)
+  assert.equal(bossReward(10, 1, 0, 200), 40)
+  assert.equal(bossReward(1000, 1, 1, 200), 1450)
+  assert.equal(bossReward(100, 3, 0, 200), 300)
 })

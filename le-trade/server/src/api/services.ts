@@ -32,7 +32,7 @@ export function registerServicesApi(app: FastifyInstance, services: Services, we
   const syncBoss = async (o: { account: string; league: string; key: string }) => {
     const jobs = services.rows(o.key, 'boss').filter(r => r.status === 'accepted').map(r => {
       const j = r.job as BossJob
-      return { id: r.id, boss: j.boss, arm: j.arm, varieties: j.kill, areas: j.areas ?? [], reward: reward(j.rewardChaos) }
+      return { id: r.id, boss: j.boss, arm: j.arm, varieties: j.kill, areas: j.areas ?? [], uber: !!j.uber, killAll: !!j.killAll, reward: reward(j.rewardChaos) }
     })
     const r = await mod!.request('bossjobs', { account: o.account, league: o.league, jobs })
     if (!r.ok) app.log.warn(`boss jobs of ${o.key}: ${r.message}`)

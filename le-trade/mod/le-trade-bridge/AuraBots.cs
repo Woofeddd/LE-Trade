@@ -33,7 +33,7 @@ namespace LeTrade.Bridge;
 /// </summary>
 sealed class AuraBots : IDisposable
 {
-    public const int MaxPerPlayer = 2;
+    public const int MaxPerPlayer = 3;
     const int MinAuraRadius = 80;
     const string SoloThresholdKey = "letrade:party_solo";
     static readonly string File_ = Path.Combine("data", "mods", "le-trade-bridge", "aura-bots.json");
