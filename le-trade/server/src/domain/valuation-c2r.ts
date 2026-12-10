@@ -23,9 +23,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import { affixRules, anoints, baseByName, catalogMods, modSources, type CatalogBase, type CatalogMod, type ModSourceKind } from './catalog.ts'
-import { exchangeData, ninjaExchangeChaos, type ExchangeItem } from './faustus.ts'
+import { exchangeChaos, exchangeData } from './faustus.ts'
 import { poolOf, type PoolEntry } from './generator.ts'
-import { clusterBasePriceAt, seriesAt } from './ninja.ts'
+import { league } from './league.ts'
+import { clusterBasePriceAt } from './ninja.ts'
 import { craftingBaseValueChaos, getModProfile, rareMatrix, TOP_BASES, type ModProfile } from './mod-profile.ts'
 import { buildDemand, buildKeysOf, buildScore, buildShareOf } from './usage.ts'
 import { valuation as V } from './data.ts'
@@ -189,22 +190,23 @@ export interface C2RResult {
 
 // ---------- Phase & Currency Helpers ----------
 
-// Exchange items by name (craft-db.json names its currencies, fossils and essences as poe.ninja does).
-const exchangeByName = new Map<string, ExchangeItem>()
-for (const it of Object.values(exchangeData?.items ?? {})) if (!exchangeByName.has(it.name)) exchangeByName.set(it.name, it)
+// Exchange item ids by name (craft-db.json names its currencies, fossils and essences as poe.ninja does).
+const exchangeIdByName = new Map<string, string>()
+for (const [id, it] of Object.entries(exchangeData?.items ?? {})) if (!exchangeIdByName.has(it.name)) exchangeIdByName.set(it.name, id)
 
-// Prices of the day asked last, by craft-db entry: one market tick asks for one day, thousands of times.
-let pricesDay = Number.NaN
+// Prices of the day/seed asked last, by craft-db entry: one market tick asks for one day, thousands of times.
+let pricesDay = Number.NaN, pricesSeed = Number.NaN
 const pricesOfDay = new Map<{ name: string }, number>()
-/** Chaos price of a craft-db currency, fossil or essence at a league day (poe.ninja's, without Faustus's league roll or
- *  launch premium); 1 when the exchange has no price for it. */
+/** Chaos price of a craft-db currency, fossil or essence at a league day: Faustus's exchange price (including
+ *  launchPremium and the league roll, so craft costs match in-game Faustus prices); 1 when unlisted. */
 function priceOf(def: { name: string } | undefined, day: PriceDay): number {
   if (!def) return 1
-  if (day !== pricesDay) { pricesDay = day; pricesOfDay.clear() }
+  const seed = league().seed
+  if (day !== pricesDay || seed !== pricesSeed) { pricesDay = day; pricesSeed = seed; pricesOfDay.clear() }
   let p = pricesOfDay.get(def)
   if (p === undefined) {
-    const it = exchangeByName.get(def.name)
-    p = (it && ninjaExchangeChaos(it, day)) || 1
+    const id = exchangeIdByName.get(def.name)
+    p = (id ? exchangeChaos(id, day, seed) : null) || 1
     pricesOfDay.set(def, p)
   }
   return p
@@ -212,6 +214,16 @@ function priceOf(def: { name: string } | undefined, day: PriceDay): number {
 
 function curPrice(key: string, day: PriceDay): number {
   return priceOf(DB.currencies[key], day)
+}
+
+const DEFAULT_LINK_FUSINGS: Record<string, number> = { '5': 150, '6': 1450 }
+/** Unified 5- and 6-link chaos value from Faustus's Orb of Fusing price (used by both rares and uniques). */
+export function linkAddonChaos(item: Item, day: PriceDay, includeFiveLink = false): number {
+  const most = Math.max(0, ...(item.sockets ?? []).map(g => g.length))
+  if (most < (includeFiveLink ? 5 : 6)) return 0
+  const key = most >= 6 ? '6' : '5'
+  const fusings = V.linkFusings?.[key] ?? DEFAULT_LINK_FUSINGS[key] ?? 0
+  return fusings > 0 ? Math.round(fusings * curPrice('fusing', day)) : 0
 }
 
 function weaponEssenceSlot(category: string | undefined, slot: Slot): string {
@@ -1693,7 +1705,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
 
   const avgRollPct = targetMods.length > 0 ? sumRollPct / targetMods.length : 0.5
   const impRes = computeImplicitsAndEnchants(item, bestArchIdx, day, divChaos)
-  const sixLinkAddon = item.sockets?.some(g => g.length >= 6) ? Math.round(1450 * curPrice('fusing', day)) : 0
+  const sixLinkAddon = linkAddonChaos(item, day, false)
 
   // ---- MAGIC Items (Flasks, Alt-Spam Crafting Donors, Adorned Corrupted Jewels) ----
   if (item.rarity === 'magic') {
@@ -1871,7 +1883,7 @@ export function estimateCostToRecreate(item: Item, phase: Phase): C2RResult {
   // item costs that orb once per veiled mod (LocalExile has no Veiled Orbs yet: the unplayable surcharge).
   const veiledCount = (item.mods ?? []).filter(m => m.veiled).length
   const veiledAddon = veiledCount * curPrice('veiledExalt', day) * LXF.veiledChaos
-  const doubleInfAddon = (infCount >= 2 ? curPrice('awakener', day) + 60 : 0) + elevationAddon + veiledAddon
+  const doubleInfAddon = (infCount >= 2 ? curPrice('awakener', day) * LXF.awakenerOrb + 60 : 0) + elevationAddon + veiledAddon
 
   for (const dec of decompositions) {
     const tAll = dec.targets

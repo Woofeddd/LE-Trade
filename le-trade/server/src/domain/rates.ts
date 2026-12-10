@@ -12,6 +12,14 @@ import { league } from './league.ts'
 type LeagueRates = Record<string, { Chaos?: number; chaos?: number }>
 interface LiveEconomyRates { Current?: string; current?: string; Leagues?: Record<string, LeagueRates>; leagues?: Record<string, LeagueRates> }
 
+const DIVINE_ID = currencyTable.currencies.find(c => c.id === 'divine')?.metadata ?? 'Metadata/Items/Currency/CurrencyModValues'
+const DIVINE_FALLBACK = currencyTable.currencies.find(c => c.id === 'divine')?.fallbackChaos ?? 180
+
+/** Single Divine price source at a league day: Faustus exchange (with launchPremium and league roll), else poe.ninja. */
+export function divineChaosAt(day: number, seed = league().seed): number {
+  return exchangeChaos(DIVINE_ID, day, seed) ?? seriesAt(ninja?.currency.divine, day) ?? DIVINE_FALLBACK
+}
+
 export class RateSource {
   private rates = new Map<string, number>(currencyTable.currencies.map(c => [c.id, c.fallbackChaos]))
   private live = false

@@ -2,7 +2,7 @@
 // Normal, magic and rare items: Cost-to-Recreate (valuation-c2r.ts, items/craft-db.json). Uniques: real poe.ninja price at the phase's league day.
 // Gems: poe.ninja price of their variant.
 import { valuation as V } from './data.ts'
-import { basePriceAt, findUnique, forbiddenPriceAt, ninja, seriesAt, smoothedAt, uniquePriceAt } from './ninja.ts'
+import { basePriceAt, findUnique, forbiddenPriceAt, smoothedAt, uniquePriceAt } from './ninja.ts'
 import { gemPriceAt } from './gems.ts'
 import { mapPrice } from './maps.ts'
 import { miscPrice } from './misc.ts'
@@ -10,7 +10,8 @@ import { league } from './league.ts'
 import { catalogMods, catalogUniques, uniqueByName } from './catalog.ts'
 import type { Item, Phase } from './types.ts'
 import { curation, valueWithReasons } from './reasons.ts'
-import { estimateCostToRecreate } from './valuation-c2r.ts'
+import { estimateCostToRecreate, linkAddonChaos } from './valuation-c2r.ts'
+import { divineChaosAt } from './rates.ts'
 import { timelessValue } from './timeless.ts'
 import { uniqueUsePremium } from './usage.ts'
 import { adjustFactor } from './price-adjust.ts'
@@ -142,12 +143,9 @@ function corruptionFactor(item: Item): number {
   return f * (item.doubleCorrupted ? C.double ?? 1 : 1)
 }
 
-/** Five and six links on items that take six sockets: what the links cost to make (in chaos at price scale 1). */
+/** Five and six links on items that take six sockets: unified Fusing-based cost (valuation-c2r.ts). */
 function linkValue(item: Item, phase: Phase): number {
-  const L = X.uniqueLinks
-  const most = Math.max(0, ...(item.sockets ?? []).map(g => g.length))
-  const v = L?.[String(most)]
-  return v ? v * phase.priceScale : 0
+  return linkAddonChaos(item, phase.leagueDay, true)
 }
 
 function baseFairValue(item: Item, phase: Phase): number {
@@ -163,7 +161,7 @@ function baseFairValue(item: Item, phase: Phase): number {
     // Chase uniques stay inside their typical league range (uniqueRangesDiv, in divines at this league day).
     const range = X.uniqueRangesDiv?.[item.name]
     const r: [number | null, number | null] | undefined = range?.[phase.rangeId ?? phase.id] ?? range?.all
-    const divChaos = seriesAt(ninja?.currency.divine, phase.leagueDay) ?? 180
+    const divChaos = divineChaosAt(phase.leagueDay)
     const floor = r?.[0] != null ? r[0] * divChaos : 0
     const ceil = r?.[1] != null ? r[1] * divChaos : Infinity
     if (ninjaPrice != null || floor) return Math.max(V.minPriceChaos, Math.round(Math.min(ceil, Math.max(ninjaPrice ?? 0, floor))))

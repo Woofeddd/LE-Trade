@@ -1,10 +1,9 @@
 {
-  "_note": "Fair Value of non-unique items is Cost-to-Recreate (domain/valuation-c2r.ts, items/craft-db.json; data/rare-matrix.json holds the build archetypes and mod profiles); this file keeps what the rest needs. minPriceChaos: the least any item is worth. metaBases: base types buyers pay more for. influenceFactor / fracturedFactor / veiledFactor: item-wide factors for influences (per influence), a fractured chase mod and an unrevealed Veiled affix. unidRareFactor: an unidentified rare = its poe.ninja base price x factor. Gems: poe.ninja price of their variant. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), uniqueLinks (chaos a 5 or 6 link adds, x the phase's price scale), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice). uniqueRangesDiv: chase uniques stay inside their typical league range (divines at the league day); uniqueSmoothingDays: days of poe.ninja smoothing; unpricedUniqueCapChaos: cap for a unique poe.ninja does not list. awakenedGems: Awakened supports poe.ninja has no rows for (all but Empower/Enhance/Enlighten) get the template gem's price series x a factor per gem, log-uniform in factor [min, max] by the gem's name (gems.ts variantsOf; an estimate).",
+  "_note": "Fair Value of non-unique items is Cost-to-Recreate (domain/valuation-c2r.ts, items/craft-db.json; data/rare-matrix.json holds the build archetypes and mod profiles); this file keeps what the rest needs. minPriceChaos: the least any item is worth. unidRareFactor: an unidentified rare = its poe.ninja base price x factor. Gems: poe.ninja price of their variant. Forbidden Flame/Flesh: poe.ninja price of the allocated notable. Uniques from poe.ninja are a typical copy; this copy's own: uniqueRolls (points = [roll quality 0..1, factor]: where its ranged rolls sit, 0 = all lowest, 1 = all highest; no effect below minChaos, full from fullChaos), linkFusings (unified 5/6-link fusing counts priced via Faustus's Orb of Fusing rate for both rares and uniques), corruptionImplicits (a corrupted unique: none = no corruption implicit to show, a factor per corruption implicit by its text (first rule that matches, else other), double = corrupted twice). uniqueRangesDiv: chase uniques stay inside their typical league range (divines at the league day); uniqueSmoothingDays: days of poe.ninja smoothing; unpricedUniqueCapChaos: cap for a unique poe.ninja does not list. awakenedGems: Awakened supports poe.ninja has no rows for (all but Empower/Enhance/Enlighten) get the template gem's price series x a factor per gem, log-uniform in factor [min, max] by the gem's name (gems.ts variantsOf; an estimate).",
   "minPriceChaos": 1,
   "baseCaps": {
-    "_note": "Fun first (Neon 2026-12-02 0725, part 1 #2): live meta spikes of a 200k-player league (Crude Bow i86 620c, Focused Amulet 34000c, Simplex 13000c at day 27) make experimenting with bases unaffordable in a solo game. Plain bases at most plainDiv Div (43 of 866 plain bases were above 150c), influenced and premium bases at most specialDiv Div.",
+    "_note": "Fun first: live meta spikes of plain bases (Crude Bow i86 620c) are capped at plainDiv Div. Influenced and premium bases (Simplex Amulet, Focused Amulet, Helical Ring ...) follow poe.ninja and specials.json floors without a 25 Div cap (User decision 2026-12-10).",
     "plainDiv": 0.75,
-    "specialDiv": 25,
     "premium": ["Focused Amulet", "Simplex Amulet", "Astrolabe Amulet", "Helical Ring", "Gloam Ring", "Dusk Ring", "Penumbra Ring", "Tenebrous Ring", "Cogwork Ring", "Geodesic Ring", "Formless Ring", "Manifold Ring", "Shadowed Ring", "Ornate Quiver"]
   },
   "c2r": {
@@ -61,31 +60,6 @@
       "minSearchShare": 0.6
     }
   },
-  "metaBases": [
-    "Two-Toned Boots",
-    "Spiked Gloves",
-    "Bone Helmet",
-    "Vaal Regalia",
-    "Astral Plate",
-    "Marble Amulet",
-    "Vermillion Ring",
-    "Stygian Vise",
-    "Ambusher",
-    "Fingerless Silk Gloves",
-    "Opal Ring",
-    "Steel Ring",
-    "Crystal Belt",
-    "Hubris Circlet",
-    "Jewelled Foil",
-    "Spine Bow",
-    "Imbued Wand",
-    "Titanium Spirit Shield",
-    "Sorcerer Boots",
-    "Slink Boots"
-  ],
-  "influenceFactor": 1.4,
-  "fracturedFactor": 1.3,
-  "veiledFactor": 1.4,
   "uniqueSmoothingDays": 2,
   "unpricedUniqueCapChaos": 300,
   "uniqueRangesDiv": {
@@ -313,9 +287,9 @@
       ]
     ]
   },
-  "uniqueLinks": {
-    "5": 8,
-    "6": 150
+  "linkFusings": {
+    "5": 150,
+    "6": 1450
   },
   "corruptionImplicits": {
     "none": 0.9,

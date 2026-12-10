@@ -17,11 +17,10 @@ interface Curation {
   craftBaseIlvl: number; keyMods: string[]; bootsNoMsReroll: number; bootsExcusedReroll?: number; gambleFactor?: number; bootsAddMs?: number
   forSale?: { armourAboveDivines: number; armourSlots: string[]; quality: Record<string, number>; colouredAboveDivines: number; sockets: Range }
   value: {
-    maxFactor: number; tier1: number; tier1PerExtra: number; fractured: number; synthesised: number; doubleCorrupted: number
-    recombined: number; doubleInfluenced: number; veiled: number
+    maxFactor: number
+    recombined: number
     elevated: { perMod: number; minDivines: Range[] }
-    qualityPerPointOver20?: number
-    combo: { comboMods: number; comboTier: number; factor: number; minDivines: Range }
+    combo: { comboMods: number; comboTier: number; minDivines: Range }
     foil: { factor: Range; minDivines: Range }
     influencedUnique: { factor: Range; minDivines: Range }
   }
@@ -89,8 +88,6 @@ const bootsExcused = (r: Reason[]) => r.some(x => x === 'influenced' || x === 'f
 export function valueWithReasons(it: Item, value: number): number {
   if (it.rarity === 'gem' || it.identified === false) return value
   const V = curation.value
-  // Quality past 20 (catalysts, the Hillock): a share of the value per point.
-  if ((it.quality ?? 0) > 20) value *= 1 + ((it.quality ?? 0) - 20) * (V.qualityPerPointOver20 ?? 0)
   if (it.rarity === 'unique') {
     let f = 1
     if (it.foil) f *= it.foilFactor ?? 1
