@@ -5,6 +5,7 @@ on a Path of Exile 3.29 league market that runs on your own PC, in the browser a
 official Grinding Gear Games product, and neither is LE.trade.
 
 Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helping.
+
 Thanks to ⎝⎝✧GͥOͣDͫ✧⎠⎠ ([Ashon95](https://github.com/Ashon95)) for the fix that loads the mod on LocalExile 0.7.3-beta ([#15](https://github.com/Woofeddd/LE-Trade/pull/15)).
 
 | | |
