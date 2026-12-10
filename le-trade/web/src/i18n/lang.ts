@@ -3,14 +3,16 @@
 //
 //   en  the original page, exactly as LE.trade ships it (nothing is translated at all)
 //   cn  搜索物品[SEARCH LISTED ITEMS], +30 力量 / +30 TO STRENGTH (the Chinese layer, ./zh.ts)
+//   ru  Поиск предметов, +30 к силе (./ru.ts)
 import { ref } from 'vue'
 
-export type Lang = 'en' | 'cn'
+export type Lang = 'en' | 'cn' | 'ru'
 
 /** The languages the picker offers, each named in its own language; `browser` matches navigator.language. */
 export const LANGS: { id: Lang; label: string; browser?: RegExp }[] = [
   { id: 'en', label: 'English' },
   { id: 'cn', label: '中文', browser: /^zh\b/i },
+  { id: 'ru', label: 'Русский', browser: /^ru\b/i },
 ]
 
 const KEY = 'le-trade-lang'
