@@ -9,7 +9,7 @@ import { phaseTable } from '../src/domain/data.ts'
 import { fromGameItem, GameItemError, type GameItem } from '../src/domain/game-item.ts'
 import { generateItem, rollUnique } from '../src/domain/generator.ts'
 import { Market, MarketError, type MerchantSnapshot } from '../src/domain/market.ts'
-import { mapTabOf } from '../src/domain/merchants.ts'
+import { MerchantPool, mapTabOf } from '../src/domain/merchants.ts'
 import { RateSource } from '../src/domain/rates.ts'
 import { Rng } from '../src/domain/rng.ts'
 import type { Item } from '../src/domain/types.ts'
@@ -237,5 +237,12 @@ test('map sellers: all listed maps, in tabs Tier 1 .. Tier 16 then Special, each
   for (const t of w.tabs) for (const i of t.items) {
     const o = m.offers.get(i.offerId)!
     assert.equal(t.name.replace(/ \(\d+\)$/, ''), mapTabOf(o.item), `${i.name} in ${t.name}`)
+  }
+})
+
+test('map sellers have unique character names', () => {
+  for (let seed = 1; seed < 200; seed++) {
+    const names = new MerchantPool(new Rng(seed), 50).all.filter(m => m.kind === 'maps').map(m => m.character)
+    assert.equal(new Set(names).size, names.length, `seed ${seed}: ${names.join(', ')}`)
   }
 })

@@ -49,9 +49,13 @@ export class MerchantPool {
       this.pool.push({ account, character: characterName(rng, account), status: r < 0.72 ? 'online' : r < 0.82 ? 'afk' : 'offline' })
     }
     // Made after the pool, so the ordinary merchants keep their names. Map sellers are mostly online (a shop).
-    for (let i = 0; i < MAP_SELLERS; i++) {
-      const account = accountName(rng)
-      this.mapSellers.push({ account, character: `${cap(rng.pick(SECOND))}Maps${rng.pick(['', '_AF', 'Shop', 'Atlas'])}`, status: rng.next() < 0.9 ? 'online' : 'afk', kind: 'maps' })
+    // Unique names: the Faustus window finds a merchant by character name.
+    const taken = new Set(this.pool.map(m => m.character.toLowerCase()))
+    while (this.mapSellers.length < MAP_SELLERS) {
+      const character = `${cap(rng.pick(SECOND))}Maps${rng.pick(['', '_AF', 'Shop', 'Atlas'])}`
+      if (taken.has(character.toLowerCase())) continue
+      taken.add(character.toLowerCase())
+      this.mapSellers.push({ account: accountName(rng), character, status: rng.next() < 0.9 ? 'online' : 'afk', kind: 'maps' })
     }
   }
   /** Heavy-tailed: a few merchants list a lot, most list a little. */
