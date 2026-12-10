@@ -128,7 +128,8 @@ export interface Offer {
 
 export interface GameListing { account: string; league: string; character: string; itemId: number; tab: number; note: string }
 
-export interface Merchant { account: string; character: string; status: 'online' | 'afk' | 'offline' }
+/** `maps`: a map seller (merchants.ts): sells most listed maps, in tabs by tier (Market.merchantWindow). */
+export interface Merchant { account: string; character: string; status: 'online' | 'afk' | 'offline'; kind?: 'maps' }
 
 export interface Sale { id: string; profile: string; item: string; price: Price; priceChaos: number; at: number }
 

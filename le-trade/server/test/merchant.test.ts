@@ -9,6 +9,7 @@ import { phaseTable } from '../src/domain/data.ts'
 import { fromGameItem, GameItemError, type GameItem } from '../src/domain/game-item.ts'
 import { generateItem, rollUnique } from '../src/domain/generator.ts'
 import { Market, MarketError, type MerchantSnapshot } from '../src/domain/market.ts'
+import { mapTabOf } from '../src/domain/merchants.ts'
 import { RateSource } from '../src/domain/rates.ts'
 import { Rng } from '../src/domain/rng.ts'
 import type { Item } from '../src/domain/types.ts'
@@ -220,4 +221,21 @@ test('phase C: a simulated merchant\'s window, and secure / complete / release a
   assert.throws(() => m.completeInGame(o.id, 'Buyer'), MarketError)
   m.completeInGame(o.id, 'Other')
   assert.ok(!m.offers.has(o.id), 'bought: gone from the Market Stock')
+})
+
+test('map sellers: most listed maps, in tabs Tier 1 .. Tier 16 then Special, each map in its tier tab', () => {
+  const { m } = market()
+  const maps = [...m.offers.values()].filter(o => !o.seller && o.item.category === 'map')
+  assert.ok(maps.length > 20, `maps listed: ${maps.length}`)
+  const bySeller = maps.filter(o => o.merchant?.kind === 'maps')
+  assert.ok(bySeller.length / maps.length > 0.6, `map sellers list most maps: ${bySeller.length}/${maps.length}`)
+  const seller = bySeller[0].merchant!.character
+  const w = m.merchantWindow(seller)!
+  const order = w.tabs.map(t => t.name.replace(/ \(\d+\)$/, ''))
+  const rank = (n: string) => n === 'Special' ? 17 : Number(n.replace('Tier ', ''))
+  assert.deepEqual(order, [...order].sort((a, b) => rank(a) - rank(b)), `tabs in order: ${order.join(', ')}`)
+  for (const t of w.tabs) for (const i of t.items) {
+    const o = m.offers.get(i.offerId)!
+    assert.equal(t.name.replace(/ \(\d+\)$/, ''), mapTabOf(o.item), `${i.name} in ${t.name}`)
+  }
 })

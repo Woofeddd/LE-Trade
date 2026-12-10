@@ -96,10 +96,13 @@ function numeric(o: Offer, id: string): number {
     case 'gem_level': return it.gem?.level ?? 0
     case 'gem_level_progress': return gemXpPercent(it)
     case 'map_tier': return it.map?.tier ?? 0
+    case 'map_iiq': return it.map?.iiq ?? 0
+    case 'map_iir': return it.map?.iir ?? 0
+    case 'map_packsize': return it.map?.pack ?? 0
   }
   return 0
 }
-const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress', 'map_tier'])
+const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress', 'map_tier', 'map_iiq', 'map_iir', 'map_packsize'])
 
 /** Yes/no misc filters: corrupted, mirrored, split, fractured, crafted, synthesised, veiled, enchanted, eldritch, alternate art and the influences are modelled; the rest are always "No". */
 const BOOLEAN = new Set(['corrupted', 'mirrored', 'fractured_item', 'synthesised_item', 'crafted', 'enchanted', 'veiled', 'split',
@@ -412,7 +415,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [range('lvl', 'Level'), range('str', 'Strength'), range('dex', 'Dexterity'), range('int', 'Intelligence'),
           option('class', 'Character Class', { options: [{ id: null, text: 'Any' }, ...['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'].map(c => ({ id: c, text: c }))] as never })],
       },
-      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier'), option('map_blighted', 'Blighted Map'), option('map_uberblighted', 'Blight-ravaged Map')] },
+      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier'), range('map_packsize', 'Map Packsize'), range('map_iiq', 'Map IIQ'), range('map_iir', 'Map IIR'), option('map_blighted', 'Blighted Map'), option('map_uberblighted', 'Blight-ravaged Map')] },
       {
         id: 'misc_filters', title: 'Miscellaneous', hidden: true,
         filters: [
