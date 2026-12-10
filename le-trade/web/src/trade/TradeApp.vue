@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The trade page. Paths: /trade/search/<league>[/<search>], /trade/history, /trade/settings, /trade/about.
+// The trade page. Paths: /trade/search/<league>[/<search>], /trade/services[/<sub>], /trade/shop[/<sub>], /trade/history, /trade/settings, /trade/about.
 import { computed, onMounted, ref } from 'vue'
 import Masthead from '../shared/Masthead.vue'
 import NavTabs from '../shared/NavTabs.vue'
@@ -11,11 +11,12 @@ import SearchPanel from './SearchPanel.vue'
 import SidePanels from './SidePanels.vue'
 import MirrorService from './MirrorService.vue'
 import ServicesPage from './services/ServicesPage.vue'
+import ShopPage from './shop/ShopPage.vue'
 import MarketNews from './MarketNews.vue'
 import { runSearch } from './run'
 import { applyQuery, clearSearch, data, decodeSearch, loadData, results, search } from './store'
 
-type Tab = 'search' | 'mirror-service' | 'services' | 'history' | 'settings' | 'about'
+type Tab = 'search' | 'mirror-service' | 'services' | 'shop' | 'history' | 'settings' | 'about'
 const tab = ref<Tab>('search')
 const serviceSub = ref<string>()
 const loadError = ref('')
@@ -25,8 +26,8 @@ const searchHref = computed(() => `/trade/search/${encodeURIComponent(search.lea
 async function route() {
   const parts = location.pathname.split('/').filter(Boolean) // ['trade', 'search', league, code]
   const t = parts[1] as Tab | undefined
-  tab.value = t === 'mirror-service' || t === 'services' || t === 'history' || t === 'settings' || t === 'about' ? t : 'search'
-  serviceSub.value = t === 'services' ? parts[2] : undefined
+  tab.value = t === 'mirror-service' || t === 'services' || t === 'shop' || t === 'history' || t === 'settings' || t === 'about' ? t : 'search'
+  serviceSub.value = t === 'services' || t === 'shop' ? parts[2] : undefined
   if (tab.value !== 'search') return
   if (parts[2]) { const l = decodeURIComponent(parts[2]); if (search.leagues.includes(l)) search.league = l }
   if (parts[3]) {
@@ -76,6 +77,7 @@ onMounted(async () => {
         <SearchPanel v-show="tab === 'search'" />
         <MirrorService v-if="tab === 'mirror-service'" />
         <ServicesPage v-else-if="tab === 'services'" :sub="serviceSub" />
+        <ShopPage v-else-if="tab === 'shop'" :sub="serviceSub" />
         <SidePanels v-else-if="tab !== 'search'" :tab="tab" @open="openFromHistory" />
         <ResultList v-show="tab === 'search'" />
       </template>

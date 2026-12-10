@@ -35,7 +35,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"client settings not copied: {e.Message}"); }
     }
 
-    static readonly string[] Actions = ["ping", "sold", "travel", "handin", "bossjobs", "aurabot"];
+    static readonly string[] Actions = ["ping", "sold", "travel", "handin", "bossjobs", "aurabot", "stashtab"];
 
     static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
     static readonly string Requests = Path.Combine(Root, "requests");
@@ -58,6 +58,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     Timer? _scan;
     FaustusExchange? _exchange;
     ServiceDesk _desk = null!;
+    StashShop _shop = null!;
     AuraBots _bots = null!;
     MapMobs? _mapMobs;
     bool _disposed;
@@ -160,6 +161,7 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         // Services (LE.trade's Services page): hand-ins, rewards in the Earnings, boss-kill jobs and rented aura bots.
         _desk = new ServiceDesk(mod, _sales, notes);
         _bots = new AuraBots(mod, _desk, _sales, notes);
+        _shop = new StashShop(mod, _desk, _sales);
         GameEvents.AreaTick.Add(id, GameEvents.Always(_desk.Tick));
         GameEvents.AreaTick.Add(id, GameEvents.Always(_bots.Tick));
         GameEvents.MonsterKilled.Add(id, _desk.OnKill);
@@ -420,6 +422,10 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
             case "aurabot":
                 var (botOk, botMessage, botData) = _bots.Rent(json);
                 Answer(id, file, botOk, botMessage, botData);
+                break;
+            case "stashtab":
+                var (tabOk, tabMessage, tabData) = _shop.Buy(json);
+                Answer(id, file, tabOk, tabMessage, tabData);
                 break;
             case "sold":
                 var (ok, message, data) = _sales.Sell(json);

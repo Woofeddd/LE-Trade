@@ -1,0 +1,9 @@
+{
+  "_doc": "Shop > Stash Tabs (api/shop.ts, bridge StashShop.cs). type = LocalExile StashType row (AccountStash.Types; 2 = Merchant Tab, trade stash). price in unit (chaos or divine); max = most tabs of that type an account may own, the starter tabs included; colour = the new tab's colour. Special tabs (Currency, Map, ...) only once a second tab of the same kind works in game (decision 6a, 2026-12-10).",
+  "tabs": [
+    { "id": "normal", "name": "Stash Tab", "type": 0, "size": "12 x 12", "price": 20, "unit": "chaos", "max": 50, "colour": [124, 84, 54] },
+    { "id": "premium", "name": "Premium Stash Tab", "type": 1, "size": "12 x 12, colour, name, public", "price": 50, "unit": "chaos", "max": 50, "colour": [44, 110, 200] },
+    { "id": "quad", "name": "Quad Stash Tab", "type": 7, "size": "24 x 24", "price": 1, "unit": "divine", "max": 10, "colour": [138, 43, 226] },
+    { "id": "merchant", "name": "Merchant Tab", "type": 2, "size": "12 x 12, sells to LE.trade", "price": 1, "unit": "divine", "max": 10, "colour": [200, 140, 30] }
+  ]
+}
