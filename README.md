@@ -72,7 +72,8 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 ### With LECE
 
 - **Map overlay (F9):** map outline, dotted trace lines to waypoints, checkpoints, exits, objectives and bosses,
-  monsters by rarity and packs with their size. Off by default; switches in LECE's mod menu.
+  monsters by rarity and packs with their size, and a red star on every ground item your item filter marks with a
+  Red Star minimap icon. Off by default; switches in LECE's mod menu.
 - **Autoprice** as the first entry of Set Item Price: LE.trade prices the item for you (see Known limitations).
 - **Price menu (F8):** price factors per item class or item, with the average listing price now and with the factor,
   and a Rebuild market button.
