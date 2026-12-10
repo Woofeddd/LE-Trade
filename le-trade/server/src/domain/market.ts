@@ -12,7 +12,7 @@ import type { ItemGiver } from './localexile.ts'
 import type { RateSource } from './rates.ts'
 import { Rng } from './rng.ts'
 import type { Item, Offer, Phase, Price, Sale, Wallet } from './types.ts'
-import { MerchantPool } from './merchants.ts'
+import { MAP_TABS, MerchantPool, mapTabOf } from './merchants.ts'
 import { phaseAt, resolvePhase } from './phase-at.ts'
 import { buildKey, STOCK_VERSION, StockStore, type MarketState } from './stock-store.ts'
 import { fairValueChaos } from './valuation.ts'
@@ -207,6 +207,8 @@ export class Market {
       if (o.sellAt !== undefined) o.sellAt += shift
       if (o.repriceAt !== undefined) o.repriceAt += shift
       if (buyer) this.nextBuyer.set(o.id, buyer)
+      // Maps listed before map sellers existed move to one (only map sellers sell maps).
+      if (o.item.category === 'map' && o.merchant?.kind !== 'maps') o.merchant = this.merchants.pickFor(o.item)
       this.offers.set(o.id, o) // written back with the moved clocks at the first save
     }
     this.rng = new Rng(s.rng)
@@ -348,7 +350,7 @@ export class Market {
     const age = initial ? lifetime * Math.pow(this.rng.next(), 1.6) : 0
     const o: Offer = {
       id: item.id, item, price, priceChaos: this.toChaos(price), fairValueChaos: fair, baseFair: made.base, baseFairDay: this.phase.leagueDay, seller: null,
-      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pick(), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
+      indexedAt: now - age, expiresAt: now - age + lifetime, merchant: this.merchants.pickFor(item), sellerType: st.id, ...(farmed ? { farmer: farmed.farmer } : {}),
       ...(st.reprice ? { repriceAt: now + st.reprice.afterHours * HOUR * (initial ? this.rng.next() : 1) } : {}),
     }
     this.scheduleSale(o, now)
@@ -850,15 +852,19 @@ export class Market {
       .sort((a, b) => a.indexedAt - b.indexedAt)
     if (!offers.length) return null
     const W = 12, H = 12
-    const tabs: { name: string; used: boolean[][]; items: MerchantWindowItem[] }[] = []
+    // A map seller's tabs: "Tier 1" .. "Tier 16", then "Special"; a full one goes on in "Tier 5 (2)".
+    const mapSeller = offers[0].merchant!.kind === 'maps'
+    const tabs: { group: string; name: string; used: boolean[][]; items: MerchantWindowItem[] }[] = []
     const skipped: string[] = []
-    const place = (w: number, h: number) => {
-      for (const t of tabs) for (let x = 0; x + w <= W; x++) for (let y = 0; y + h <= H; y++) {
+    const place = (group: string, w: number, h: number) => {
+      for (const t of tabs) if (t.group === group) for (let x = 0; x + w <= W; x++) for (let y = 0; y + h <= H; y++) {
         let free = true
         for (let j = y; j < y + h && free; j++) for (let i = x; i < x + w && free; i++) if (t.used[j][i]) free = false
         if (free) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) t.used[j][i] = true; return { t, x, y } }
       }
-      const t = { name: `Merchant Tab ${tabs.length + 1}`, used: Array.from({ length: H }, () => Array<boolean>(W).fill(false)), items: [] as MerchantWindowItem[] }
+      const n = tabs.filter(t => t.group === group).length
+      const name = mapSeller ? (n ? `${group} (${n + 1})` : group) : `Merchant Tab ${tabs.length + 1}`
+      const t = { group, name, used: Array.from({ length: H }, () => Array<boolean>(W).fill(false)), items: [] as MerchantWindowItem[] }
       tabs.push(t)
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) t.used[j][i] = true
       return { t, x: 0, y: 0 }
@@ -866,9 +872,10 @@ export class Market {
     for (const o of offers) {
       let spec: GiveSpec
       try { spec = toGiveSpec(o.item) } catch (e) { if (e instanceof SpecError) { skipped.push(e.message); continue } throw e }
-      const { t, x, y } = place(o.item.w, o.item.h)
+      const { t, x, y } = place(mapSeller ? mapTabOf(o.item) : '', o.item.w, o.item.h)
       t.items.push({ offerId: o.id, x, y, w: o.item.w, h: o.item.h, price: o.price, spec, name: [o.item.name, o.item.baseType].filter(Boolean).join(' ') })
     }
+    if (mapSeller) tabs.sort((a, b) => MAP_TABS.indexOf(a.group) - MAP_TABS.indexOf(b.group))
     return { character: offers[0].merchant!.character, account: offers[0].merchant!.account, tabs: tabs.map(({ name, items }) => ({ name, items })), skipped }
   }
 

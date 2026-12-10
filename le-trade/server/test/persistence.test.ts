@@ -74,3 +74,13 @@ test('LE_FRESH_STOCK=1 makes a new stock but keeps the League Day; persist off k
   open(c, { persist: false }).setPhase('day:20')
   assert.notEqual(open(c, { persist: false }).phase.leagueDay, 20)
 })
+
+test('maps saved at ordinary merchants move to map sellers on load', () => {
+  const db = new DatabaseSync(':memory:')
+  const a = open(db)
+  const map = [...a.offers.values()].find(o => !o.seller && o.item.category === 'map')!
+  // As if saved before map sellers existed.
+  const row = db.prepare('SELECT offer FROM stock WHERE id = ?').get(map.id) as { offer: string }
+  db.prepare('UPDATE stock SET offer = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(row.offer), merchant: { account: 'a', character: 'Old', status: 'online' } }), map.id)
+  assert.equal(open(db).offers.get(map.id)!.merchant?.kind, 'maps')
+})

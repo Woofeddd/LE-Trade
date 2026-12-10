@@ -127,7 +127,8 @@ export function itemJson(it: Item, league: string): ApiItem {
   }
   const unique = it.rarity === 'unique', magic = it.rarity === 'magic', normal = it.rarity === 'normal'
   const p = it.props ?? {}
-  const implicit = implicitLines(it)
+  // An Originator influenced map: its implicit, which the bridge adds in game (MapZanaInfluenced).
+  const implicit = [...implicitLines(it), ...(it.map?.originator ? ["Area is Influenced by the Originator's Memories"] : [])]
   return {
     verified: true, w: it.w, h: it.h, icon: it.icon || baseByName.get(it.baseType)?.icon || '', league, id: it.id,
     ...(it.sockets ? { sockets: sockets(it) } : {}),

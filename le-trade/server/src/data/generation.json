@@ -28,7 +28,7 @@
  "unidRareChance": 0.04,
  "unidUniqueChance": 0.12,
  "gemShare": 0.12,
- "mapShare": 0.05,
+ "mapShare": 0.4,
  "miscShare": 0.06,
  "uniqueCorruptedChance": 0.12,
  "uniqueCorruptOutcomes": {

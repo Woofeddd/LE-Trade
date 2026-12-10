@@ -34,6 +34,13 @@ static class SpecItems
                 Quality = (byte)Math.Clamp((int?)gem["quality"] ?? 0, 0, 100), Corrupted = corrupted,
             };
         }
+        // A unique map (maps.ts): LocalExile's own named map (its name word and art), as Nessa's shop makes it.
+        if ((string?)spec["uniqueMap"] is { } mapName)
+        {
+            if (global::Game.Uniques.NamedMap(mapName) is not { } named) { error = $"no unique map \"{mapName}\" in LocalExile's data"; return null; }
+            error = null;
+            return named with { Corrupted = corrupted, ItemLevel = (byte)Math.Clamp((int?)spec["itemLevel"] ?? 84, 1, 100) };
+        }
         var give = (JsonObject)spec.DeepClone();
         string? uniqueName = (string?)give["unique"];
         give.Remove("unique");
@@ -44,6 +51,13 @@ static class SpecItems
         // A Blighted / Blight-ravaged map (maps.ts): the blight implicit, as a Blight chest drops it (no anoints).
         if (item is not null && (string?)spec["blight"] is { } blight)
             item = GameServer.Modules.Blight.BlightChests.MakeBlightedMap(item, blight == "ravaged", false, random, Items.Mods);
+        // An Originator influenced map: the MapZanaInfluenced implicit, as LocalExile's NessaMapStock adds it.
+        if (item is not null && spec["originator"] is JsonValue o && o.GetValue<bool>())
+        {
+            if (Items.Mods.ById("MapZanaInfluenced") is { } originator)
+                item = item with { Mods = [.. item.Mods, originator.With(ModSection.Implicit, [1, 5], random)] };
+            else warning = "no Originator implicit in LocalExile's data: shown without it";
+        }
         if (item is null || uniqueName is null) return item;
         if (global::Game.Uniques.Create(uniqueName, random) is { } unique)
             return item with { Rarity = ItemRarity.Unique, NameWords = unique.NameWords, VisualIdentity = unique.VisualIdentity };

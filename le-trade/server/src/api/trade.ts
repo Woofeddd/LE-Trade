@@ -10,6 +10,7 @@ import type { Market } from '../domain/market.ts'
 import { Exchange } from '../domain/exchange.ts'
 import { ninja } from '../domain/ninja.ts'
 import { miscData, miscGroup } from '../domain/misc.ts'
+import { uniqueMaps } from '../domain/maps.ts'
 import type { Item, Offer, Slot } from '../domain/types.ts'
 import { itemJson } from './item-json.ts'
 
@@ -96,15 +97,18 @@ function numeric(o: Offer, id: string): number {
     case 'gem_level': return it.gem?.level ?? 0
     case 'gem_level_progress': return gemXpPercent(it)
     case 'map_tier': return it.map?.tier ?? 0
+    case 'map_iiq': return it.map?.iiq ?? 0
+    case 'map_iir': return it.map?.iir ?? 0
+    case 'map_packsize': return it.map?.pack ?? 0
   }
   return 0
 }
-const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress', 'map_tier'])
+const NUMERIC = new Set(['ilvl', 'quality', 'ar', 'ev', 'es', 'ward', 'block', 'damage', 'crit', 'aps', 'dps', 'pdps', 'edps', 'lvl', 'str', 'dex', 'int', 'sockets', 'links', 'base_defence_percentile', 'gem_level', 'gem_level_progress', 'map_tier', 'map_iiq', 'map_iir', 'map_packsize'])
 
 /** Yes/no misc filters: corrupted, mirrored, split, fractured, crafted, synthesised, veiled, enchanted, eldritch, alternate art and the influences are modelled; the rest are always "No". */
 const BOOLEAN = new Set(['corrupted', 'mirrored', 'fractured_item', 'synthesised_item', 'crafted', 'enchanted', 'veiled', 'split',
   'shaper_item', 'elder_item', 'crusader_item', 'redeemer_item', 'hunter_item', 'warlord_item', 'searing_item', 'tangled_item', 'alternate_art', 'foil_variation',
-  'map_blighted', 'map_uberblighted'])
+  'map_blighted', 'map_uberblighted', 'map_originator', 'map_nightmare'])
 
 const ONE = ['onesword', 'oneaxe', 'onemace', 'claw', 'dagger', 'runedagger', 'sceptre']
 const GROUPS: Record<string, string[]> = {
@@ -133,6 +137,8 @@ function flag(it: Item, id: string): boolean {
   if (id === 'foil_variation' || id === 'foil_unique') return !!it.foil
   if (id === 'map_blighted') return it.map?.blight === 'blighted'
   if (id === 'map_uberblighted') return it.map?.blight === 'ravaged'
+  if (id === 'map_originator') return !!it.map?.originator
+  if (id === 'map_nightmare') return it.baseType === 'Nightmare Map'
   // Lab enchants count; a cluster jewel's passive count/theme is part of the base, as on the official site.
   if (id === 'enchanted') return !!it.enchants?.length && it.category !== 'jewel.cluster'
   // Eldritch implicits: generation 28 = Searing Exarch, 29 = Eater of Worlds.
@@ -363,6 +369,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
     for (const b of catalogBases) add(b.category, { type: b.name })
     for (const e of miscData.items) add(miscGroup(e.group)!.category, e.unique ? { name: e.unique, type: e.name, text: `${e.unique} ${e.name}`, flags: { unique: true } } : { type: e.name })
     // Gems: transfigured ones under their base gem with a discriminator, as on the official site.
+    for (const u of uniqueMaps) add('map', { name: u.name, type: `Map (Tier ${Math.min(16, u.tier)})`, text: `${u.name} Map (Tier ${Math.min(16, u.tier)})`, flags: { unique: true } })
     for (const g of catalogGems) add('gem', g.transfigured ? { type: g.base, text: g.name, ...(g.disc ? { disc: g.disc } : {}) } : { type: g.name })
     const seen = new Set<string>()
     for (const u of ninja?.uniques ?? []) {
@@ -412,7 +419,7 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
         filters: [range('lvl', 'Level'), range('str', 'Strength'), range('dex', 'Dexterity'), range('int', 'Intelligence'),
           option('class', 'Character Class', { options: [{ id: null, text: 'Any' }, ...['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'].map(c => ({ id: c, text: c }))] as never })],
       },
-      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier'), option('map_blighted', 'Blighted Map'), option('map_uberblighted', 'Blight-ravaged Map')] },
+      { id: 'map_filters', title: 'Map Filters', hidden: true, filters: [range('map_tier', 'Map Tier'), range('map_packsize', 'Map Packsize'), range('map_iiq', 'Map IIQ'), range('map_iir', 'Map IIR'), option('map_blighted', 'Blighted Map'), option('map_uberblighted', 'Blight-ravaged Map'), option('map_originator', 'Originator Influenced'), option('map_nightmare', 'Nightmare Map')] },
       {
         id: 'misc_filters', title: 'Miscellaneous', hidden: true,
         filters: [

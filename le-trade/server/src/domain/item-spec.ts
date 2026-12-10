@@ -33,6 +33,10 @@ export interface GiveSpec {
   misc?: { kind: string; seed: number }
   /** A Blighted or Blight-ravaged map (maps.ts): the bridge adds the blight implicit (BlightChests.MakeBlightedMap). */
   blight?: 'blighted' | 'ravaged'
+  /** An Originator influenced map (maps.ts): the bridge adds the MapZanaInfluenced implicit. */
+  originator?: true
+  /** A unique map (maps.ts): the bridge makes LocalExile's named map of this name. */
+  uniqueMap?: string
 }
 
 const words = JSON.parse(readFileSync(join(DATA_DIR, 'items', 'words.json'), 'utf8')) as { list: number; key: number; text: string }[]
@@ -71,6 +75,11 @@ export function toGiveSpec(item: Item): GiveSpec {
     }
   }
   const rarity = (item.rarity ?? (item.slot === 'unique' ? 'unique' : 'rare')) as GiveSpec['rarity']
+  if (item.category === 'map' && rarity === 'unique') {
+    const base = baseByName.get(item.baseType)?.id
+    if (!base) throw new SpecError(`unknown base "${item.baseType}"`)
+    return { base, rarity, itemLevel: Math.max(1, Math.min(100, item.ilvl)), quality: 0, identified: true, mods: [], uniqueMap: item.name, ...(item.corrupted ? { states: ['corrupted'] } : {}) }
+  }
   const plainName = item.name.replace(/^Foulborn /, '')
   const base = rarity === 'unique' ? uniqueBase.get(plainName) ?? baseByName.get(item.baseType)?.id : baseByName.get(item.baseType)?.id
   if (!base) throw new SpecError(`unknown base "${item.baseType}"`)
@@ -99,6 +108,7 @@ export function toGiveSpec(item: Item): GiveSpec {
     ...(item.special?.kind === 'bugged' && (item.sockets ?? []).length ? { anySockets: true as const } : {}),
   }
   if (item.map?.blight) spec.blight = item.map.blight
+  if (item.map?.originator) spec.originator = true
   if (rarity === 'rare') { const n = rareNameKeys(item.name); if (n) spec.name = n }
   if (rarity === 'unique') spec.unique = plainName
   return spec

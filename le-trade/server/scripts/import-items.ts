@@ -221,6 +221,8 @@ for (const b of of('base')) {
 // The Valdo Map (tier 17, from Valdo's Puzzle Box) is not in the crafter export: the tier 16 key with its name and id.
 const t16 = bases.find(b => b.id === 'Metadata/Items/Maps/MapKeyTier16')
 if (t16 && iconOf.has('Valdo Map')) bases.push({ ...t16, id: 'Metadata/Items/Maps/MapKeyReliquary', name: 'Valdo Map' })
+// The Nightmare Map (tier 17, LocalExile drops it from tier 16 maps with Voidstones): the same, with its own icon.
+if (t16 && iconOf.has('Nightmare Map')) bases.push({ ...t16, id: 'Metadata/Items/Maps/MapKeyNightmareBoss', name: 'Nightmare Map', icon: iconOf.get('Nightmare Map')! })
 
 // ---------- Heist trinkets and tinctures (client.db only: the crafter export has neither) ----------
 // Thief's Trinket: item class Trinket, mod domain 24 (Heist trinket), always corrupted. Tinctures: class Tincture, mod
