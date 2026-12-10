@@ -31,8 +31,8 @@ finally { Pop-Location }
 
 # The LECE client half as Waypoint installs it (mod.json nativeClient): le-trade-bridge.Client.dll at the zip's root goes
 # to Client\Mods\le-trade-bridge\ (a client\ folder would be the default payloadDir, where a DLL fails validation);
-# client-settings.json stays beside the bridge, which copies it to the client. No game tables: Autoprice's would crash a
-# standalone Content.ggpk client (see tools\autoprice-patch).
+# client-settings.json stays beside the bridge, which copies it to the client. No game tables in the zip: the client
+# half builds Autoprice's from the player's own client at game start (Autoprice.cs); a shipped table crashed 0.4.2.
 if (Test-Path (Join-Path $modOut 'client\le-trade-bridge.Client.dll')) {
     Copy-Item (Join-Path $modOut 'client\le-trade-bridge.Client.dll') $modOut
     Copy-Item (Join-Path $modOut 'client\settings.json') (Join-Path $modOut 'client-settings.json')
