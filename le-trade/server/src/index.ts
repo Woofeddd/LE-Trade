@@ -17,6 +17,7 @@ import { RateSource } from './domain/rates.ts'
 import { BridgeClient, EventFeed, GamePlayers, MerchantFeed, StashFeed, WaypointToolsGiver } from './domain/localexile.ts'
 import { Services } from './domain/services.ts'
 import { onBossJobEvent, registerServicesApi } from './api/services.ts'
+import { registerShopApi } from './api/shop.ts'
 import { registerAuth } from './api/auth.ts'
 import { AuthSessions, GameAccounts } from './domain/auth.ts'
 import { WealthTracker } from './domain/wealth.ts'
@@ -114,6 +115,7 @@ registerLeApi(app, market, bridge, rates, exchange, mod, mirrorService)
 registerCharacterWindow(app, market, bridge)
 registerWealthApi(app, wealth)
 registerServicesApi(app, services, wealth, mod)
+registerShopApi(app, wealth, market, rates, mod)
 // Market chat: global channel and DMs between Profiles.
 registerChatApi(app, chat)
 registerPriceLabApi(app)

@@ -96,6 +96,26 @@ sealed class ServiceDesk(IModContext mod, MerchantSales sales, PriceNotes notes)
         return true;
     }
 
+    /// <summary>Pays a price from the personal stash: Chaos Orbs, else whole Divine Orbs with the change in Chaos to Faustus's
+    /// Earnings. Nothing is taken when the stash holds neither or the change cannot be paid back (e.g. no Merchant Tab).
+    /// Text: what was paid, or why not.</summary>
+    internal (bool Ok, string Text) Pay(Player player, string account, int price, int divineChaos, string what)
+    {
+        if (TakeFromStash(player, Hash("chaos"), price, $"{what} paid")) return (true, $"{price} Chaos Orbs");
+        int divines = (price + divineChaos - 1) / divineChaos, back = divines * divineChaos - price;
+        var (change, error) = back > 0
+            ? sales.PrepareReward(account, player.Character.League ?? "", new JsonArray(new JsonObject { ["currency"] = "chaos", ["amount"] = back }), $"Change for {what}")
+            : (null, null);
+        if (back > 0 && change is null)
+            return (false, $"Pay {price} Chaos Orbs instead: the {back} Chaos change for your Divine cannot be paid back ({error ?? "no Earnings"}).");
+        if (!TakeFromStash(player, Hash("divine"), divines, $"{what} paid"))
+            return (false, $"Your stash holds neither {price} Chaos Orbs nor {divines} Divine Orb{(divines == 1 ? "" : "s")}.");
+        change?.Invoke();
+        return (true, $"{divines} Divine Orb{(divines == 1 ? "" : "s")}" + (change is null ? "" : $", {back} Chaos change in Faustus's Earnings"));
+    }
+
+    uint Hash(string currency) => InstanceEntities.ObjectTypeHash(notes.MetadataOf(currency) ?? throw new InvalidOperationException($"no {currency}"));
+
     // ---- Boss kills ----
 
     /// <summary>The "bossjobs" request: <c>{account, league, jobs: [{id, boss, arm: [...], varieties: [...], reward}]}</c>, every accepted

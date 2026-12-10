@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The tab strip under the header: Search, Inventory and Wealth on the left; History, Settings and About on the right.
+// The tab strip under the header: Search, Mirror service, Services, Shop, Inventory and Wealth on the left; History, Settings and About on the right.
 import { requireProfile, session } from './session'
 import Icon from './Icon.vue'
 
@@ -33,6 +33,9 @@ function side(e: MouseEvent, tab: string) {
       </li>
       <li :class="{ active: active === 'services' }">
         <a href="/trade/services" @click="side($event, 'services')"><Icon name="scroll" class="nav-icon" />Services</a>
+      </li>
+      <li :class="{ active: active === 'shop' }">
+        <a href="/trade/shop" @click="side($event, 'shop')"><Icon name="shop" class="nav-icon" />Shop</a>
       </li>
       <li :class="{ active: active === 'inventory' }"><a href="/account/inventory" @click="inventory"><Icon name="bag" class="nav-icon" />Inventory</a></li>
       <li :class="{ active: active === 'wealth' }"><a href="/account/wealth" @click="wealth"><Icon name="coins" class="nav-icon" />Wealth</a></li>

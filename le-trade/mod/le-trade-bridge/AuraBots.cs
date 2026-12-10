@@ -142,28 +142,13 @@ sealed class AuraBots : IDisposable
         catch (Exception e) when (e is InvalidOperationException or IOException) { return (false, $"{spec.Name} could not be made: {e.Message}", null); }
 
         // Chaos first; else whole Divines, the change back in Chaos to the Earnings.
-        string paidWith = $"{price} Chaos Orbs";
-        if (!_desk.TakeFromStash(leader, Hash("chaos"), price, $"aura bot {spec.Name} paid"))
-        {
-            int divines = (price + divine - 1) / divine, back = divines * divine - price;
-            var (change, error) = back > 0
-                ? _sales.PrepareReward(account, leader.Character.League ?? "", new JsonArray(new JsonObject { ["currency"] = "chaos", ["amount"] = back }), $"Change for {spec.Name}")
-                : (null, null);
-            // No Divine taken when the change cannot be paid back (e.g. no Merchant Tab), so nothing is lost.
-            if (back > 0 && change is null)
-                return (false, $"Pay {price} Chaos Orbs instead: the {back} Chaos change for your Divine cannot be paid back ({error ?? "no Earnings"}).", null);
-            if (!_desk.TakeFromStash(leader, Hash("divine"), divines, $"aura bot {spec.Name} paid"))
-                return (false, $"Your stash holds neither {price} Chaos Orbs nor {divines} Divine Orb{(divines == 1 ? "" : "s")}.", null);
-            change?.Invoke();
-            paidWith = $"{divines} Divine Orb{(divines == 1 ? "" : "s")}" + (change is null ? "" : $", {back} Chaos change in Faustus's Earnings");
-        }
+        var (paid, paidWith) = _desk.Pay(leader, account, price, divine, $"aura bot {spec.Name}");
+        if (!paid) return (false, paidWith, null);
         var until = DateTime.UtcNow.AddMinutes(minutes);
         lock (_lock) { _rentals.Add(new Rental { Leader = name, Spec = spec, Until = until, SavePrepared = true }); Save(); }
         _mod.Log($"aura bot {spec.Name} ({spec.Class}/{spec.Ascendancy ?? "Base"} L{spec.Level}, build {spec.BuildId ?? "legacy"}) rented by {name} for {minutes} min, paid {paidWith}");
         return (true, $"{spec.Name} joins you for {minutes} minutes (paid {paidWith}).", new JsonObject { ["until"] = until.ToString("O") });
     }
-
-    uint Hash(string currency) => InstanceEntities.ObjectTypeHash(_notes.MetadataOf(currency) ?? throw new InvalidOperationException($"no {currency}"));
 
     /// <summary>The bot's character in the save database, made once on an account no one can log in to (its password hash
     /// is a mark, as PlayerBots' accounts). Its gear, tree, ascendancy, jewels and MTX are written by <see cref="PrepareBotSave"/>.</summary>
