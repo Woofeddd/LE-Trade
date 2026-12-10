@@ -15,5 +15,13 @@
   "_reserve": "Travel to Hideout reserves the item for the traveller (ADR 0006): nobody else, and no simulated buyer, can buy it until it is bought, the traveller travels to another item, or reserveMinutes pass.",
   "reserveMinutes": 10,
   "_living": "Living market: every tick a slice of the listed generated offers is valued again (league day, poe.ninja prices interpolated between days, oversupply), so every offer is looked at once per revalueMinutes. When its Fair Value moved by more than threshold, the seller reacts: a falling market is followed (price x new/old Fair Value), a rising one only with chance raiseChance (the others stay cheap: deals for whoever looks). The next simulated buyer is drawn again.",
-  "living": { "revalueMinutes": 10, "threshold": 0.03, "raiseChance": 0.5 }
+  "living": { "revalueMinutes": 10, "threshold": 0.03, "raiseChance": 0.5 },
+  "_player": "Players' own Listings (web and Merchant Tab; agents/buyers.ts playerMinutes, rewrite/RESEARCH-SELLING-C2R.md): fun first, sold within a play session at Fair Value, never sniped by luck when overpriced. mean = baseMinutes x (1 + Fair Value in Divines)^divExp x priceFactor(r) / (activity(day) x usage^demandExp x market events), r = asking / Fair Value. priceFactor: snipeFactor at r <= snipeBelow, exp(kBelow (r - 1)) below 1, exp(k (r - 1)) up to steepFrom, then kSteep more per point. activity: [day, level] (a solo league never empties like Steam charts). Days <= earlyDays: items above earlyAboveDiv Div wait earlyFactor times longer. Below the phase's buyer bar (junk): junkFactor times longer, never above Fair Value. Means past maxMeanMinutes: no buyer. The wait is Erlang-2 around the mean. A listed item whose Fair Value moves past revalueThreshold (event, league day) keeps its progress and gets the new mean.",
+  "player": {
+    "baseMinutes": 12, "divExp": 0.3,
+    "snipeBelow": 0.75, "snipeFactor": 0.14, "kBelow": 7.8, "k": 5.5, "steepFrom": 1.2, "kSteep": 11,
+    "activity": [[3, 0.85], [4, 1], [30, 1], [60, 0.7]],
+    "demandExp": 0.4, "earlyDays": 3, "earlyAboveDiv": 5, "earlyFactor": 2,
+    "junkFactor": 5, "maxMeanMinutes": 1440, "revalueThreshold": 0.1
+  }
 }
