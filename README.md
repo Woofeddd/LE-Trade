@@ -5,12 +5,13 @@ on a Path of Exile 3.29 league market that runs on your own PC, in the browser a
 official Grinding Gear Games product, and neither is LE.trade.
 
 Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helping.
+Thanks to ⎝⎝✧GͥOͣDͫ✧⎠⎠ ([Ashon95](https://github.com/Ashon95)) for the fix that loads the mod on LocalExile 0.7.3-beta ([#15](https://github.com/Woofeddd/LE-Trade/pull/15)).
 
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.4 (public test) |
-| **Needs** | LocalExile development build `main` at `c23dcebab` (`0.7.3-dev`), game client 3.29.3c or 3.29.3d |
+| **Release** | 0.4.6 (public test) |
+| **Needs** | LocalExile `0.7.3-beta` (`804d5c41a`), game client 3.29.3c or 3.29.3d |
 | **Optional** | LECE (LocalExile Client Extender) for the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
 
@@ -111,8 +112,8 @@ What changed in each version: the notes of the [releases](../../releases).
 
 ## Known limitations
 
-- **LocalExile version:** only the development build at `c23dcebab` (`0.7.3-dev`) is supported; LocalExile releases
-  (`0.7.2-beta` and older) are not.
+- **LocalExile version:** only `0.7.3-beta` is supported; older LocalExile releases and development builds before it
+  (`0.7.3-dev` and older) are not.
 - **One client patch:** "Client rate limit off" changes 5 bytes of LocalExile's own client copy
   `Client\Game.patched.exe` to turn off the client's Trade Market rate limit ([details](CLIENT-PATCH.md)).
 - **LECE features** (F8, F9) need LECE and a Waypoint install.
