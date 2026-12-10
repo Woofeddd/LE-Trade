@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // A dropdown with a search field: type to narrow the list (every word must match), arrows + Enter to pick.
 // `reset` clears the box after a pick (for "+ Add …" pickers); `free` lets Enter submit the typed text itself.
+// `alt` is extra search text per option, so a Chinese name can find its English entry.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-export interface SelectOption { id: string | number | null; text: string; group?: string; hint?: string }
+export interface SelectOption { id: string | number | null; text: string; group?: string; hint?: string; alt?: string }
 
 const props = withDefaults(defineProps<{
   options: SelectOption[]
@@ -32,7 +33,13 @@ const label = computed(() => (props.reset ? '' : selected.value?.text) || props.
 
 const matches = computed(() => {
   const words = query.value.toLowerCase().split(/\s+/).filter(Boolean)
-  const all = words.length ? props.options.filter(o => { const t = o.text.toLowerCase(); return words.every(w => t.includes(w)) }) : props.options
+  const all = words.length
+    ? props.options.filter(o => {
+      // `alt` holds the other language of the same entry, so either one narrows the list
+      const t = `${o.text} ${o.alt ?? ''}`.toLowerCase()
+      return words.every(w => t.includes(w))
+    })
+    : props.options
   return all.slice(0, props.limit)
 })
 const more = computed(() => {

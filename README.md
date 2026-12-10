@@ -8,6 +8,8 @@ Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helpin
 
 Thanks to ⎝⎝✧GͥOͣDͫ✧⎠⎠ ([Ashon95](https://github.com/Ashon95)) for the fix that loads the mod on LocalExile 0.7.3-beta ([#15](https://github.com/Woofeddd/LE-Trade/pull/15)).
 
+Thanks to [jienile297-lang](https://github.com/jienile297-lang) for the Chinese translation of the web UI ([#5](https://github.com/Woofeddd/LE-Trade/pull/5)): pick the language at the top right of the page.
+
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |

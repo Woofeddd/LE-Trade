@@ -2,8 +2,14 @@
 // An item's tooltip: header by rarity, then properties, requirements, enchants, implicits, explicits and flags,
 // each block separated by a rule. With `sortable`, clicking a property or mod line asks to sort by it; `sortOf`
 // tells which line the results are sorted by (it is highlighted with the sort direction).
+//
+// The i18n layer adds `tr` (the translated name and type line) and `modsTr` (the same mod lines translated, by
+// section): a line then shows 中文 with the English under it, and clicking still filters by the English the
+// server knows.
 import { computed } from 'vue'
 import type { ApiItem, Property, SortDir, SortOf } from './api'
+import { startLang } from '../i18n/lang'
+import { pack } from '../i18n/pack'
 
 const props = defineProps<{ item: ApiItem; sortable?: boolean; sortOf?: SortOf }>()
 const emit = defineEmits<{ sortMod: [section: string, text: string]; sortProp: [type: number] }>()
@@ -22,15 +28,24 @@ const INFLUENCE: Record<string, { label: string; mark: string }> = {
   redeemer: { label: 'Redeemer', mark: 'R' }, hunter: { label: 'Hunter', mark: 'H' }, warlord: { label: 'Warlord', mark: 'W' },
 }
 const influences = computed(() => Object.keys(props.item.influences ?? {}).filter(k => props.item.influences![k] && INFLUENCE[k]))
+const ZH = startLang !== 'en'
+const TR = pack()?.item
+/** 中文[ENGLISH] when the language pack has the label, the plain English otherwise. */
+const bi = (tr: string | undefined, en: string) => (ZH && tr ? `${tr}[${en.toUpperCase()}]` : en)
+type ItemLabel = 'requires' | 'itemLevel' | 'unidentified' | 'split' | 'mirrored' | 'corrupted' | 'note'
+const L = (key: ItemLabel, en: string) => bi(TR?.[key], en)
+const infTitle = (k: string) => bi(TR && TR.influence[k] ? TR.influenceItem.replace('{0}', TR.influence[k]) : undefined, `${INFLUENCE[k].label} item`)
 
 const VALUE_CLASS = ['v-default', 'v-augmented', 'v-unmet', 'v-physical', 'v-fire', 'v-cold', 'v-lightning', 'v-chaos']
 type Part = { text: string; cls?: string }
 
+
 /** A property line as parts: "Name: value, value" (mode 0), "value Name" (1), or values put into "{0}" (3). */
 function propertyParts(p: Property): Part[] {
   const vals = p.values.map(([t, c]) => ({ text: t, cls: VALUE_CLASS[c] ?? 'v-default' }))
-  if (!vals.length) return [{ text: p.name }]
-  if (p.displayMode === 1) return [...joinParts(vals), { text: ' ' + p.name }]
+  const name = bi(TR?.prop[p.name], p.name)
+  if (!vals.length) return [{ text: name }]
+  if (p.displayMode === 1) return [...joinParts(vals), { text: ' ' + name }]
   if (p.displayMode === 3) {
     const out: Part[] = []
     p.name.split(/(\{\d+\})/).forEach(s => {
@@ -39,7 +54,7 @@ function propertyParts(p: Property): Part[] {
     })
     return out
   }
-  return [{ text: p.name + ': ' }, ...joinParts(vals)]
+  return [{ text: name + ': ' }, ...joinParts(vals)]
 }
 function joinParts(vals: Part[]): Part[] {
   return vals.flatMap((v, i) => (i ? [{ text: ', ' }, v] : [v]))
@@ -48,13 +63,14 @@ function joinParts(vals: Part[]): Part[] {
 const requirementParts = computed<Part[]>(() => {
   const reqs = props.item.requirements ?? []
   if (!reqs.length) return []
-  const out: Part[] = [{ text: 'Requires ' }]
+    const out: Part[] = [{ text: L('requires', 'Requires') + ' ' }]
   reqs.forEach((r, i) => {
     if (i) out.push({ text: ', ' })
     const v = r.values[0]
     const val = { text: v?.[0] ?? '', cls: VALUE_CLASS[v?.[1] ?? 0] }
-    if (r.displayMode === 1) out.push(val, { text: ' ' + r.name })
-    else out.push({ text: r.name + ' ' }, val)
+    const name = bi(TR?.req[r.name], r.name)
+    if (r.displayMode === 1) out.push(val, { text: ` ${name}` })
+    else out.push({ text: `${name} ` }, val)
   })
   return out
 })
@@ -81,15 +97,22 @@ function tierOf(section: string, line: number): TierTag | undefined {
   }
 }
 
-interface ModLine { text: string; cls: string; section: string; sort?: SortDir; tier?: TierTag }
+interface ModLine { text: string; en?: string; cls: string; section: string; sort?: SortDir; tier?: TierTag }
+
+/** The translated twin of a section's line, by index, when the i18n layer added one. */
+function cnOf(section: string, i: number): string | undefined {
+  const line = props.item.modsTr?.[section]?.[i]
+  return line || undefined
+}
+
 const explicitBlock = computed<ModLine[]>(() => {
   const it = props.item
   const lines: ModLine[] = [
-    ...(it.fracturedMods ?? []).map((text, i) => ({ text, cls: 'mod-fractured', section: 'fractured', tier: tierOf('fractured', i) })),
-    ...(it.explicitMods ?? []).map((text, i) => ({ text, cls: 'mod-explicit', section: 'explicit', tier: tierOf('explicit', i) })),
-    ...(it.mutatedMods ?? []).map(text => ({ text, cls: 'mod-mutated', section: 'explicit' })),
-    ...(it.craftedMods ?? []).map((text, i) => ({ text, cls: 'mod-crafted', section: 'crafted', tier: tierOf('crafted', i) })),
-    ...(it.veiledMods ?? []).map(text => ({ text, cls: 'mod-veiled', section: 'veiled' })),
+    ...(it.fracturedMods ?? []).map((text, i) => ({ text, en: cnOf('fracturedMods', i), cls: 'mod-fractured', section: 'fractured', tier: tierOf('fractured', i) })),
+    ...(it.explicitMods ?? []).map((text, i) => ({ text, en: cnOf('explicitMods', i), cls: 'mod-explicit', section: 'explicit', tier: tierOf('explicit', i) })),
+    ...(it.mutatedMods ?? []).map((text, i) => ({ text, en: cnOf('mutatedMods', i), cls: 'mod-mutated', section: 'explicit' })),
+    ...(it.craftedMods ?? []).map((text, i) => ({ text, en: cnOf('craftedMods', i), cls: 'mod-crafted', section: 'crafted', tier: tierOf('crafted', i) })),
+    ...(it.veiledMods ?? []).map((text, i) => ({ text, en: cnOf('veiledMods', i), cls: 'mod-veiled', section: 'veiled' })),
   ]
   if (props.sortOf) for (const l of lines) if (l.section !== 'veiled') l.sort = modSort(l.section, l.text)
   return lines
@@ -104,10 +127,10 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
 <template>
   <div class="ip" :class="'ip-' + rarity">
     <div class="ip-header" :class="double ? 'ip-header-double' : 'ip-header-single'">
-      <span v-if="influences[0]" class="ip-influence ip-influence-left" :class="'inf-' + influences[0]" :title="INFLUENCE[influences[0]].label + ' Item'">{{ INFLUENCE[influences[0]].mark }}</span>
-      <div v-if="double" class="ip-name">{{ item.name }}</div>
-      <div class="ip-name">{{ item.typeLine }}</div>
-      <span v-if="influences.length" class="ip-influence ip-influence-right" :class="'inf-' + influences[influences.length - 1]" :title="INFLUENCE[influences[influences.length - 1]].label + ' Item'">{{ INFLUENCE[influences[influences.length - 1]].mark }}</span>
+      <span v-if="influences[0]" class="ip-influence ip-influence-left" :class="'inf-' + influences[0]" :title="infTitle(influences[0])">{{ INFLUENCE[influences[0]].mark }}</span>
+      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.tr?.name) || item.name }}<span v-if="ZH && item.tr?.name" class="cn-en-en">{{ item.name }}</span></div>
+      <div class="ip-name cn-en">{{ (ZH && item.tr?.typeLine) || item.typeLine }}<span v-if="ZH && item.tr?.typeLine && item.tr.typeLine !== item.typeLine" class="cn-en-en">{{ item.typeLine }}</span></div>
+      <span v-if="influences.length" class="ip-influence ip-influence-right" :class="'inf-' + influences[influences.length - 1]" :title="infTitle(influences[influences.length - 1])">{{ INFLUENCE[influences[influences.length - 1]].mark }}</span>
     </div>
     <div class="ip-body">
       <template v-if="item.properties?.length">
@@ -121,7 +144,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       </template>
 
       <template v-if="item.ilvl || requirementParts.length">
-        <div v-if="item.ilvl" class="ip-line ip-prop">Item Level: <span class="v-default">{{ item.ilvl }}</span></div>
+        <div v-if="item.ilvl" class="ip-line ip-prop">{{ L('itemLevel', 'Item Level') }} <span class="v-default">{{ item.ilvl }}</span></div>
         <div v-if="requirementParts.length" class="ip-line ip-prop">
           <span v-for="(part, j) in requirementParts" :key="j" :class="part.cls">{{ part.text }}</span>
         </div>
@@ -144,33 +167,33 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       <template v-if="item.enchantMods?.length">
         <div v-for="(m, i) in item.enchantMods" :key="'e' + i" class="ip-line mod-enchant" :class="{ clickable: sortable, sorted: modSort('enchant', m) }"
           :title="modSort('enchant', m) ? sortTitle(modSort('enchant', m)) : undefined"
-          @click="sortable && emit('sortMod', 'enchant', m)">{{ m }}<span v-if="modSort('enchant', m)" class="ip-sort">{{ ARROW[modSort('enchant', m)!] }}</span></div>
+          @click="sortable && emit('sortMod', 'enchant', m)"><span class="cn-en">{{ (ZH && cnOf('enchantMods', i)) || m }}<span v-if="ZH && cnOf('enchantMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('enchant', m)" class="ip-sort">{{ ARROW[modSort('enchant', m)!] }}</span></div>
         <div class="ip-sep" />
       </template>
 
       <template v-if="item.implicitMods?.length">
         <div v-for="(m, i) in item.implicitMods" :key="'i' + i" class="ip-line mod-implicit" :class="{ clickable: sortable, sorted: modSort('implicit', m) }"
           :title="modSort('implicit', m) ? sortTitle(modSort('implicit', m)) : undefined"
-          @click="sortable && emit('sortMod', 'implicit', m)">{{ m }}<span v-if="modSort('implicit', m)" class="ip-sort">{{ ARROW[modSort('implicit', m)!] }}</span></div>
+          @click="sortable && emit('sortMod', 'implicit', m)"><span class="cn-en">{{ (ZH && cnOf('implicitMods', i)) || m }}<span v-if="ZH && cnOf('implicitMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('implicit', m)" class="ip-sort">{{ ARROW[modSort('implicit', m)!] }}</span></div>
         <div class="ip-sep" />
       </template>
 
       <template v-if="item.identified === false">
-        <div class="ip-line ip-flag">Unidentified</div>
+        <div class="ip-line ip-flag">{{ L('unidentified', 'Unidentified') }}</div>
         <div class="ip-sep" />
       </template>
       <template v-else-if="explicitBlock.length">
         <div v-for="(m, i) in explicitBlock" :key="'x' + i" class="ip-line"
           :class="[m.cls, { clickable: sortable && m.section !== 'veiled', sorted: m.sort, 'ip-tiered': hasTiers }]" :title="m.sort ? sortTitle(m.sort) : undefined"
           @click="sortable && m.section !== 'veiled' && emit('sortMod', m.section, m.text)"><span v-if="m.tier" class="ip-tier"
-          :class="{ 'ip-tier-top': m.tier.top }" :title="m.tier.title">{{ m.tier.label }}</span>{{ m.text }}<span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
+          :class="{ 'ip-tier-top': m.tier.top }" :title="m.tier.title">{{ m.tier.label }}</span><span class="cn-en">{{ (ZH && m.en) || m.text }}<span v-if="ZH && m.en" class="cn-en-en">{{ m.text }}</span></span><span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
         <div class="ip-sep" />
       </template>
 
       <template v-if="item.split || item.duplicated || item.corrupted">
-        <div v-if="item.split" class="ip-line ip-flag">Split</div>
-        <div v-if="item.duplicated" class="ip-line ip-flag">Mirrored</div>
-        <div v-if="item.corrupted" class="ip-line ip-flag">Corrupted</div>
+        <div v-if="item.split" class="ip-line ip-flag">{{ L('split', 'Split') }}</div>
+        <div v-if="item.duplicated" class="ip-line ip-flag">{{ L('mirrored', 'Mirrored') }}</div>
+        <div v-if="item.corrupted" class="ip-line ip-flag">{{ L('corrupted', 'Corrupted') }}</div>
         <div class="ip-sep" />
       </template>
 
@@ -179,7 +202,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
         <div class="ip-sep" />
       </template>
 
-      <div v-if="item.note" class="ip-line ip-note">Note: {{ item.note }}</div>
+      <div v-if="item.note" class="ip-line ip-note">{{ L('note', 'Note') }}: {{ item.note }}</div>
     </div>
   </div>
 </template>
@@ -189,6 +212,12 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
   --tone: var(--c-normal); --hd-top: #2b2b2b; --hd-bottom: #151515; --hd-edge: #8a8a8a;
   position: relative; background: rgba(0, 0, 0, 0.95); color: var(--text-dim); text-align: center;
   font-family: var(--font-caps); font-size: 15px; line-height: 18px;
+}
+/* 中文 on top, the English under it in smaller capitals, the way the Chinese client prints it */
+.cn-en { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.cn-en-en {
+  display: block; font-size: 0.72em; line-height: 1.15; opacity: 0.6; letter-spacing: 0.03em;
+  text-transform: uppercase; overflow-wrap: anywhere;
 }
 .ip-magic { --tone: var(--c-magic); --hd-top: #20204a; --hd-bottom: #0d0d22; --hd-edge: #6262c2; }
 .ip-rare { --tone: var(--c-rare); --hd-top: #3d3713; --hd-bottom: #1a1707; --hd-edge: #b8a64e; }
@@ -205,6 +234,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
 }
 .ip-header-single { min-height: 34px; }
 .ip-header-double { min-height: 54px; }
+.ip-header .cn-en-en { font-size: 0.55em; letter-spacing: 0.06em; }
 /* corner ornaments: a small diamond on each side */
 .ip-header::before, .ip-header::after {
   content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -5px;
@@ -225,7 +255,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
 
 .ip-body { padding: 6px 12px 7px; }
 /* pre-line: one mod can span two lines ("Grants Immunity to Ignite …\nRemoves all Burning when used"), as in the official API */
-.ip-line { padding: 0 4px; white-space: pre-line; }
+.ip-line { padding: 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
 .ip-progress { width: 60%; height: 4px; margin: 2px auto 0; background: #1b1b1b; border: 1px solid #3a3a3a; }
 .ip-progress > div { height: 100%; background: var(--c-gem); }
 .ip-line.clickable { cursor: pointer; }

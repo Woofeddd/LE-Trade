@@ -7,14 +7,22 @@ import FilterGroups from './FilterGroups.vue'
 import StatFilters from './StatFilters.vue'
 import { runSearch } from './run'
 import { clearSearch, data, results, search, STATUS_OPTIONS } from './store'
+import { trItemLine, enWords } from '../i18n/data'
+import { startLang } from '../i18n/lang'
 
 const itemOptions = computed<(SelectOption & { entry: { type?: string; name?: string; disc?: string } })[]>(() =>
-  data.items.flatMap(g => g.entries.map(e => ({
-    id: `${e.name ?? ''}|${e.type}|${e.disc ?? ''}`,
-    text: e.text ?? (e.name ? `${e.name} ${e.type}` : e.type),
-    group: e.flags?.unique ? 'Unique' : g.label,
-    entry: { type: e.type, name: e.name, disc: e.disc },
-  }))))
+  data.items.flatMap(g => g.entries.map(e => {
+    const text = e.text ?? (e.name ? `${e.name} ${e.type}` : e.type)
+    return {
+      id: `${e.name ?? ''}|${e.type}|${e.disc ?? ''}`,
+      text,
+      // the dropdown narrows on either language, so 法师之血 finds Mageblood
+      // English mode is the untouched original, so it keeps matching English only
+      alt: startLang !== 'en' ? trItemLine(text) ?? undefined : undefined,
+      group: e.flags?.unique ? 'Unique' : g.label,
+      entry: { type: e.type, name: e.name, disc: e.disc },
+    }
+  })))
 
 function pickItem(o: SelectOption) {
   const e = (o as SelectOption & { entry: { type?: string; name?: string; disc?: string } }).entry
@@ -22,8 +30,18 @@ function pickItem(o: SelectOption) {
   search.term = ''
 }
 function freeText(text: string) {
+  const typed = text.trim()
+  // A translated name typed straight into the box: resolve it to the entry the server knows, so the
+  // result is the same as picking it from the list.
+  if (startLang !== 'en' && typed && !/[A-Za-z]/.test(typed)) {
+    // 法师之血 matches the unique, 重革腰带 matches every item on that base
+    const low = typed.toLowerCase()
+    const hit = itemOptions.value.find(o => o.alt?.toLowerCase() === low || o.alt?.toLowerCase().split(/\s+/).includes(low))
+    if (hit) { pickItem(hit); return }
+  }
   search.item = null
-  search.term = text
+  // English mode passes the text through untouched, exactly like the original page
+  search.term = startLang !== 'en' ? enWords(typed) : typed
 }
 const leagueOptions = computed(() => search.leagues.map(l => ({ id: l, text: l })))
 const submit = () => void runSearch()

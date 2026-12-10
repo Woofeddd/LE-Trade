@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// Page header: the LE.trade wordmark, and in the top-left corner the status bar
-// (Profile; on the trade page the league day the market is on and the divine rate).
+// Page header: the LE.trade wordmark, in the top-left corner the status bar (Profile; on the trade page the
+// league day the market is on and the divine rate), in the top-right corner the language picker.
 import { computed } from 'vue'
 import LoginDialog from './LoginDialog.vue'
 import { chooseProfile, requireProfile, session } from './session'
+import { lang, LANGS, setLang, type Lang } from '../i18n/lang'
 
 const props = defineProps<{ page: 'trade' | 'inventory' | 'wealth' }>()
 const emit = defineEmits<{ showSales: [] }>()
@@ -44,6 +45,12 @@ void props
       <span class="wordmark-title">LE<span class="wordmark-dot">.</span>trade</span>
       <span class="wordmark-sub">Market of LocalExile</span>
     </a>
+    <label class="lang-pick" data-cn-skip title="Language">
+      <span class="lang-globe" aria-hidden="true" />
+      <select :value="lang" aria-label="Language" @change="setLang(($event.target as HTMLSelectElement).value as Lang)">
+        <option v-for="l in LANGS" :key="l.id" :value="l.id">{{ l.label }}</option>
+      </select>
+    </label>
     <LoginDialog v-if="session.loginOpen" />
   </header>
 </template>
@@ -57,6 +64,21 @@ void props
 .status-profile { color: var(--text-light) !important; }
 .status-game { color: var(--ok); }
 .status-day { color: var(--text-light); font-weight: normal; }
+
+.lang-pick {
+  position: absolute; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 8px 16px;
+  color: var(--text); cursor: pointer;
+}
+.lang-globe {
+  width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 50%;
+  background: linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat, linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  opacity: 0.8;
+}
+.lang-pick select {
+  padding: 2px 6px; color: var(--text-light); font: 14px var(--font-caps); cursor: pointer;
+  background: rgba(15, 14, 12, 0.85); border: 1px solid var(--brown-border); border-radius: 2px;
+}
+.lang-pick select:hover, .lang-pick select:focus { border-color: var(--gold); outline: none; }
 
 .wordmark { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none !important; }
 .wordmark-crest {
