@@ -8,14 +8,14 @@ Thanks to LootSloot ([marshmellion](https://github.com/marshmellion)) for helpin
 
 Thanks to ⎝⎝✧GͥOͣDͫ✧⎠⎠ ([Ashon95](https://github.com/Ashon95)) for the fix that loads the mod on LocalExile 0.7.3-beta ([#15](https://github.com/Woofeddd/LE-Trade/pull/15)).
 
-Thanks to [jienile297-lang](https://github.com/jienile297-lang) for the Chinese translation of the web UI ([#5](https://github.com/Woofeddd/LE-Trade/pull/5)): pick the language at the top right of the page.
+Thanks to [jienile297-lang](https://github.com/jienile297-lang) for the Chinese translation of the web UI ([#5](https://github.com/Woofeddd/LE-Trade/pull/5)). The site is in English, Chinese and Russian: pick the language at the top right of the page.
 
 The Russian game names and mod lines come from [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) (MIT, Alexander Drozdov).
 
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.6 (public test) |
+| **Release** | 0.5.0 (public test) |
 | **Needs** | LocalExile `0.7.3-beta` (`804d5c41a`), game client 3.29.3c or 3.29.3d |
 | **Optional** | LECE (LocalExile Client Extender) for the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
@@ -60,6 +60,9 @@ setting "Client rate limit off" off and start the game once. Market data stays i
   and kill bosses for clients (bring your own key). Craft and Wanted rewards grow with how hard the asked mods are.
   Rewards go to Faustus's Merchant earnings.
 - **Mirror Service:** mirror-tier rares from simulated mirror shops, with fee, filters and "Copy for PoB".
+- **Shop:** buy Normal, Premium, Quad and Merchant Stash Tabs for in-game currency. A new tab shows after the next
+  area change.
+- **Selling:** your own listings sell within a session: minutes at a fair price, hours when overpriced.
 
 ### In game
 
