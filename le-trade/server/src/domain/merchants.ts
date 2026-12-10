@@ -36,8 +36,6 @@ function characterName(rng: Rng, account: string): string {
 }
 
 const MAP_SELLERS = 6
-/** Share of listed maps that map sellers list; the rest go to ordinary merchants, as on live. */
-const MAP_SELLER_SHARE = 0.8
 
 /** A pool of merchants; each sells several items, like real stash-tab sellers. A few are map sellers (`kind: 'maps'`). */
 export class MerchantPool {
@@ -58,10 +56,9 @@ export class MerchantPool {
   }
   /** Heavy-tailed: a few merchants list a lot, most list a little. */
   pick(): Merchant { return this.pool[Math.floor(this.pool.length * Math.pow(this.rng.next(), 2.2))] }
-  /** The merchant of a new listing: most maps go to a map seller (the first ones list the most). */
+  /** The merchant of a listing: maps only at map sellers (the first ones list the most), the rest anywhere. */
   pickFor(item: Item): Merchant {
-    if (item.category === 'map' && this.rng.next() < MAP_SELLER_SHARE)
-      return this.mapSellers[Math.floor(this.mapSellers.length * Math.pow(this.rng.next(), 1.5))]
+    if (item.category === 'map') return this.mapSellers[Math.floor(this.mapSellers.length * Math.pow(this.rng.next(), 1.5))]
     return this.pick()
   }
   get all(): readonly Merchant[] { return [...this.pool, ...this.mapSellers] }

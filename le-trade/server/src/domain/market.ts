@@ -207,6 +207,8 @@ export class Market {
       if (o.sellAt !== undefined) o.sellAt += shift
       if (o.repriceAt !== undefined) o.repriceAt += shift
       if (buyer) this.nextBuyer.set(o.id, buyer)
+      // Maps listed before map sellers existed move to one (only map sellers sell maps).
+      if (o.item.category === 'map' && o.merchant?.kind !== 'maps') o.merchant = this.merchants.pickFor(o.item)
       this.offers.set(o.id, o) // written back with the moved clocks at the first save
     }
     this.rng = new Rng(s.rng)

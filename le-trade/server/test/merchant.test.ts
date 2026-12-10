@@ -223,12 +223,12 @@ test('phase C: a simulated merchant\'s window, and secure / complete / release a
   assert.ok(!m.offers.has(o.id), 'bought: gone from the Market Stock')
 })
 
-test('map sellers: most listed maps, in tabs Tier 1 .. Tier 16 then Special, each map in its tier tab', () => {
+test('map sellers: all listed maps, in tabs Tier 1 .. Tier 16 then Special, each map in its tier tab', () => {
   const { m } = market()
   const maps = [...m.offers.values()].filter(o => !o.seller && o.item.category === 'map')
   assert.ok(maps.length > 20, `maps listed: ${maps.length}`)
   const bySeller = maps.filter(o => o.merchant?.kind === 'maps')
-  assert.ok(bySeller.length / maps.length > 0.6, `map sellers list most maps: ${bySeller.length}/${maps.length}`)
+  assert.equal(bySeller.length, maps.length, 'only map sellers list maps')
   const seller = bySeller[0].merchant!.character
   const w = m.merchantWindow(seller)!
   const order = w.tabs.map(t => t.name.replace(/ \(\d+\)$/, ''))
