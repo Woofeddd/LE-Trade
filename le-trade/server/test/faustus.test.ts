@@ -40,7 +40,7 @@ test('every item is on offer every hour from the first hour; launch prices are d
   const league = Object.keys(data.items).filter(id => data.items[id].league)
   for (const day of [0, 0.5, 1, 2, 7, 60, 110]) for (const h of [0, 7, 19]) {
     const offered = buildRates(day0 + h * 3_600_000, clock(day), 9, { historyHours: 0 })!.leagues[data.league]
-    assert.equal(Object.keys(offered).length, league.length, `day ${day} hour ${h}`)
+    assert.equal(Object.keys(offered).length, Object.keys(data.items).length, `day ${day} hour ${h}`)
   }
   assert.equal(launchPremium(0), LAUNCH_PREMIUM)
   assert.ok(launchPremium(1) > 1.5 && launchPremium(2) > 1 && launchPremium(2) < launchPremium(1))
@@ -64,8 +64,8 @@ test('the rates file is what LocalExile reads: chaos 1, weekly volume, history i
   assert.equal(rates.hours, 168)
   const league = rates.leagues[data.league], standard = rates.leagues.Standard
   assert.equal(league[CHAOS].chaos, 1)
-  assert.ok(Object.keys(league).length > 700, `${Object.keys(league).length} items on offer`)
-  assert.ok(Object.keys(standard).length > 300)
+  // Every item in both lists: LocalExile prices one that is missing itself.
+  for (const list of [league, standard]) assert.deepEqual(Object.keys(list).sort(), Object.keys(data.items).sort())
   const div = league[DIVINE]
   assert.ok(div.volume > 100_000 && div.chaos > 150 && div.chaos < 300, JSON.stringify(div))
   for (const [h, v] of div.history ?? []) { assert.ok(h < now / 3_600_000 && h > now / 3_600_000 - 25); assert.ok(v > 0) }

@@ -15,9 +15,9 @@ The Russian game names and mod lines come from [Awakened PoE Trade](https://gith
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.7 (public test) |
-| **Needs** | LocalExile `0.7.3-beta` (`804d5c41a`), game client 3.29.3c or 3.29.3d |
-| **Optional** | LECE (LocalExile Client Extender) for the price menu (F8) and the map overlay (F9) |
+| **Release** | 0.4.8 (public test) |
+| **Needs** | LocalExile `0.8.0-beta` (`4006b96bc`), game client 3.29.3c or 3.29.3d |
+| **Optional** | LECE (LocalExile Client Extender, built against 1.7.1) for the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
 
 > **Back up your LocalExile folder before installing**, and please report what you run into.
@@ -120,8 +120,8 @@ What changed in each version: the notes of the [releases](../../releases).
 
 ## Known limitations
 
-- **LocalExile version:** only `0.7.3-beta` is supported; older LocalExile releases and development builds before it
-  (`0.7.3-dev` and older) are not.
+- **LocalExile version:** only `0.8.0-beta` is supported; older LocalExile releases and development builds before it
+  are not.
 - **One client patch:** "Client rate limit off" changes 5 bytes of LocalExile's own client copy
   `Client\Game.patched.exe` to turn off the client's Trade Market rate limit ([details](CLIENT-PATCH.md)).
 - **LECE features** (F8, F9) need LECE and a Waypoint install.

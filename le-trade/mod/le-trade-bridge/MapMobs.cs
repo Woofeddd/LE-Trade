@@ -12,8 +12,9 @@ namespace LeTrade.Bridge;
 /// Phase 2 server-side hostile monster broadcaster for the LE.trade MapHack client overlay.
 /// Uses LocalExile's built-in <see cref="Client.OnRuleset"/> / <see cref="IClientChannel.SendRuleset"/>
 /// (<c>0x02CA</c> / <c>0x02C9</c> slot <c>0xA0</c>) with LECE <c>NMOD</c> framing; no packets for unsubscribed players.
-/// shortcut: the NMOD envelope is written by hand (LECE 1.6.11, protocol 1) because LocalExile mods have no LECE server SDK;
-/// check it on every LECE update, and switch to LECE's server bridge API once LocalExile ships it.
+/// shortcut: the NMOD envelope is written by hand (LECE 1.7.1, protocol 1) because LocalExile mods have no LECE server SDK;
+/// check it on every LECE update, and switch to LECE's server bridge API once LocalExile ships it (0.8.0-beta only answers
+/// the handshake itself, LeceHandshake).
 /// </summary>
 sealed class MapMobs : IDisposable
 {

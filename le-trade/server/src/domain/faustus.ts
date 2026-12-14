@@ -127,8 +127,8 @@ export function buildRates(now: number, dayAt: (t: number) => number, seed: numb
       }
       if (changes.length) entry.history = changes
     }
-    if (item.league) league[id] = entry
-    if (item.standard) standard[id] = entry
+    // Both lists hold every item: LocalExile (0.8.0-beta on) trades one a list leaves out at its own fixed baseline price.
+    league[id] = standard[id] = entry
   }
   return { sourceHour: hour * 3600, current: data.league, hours: 168, leagues: { Standard: standard, [data.league]: league } }
 }
