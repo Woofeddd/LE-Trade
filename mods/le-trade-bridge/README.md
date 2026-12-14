@@ -5,5 +5,5 @@ your own PC, in the browser (`http://localhost:3100/`, in game `/letrade`) and i
 price menu (F8).
 
 Waypoint installs it from the repository's releases (`le-trade-bridge-v<version>`). Needs LocalExile
-`0.7.3-beta`. Features, install and known limitations: the repository's main README. The source is in
+`0.8.0-beta`. Features, install and known limitations: the repository's main README. The source is in
 `le-trade/` (the mod: `le-trade/mod/le-trade-bridge`); this folder is only the entry Waypoint's index points to.
