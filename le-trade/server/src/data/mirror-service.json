@@ -2,6 +2,7 @@
   "_note": "LE.trade Mirror Service: curated 3.29.3 mirror-tier rares rotating every rotationHours real hours. As on the mirror-shop sites players pay the item's holder the shop fee (Divines) plus the Mirror of Kalandra that makes the copy. Shops and names are invented. owners: who crafted the items a shop holds; feeFactor: a shop's fee level (low-fee shops < 1); afkChance: chance per real hour that a shop is AFK (no travel, no copies).",
   "rotationHours": 4,
   "itemsPerRotation": 12,
+  "standardPerRotation": 12,
   "feeRoundingDivines": 5,
   "minFeeDivines": 5,
   "feeScaleByDay": [

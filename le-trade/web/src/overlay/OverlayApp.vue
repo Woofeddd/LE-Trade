@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// The price-check overlay (PLAN-OVERLAY.md phase 2): a card at the cursor with LE.trade's Fair Value, the rare's
-// archetype, its mods as search filters and the cheapest comparable offers. In the native host the page is a transparent
-// full-screen layer; in a plain browser it takes pasted item text (Ctrl+V anywhere).
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+// The price check in the browser (PLAN-OVERLAY.md): takes pasted item text (Ctrl+V anywhere) and shows LE.trade's Fair
+// Value, the rare's archetype, its mods as search filters and the cheapest comparable offers. In the game the LECE client
+// half shows the same answer on Ctrl+D (mod/le-trade-client/PriceCheckWindow.cs).
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { api } from '../shared/api'
 import type { ApiItem } from '../shared/api'
 import ItemPopup from '../shared/ItemPopup.vue'
-import { hosted, onHostMessage, toHost, type HostMessage } from './host'
 
 interface FilterRow {
   id: string; text: string; value?: number; min?: number; section: string
@@ -27,15 +26,10 @@ interface PriceCheck {
 }
 
 const LEAGUE = 'Allflame'
-const isHosted = hosted()
 const result = ref<PriceCheck | null>(null)
 const error = ref('')
 const busy = ref(false)
-const pinned = ref(false)
 const showItem = ref(false)
-/** Hosted: the card's highest (the monitor's height, from the host). */
-const maxHeight = ref<number | null>(null)
-const card = ref<HTMLElement | null>(null)
 const listings = ref<Listings | null>(null)
 let searchSeq = 0
 
@@ -45,7 +39,7 @@ function money(chaos: number | null | undefined): string {
   const r = result.value?.rates
   if (r && chaos >= r.mirror * 0.95) return `${(chaos / r.mirror).toFixed(chaos >= r.mirror * 10 ? 0 : 1)} mirror`
   if (r && chaos >= r.divine) return `${(chaos / r.divine).toFixed(chaos >= r.divine * 10 ? 0 : 1)} div`
-  return `${chaos >= 10 ? Math.round(chaos) : Math.round(chaos * 10) / 10} c`
+  return `${chaos >= 10 ? Math.round(chaos) : chaos >= 1 ? Math.round(chaos * 10) / 10 : Math.round(chaos * 1000) / 1000} c`
 }
 const listedPrice = (l: ListingRow) => `${Math.round(l.price.amount * 10) / 10} ${l.price.currency === 'divine' ? 'div' : l.price.currency === 'chaos' ? 'c' : l.price.currency}`
 const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d` }
@@ -83,21 +77,6 @@ async function check(rawText: string) {
   }
 }
 
-/** Hosted: the host's window is exactly as big as the card, so the game around it stays clickable. The page tells every
- *  size change; no card (closed, nothing to show) is size 0 and the host hides its window. */
-let observer: ResizeObserver | null = null
-function reportSize() {
-  if (!isHosted) return
-  const el = card.value
-  const r = el?.getBoundingClientRect()
-  toHost({ type: 'size', w: r ? Math.ceil(r.width) : 0, h: r ? Math.ceil(r.height) : 0 })
-}
-watch(card, (el, old) => {
-  if (old) observer?.unobserve(old)
-  if (el) observer?.observe(el)
-  reportSize()
-})
-
 // Filter changes: search again (debounced), newest answer wins.
 let timer: ReturnType<typeof setTimeout> | undefined
 function refilter() {
@@ -117,19 +96,10 @@ function refilter() {
 
 function openOnSite() {
   const id = listings.value?.searchId
-  const url = `${location.origin}/trade/search/${LEAGUE}${id ? `/${id}` : ''}`
-  if (!toHost({ type: 'open-url', url })) window.open(url, '_blank')
+  window.open(`${location.origin}/trade/search/${LEAGUE}${id ? `/${id}` : ''}`, '_blank')
 }
 
-function close() {
-  pinned.value = false
-  result.value = null; error.value = ''
-  toHost({ type: 'close' })
-}
-function togglePin() { pinned.value = !pinned.value; toHost({ type: 'set-interactive', value: pinned.value }) }
-// Hosted: the host closes the card when the mouse leaves it or moves away from where Ctrl+D was pressed (the page only
-// sees the mouse over the card itself).
-
+function close() { result.value = null; error.value = '' }
 function onKey(e: KeyboardEvent) { if (e.key === 'Escape') close() }
 function onPaste(e: ClipboardEvent) {
   const t = e.clipboardData?.getData('text/plain') ?? ''
@@ -138,25 +108,15 @@ function onPaste(e: ClipboardEvent) {
 const pasted = ref('')
 
 onMounted(() => {
-  onHostMessage((m: HostMessage) => {
-    if (m.type === 'item-text') {
-      pinned.value = !!m.pinned
-      if (m.maxHeight) maxHeight.value = m.maxHeight
-      void check(m.rawText)
-    }
-    else if (m.type === 'pin') pinned.value = m.pinned
-    else if (m.type === 'hidden') { pinned.value = false; result.value = null; error.value = '' }
-  })
   window.addEventListener('keydown', onKey)
   window.addEventListener('paste', onPaste)
-  if (isHosted) observer = new ResizeObserver(reportSize)
 })
-onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('paste', onPaste); observer?.disconnect() })
+onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('paste', onPaste) })
 </script>
 
 <template>
-  <div :class="['overlay', { hosted: isHosted }]">
-    <div v-if="!isHosted && !result" class="paste">
+  <div class="overlay">
+    <div v-if="!result" class="paste">
       <div class="paste-title">LE.trade Price Check</div>
       <p>Copy an item in the game (<b>Ctrl+Alt+C</b> gives mod names and tiers, <b>Ctrl+C</b> works too), then press <b>Ctrl+V</b> here.</p>
       <textarea v-model="pasted" class="field" rows="8" placeholder="Item Class: Boots&#10;Rarity: Rare&#10;..." />
@@ -164,11 +124,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <div v-if="error" class="err">{{ error }}</div>
     </div>
 
-    <div v-if="result || (isHosted && (busy || error))" ref="card" class="card"
-      :style="isHosted && maxHeight ? { maxHeight: maxHeight + 'px' } : {}">
+    <div v-if="result" class="card">
       <div class="head">
-        <div :class="['title', rarityClass]">{{ result?.title ?? (busy ? 'Checking ...' : 'Price Check') }}</div>
-        <button class="icon-btn" :class="{ on: pinned }" title="Keep open (Ctrl+Alt+D)" @click="togglePin">&#x1F4CC;&#xFE0E;</button>
+        <div :class="['title', rarityClass]">{{ result.title }}</div>
         <button class="icon-btn" title="Close (Esc)" @click="close">&#x2715;</button>
       </div>
       <div v-if="error" class="err">{{ error }}</div>
@@ -252,14 +210,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
   </div>
 </template>
 
-<style>
-html, body { background: transparent !important; }
-html:has(.overlay.hosted), html:has(.overlay.hosted) body { overflow: hidden; min-height: 0; }
-</style>
-
 <style scoped>
 .overlay { min-height: 100vh; padding: 24px; display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
-.overlay.hosted { min-height: 0; padding: 0; display: block; }
 .paste { width: 420px; display: flex; flex-direction: column; gap: 10px; color: var(--text); }
 .paste-title { font: 800 22px var(--font-title); color: var(--text-light); }
 .paste textarea { height: auto; font: 12px/1.3 monospace; resize: vertical; }
@@ -269,13 +221,11 @@ html:has(.overlay.hosted), html:has(.overlay.hosted) body { overflow: hidden; mi
   background: rgba(8, 8, 10, 0.95); border: 1px solid #5c4a2c; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8);
   color: var(--text); font-size: 12px;
 }
-.hosted .card { position: absolute; left: 0; top: 0; max-height: none; }
 .head { display: flex; align-items: center; gap: 4px; }
 .title { flex: 1; font: 600 15px var(--font-caps); color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title.r-magic { color: var(--c-magic); } .title.r-rare { color: var(--c-rare); } .title.r-unique { color: var(--c-unique); }
 .title.r-gem { color: var(--c-gem); } .title.r-currency { color: var(--c-currency); }
 .icon-btn { width: 22px; height: 22px; font-size: 13px; }
-.icon-btn.on { color: var(--gold); opacity: 1; }
 
 .price { margin: 6px 0; padding: 6px 8px; background: #15120d; border: 1px solid #3b3428; }
 .fair { display: flex; align-items: baseline; gap: 8px; }

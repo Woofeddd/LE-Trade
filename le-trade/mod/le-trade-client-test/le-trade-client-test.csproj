@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The price check window in LECE's simulated host (no game, no keys pressed): dotnet run. Needs the LECE source checkout
+       the SDK was built from. LE_TRADE_URL=<a running LE.trade server> tests against it instead of the canned answer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <OutputPath>bin\</OutputPath>
+    <LeceHost>$([System.IO.Path]::GetDirectoryName('$(LeceSdk)'))\..\..\..\..\LocalExile.Client.Host\LocalExile.Client.Host.csproj</LeceHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Remove="@(Reference)" />
+    <None Remove="mod.json" />
+    <ProjectReference Include="$(LeceHost)" />
+    <Compile Include="..\le-trade-client\ServerAddress.cs;..\le-trade-client\PriceCheck*.cs" />
+  </ItemGroup>
+</Project>

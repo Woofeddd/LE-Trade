@@ -4,7 +4,7 @@
 // delivers a genuine Mirrored copy (`mirrored: true`, max rolls, all-white max links, 30% quality) —
 // either directly to the profile's simulated inventory or via Faustus in LocalExile with dual-currency pricing.
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { DATA_DIR } from '../paths.ts'
@@ -14,6 +14,7 @@ import {
   type CatalogBase, type CatalogMod,
 } from './catalog.ts'
 import type { InventoryBridge } from './bridge.ts'
+import { fromGameItem, type GameItem } from './game-item.ts'
 import { poolOf, sectionLines, slotOf, type PoolEntry } from './generator.ts'
 import { toGiveSpec } from './item-spec.ts'
 import { MarketError, type Market } from './market.ts'
@@ -60,6 +61,8 @@ interface MirrorShop {
 interface MirrorServiceTable {
   rotationHours: number
   itemsPerRotation: number
+  /** Standard items shown on top of them (standard-mirrors.json). */
+  standardPerRotation: number
   feeRoundingDivines: number
   minFeeDivines: number
   feeScaleByDay: { fromDay: number; factor: number }[]
@@ -74,6 +77,12 @@ interface MirrorServiceTable {
 export const mirrorServiceTable = JSON.parse(
   readFileSync(join(DATA_DIR, 'mirror-service.json'), 'utf8'),
 ) as MirrorServiceTable
+
+/** A mirror item of the Standard league: fixed rolls and its own fee, which no league day or shop changes. */
+export interface StandardMirror { id: string; feeDivines: number; feeMirrors?: number; item: GameItem }
+const standardFile = join(DATA_DIR, 'standard-mirrors.json')
+/** From scripts/import-standard-mirrors.ts; without the file the Mirror Service has its league items only. */
+export const standardMirrors = (existsSync(standardFile) ? JSON.parse(readFileSync(standardFile, 'utf8')) : []) as StandardMirror[]
 
 const HOUR_MS = 3_600_000
 
@@ -260,6 +269,15 @@ function feeForDay(baseFeeDiv: number, leagueDay: number, shopFactor = 1): numbe
 
 const shopById = new Map(mirrorServiceTable.shops.map(s => [s.id, s]))
 
+function shuffled<T>(rng: Rng, list: T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(0, i)
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 /** Deterministic string hash for seeding per-rotation shuffles and item names. */
 function hashStr(s: string): number {
   let h = 2166136261 >>> 0
@@ -291,6 +309,12 @@ export class MirrorService {
     return { rotationId, startedAt, nextRotationAt: startedAt + rotationMs, rotationMs }
   }
 
+  /** A fee in Mirrors is asked in Divines at today's rate: the window takes one Mirror, for the copy. */
+  private feeOf(t: MirrorTemplate | StandardMirror, leagueDay: number, shopFactor: number): number {
+    if (!('item' in t)) return feeForDay(t.feeDivines, leagueDay, shopFactor)
+    return Math.max(1, Math.round(t.feeDivines + (t.feeMirrors ?? 0) * this.rates.chaosPer('mirror') / this.rates.chaosPer('divine')))
+  }
+
   private copiesOf(id: string): number {
     const row = this.db.prepare('SELECT count FROM mirror_copies WHERE id = ?').get(id) as { count: number } | undefined
     return row?.count ?? 0
@@ -316,12 +340,10 @@ export class MirrorService {
     if (this.cachedKey !== key) {
       const rng = new Rng((seed ^ Math.imul(rotationId, 0x9e3779b1)) >>> 0)
       // Shuffle templates deterministically per rotation, guaranteeing broad build/slot coverage.
-      const pool = [...mirrorServiceTable.templates]
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = rng.int(0, i)
-        ;[pool[i], pool[j]] = [pool[j], pool[i]]
-      }
-      const chosen = pool.slice(0, Math.min(mirrorServiceTable.itemsPerRotation, pool.length))
+      const chosen = [
+        ...shuffled(rng, mirrorServiceTable.templates).slice(0, mirrorServiceTable.itemsPerRotation),
+        ...shuffled(rng, standardMirrors).slice(0, mirrorServiceTable.standardPerRotation),
+      ]
       this.cachedItems = []
       this.byId.clear()
       for (const tpl of chosen) {
@@ -329,14 +351,14 @@ export class MirrorService {
         const itemRng = new Rng((seed ^ hashStr(id)) >>> 0)
         const shop = mirrorServiceTable.shops[itemRng.int(0, mirrorServiceTable.shops.length - 1)]
         const owner = shop.owners[itemRng.int(0, shop.owners.length - 1)] ?? shop.crafter
-        const item = buildMirrorMaster(tpl, itemRng, id)
-        const feeDivines = feeForDay(tpl.feeDivines, leagueDay, shop.feeFactor)
+        const item = 'item' in tpl ? { ...fromGameItem(tpl.item, id), meta: true } : buildMirrorMaster(tpl, itemRng, id)
+        const feeDivines = this.feeOf(tpl, leagueDay, shop.feeFactor)
         const listing: MirrorListing = {
           id,
           templateId: tpl.id,
-          title: tpl.title,
-          build: tpl.build,
-          slot: tpl.slot,
+          title: 'item' in tpl ? `Standard ${item.baseType}` : tpl.title,
+          build: 'item' in tpl ? 'Standard' : tpl.build,
+          slot: item.slot as Slot, // rares only, never 'unique'
           shop: shop.name,
           shopId: shop.id,
           crafter: shop.crafter,
@@ -354,8 +376,8 @@ export class MirrorService {
     } else {
       // Keep dynamic league-day fee & exchange-rate totals fresh within the same rotation.
       for (const l of this.cachedItems) {
-        const tpl = mirrorServiceTable.templates.find(t => t.id === l.templateId)
-        if (tpl) l.feeDivines = feeForDay(tpl.feeDivines, leagueDay, shopById.get(l.shopId)?.feeFactor ?? 1)
+        const tpl = mirrorServiceTable.templates.find(t => t.id === l.templateId) ?? standardMirrors.find(t => t.id === l.templateId)
+        if (tpl) l.feeDivines = this.feeOf(tpl, leagueDay, shopById.get(l.shopId)?.feeFactor ?? 1)
         l.totalChaos = mirrorChaos + l.feeDivines * divineChaos
         l.status = this.statusOf(l.shopId, now)
       }

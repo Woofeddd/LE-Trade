@@ -1,6 +1,6 @@
 // Builds server/src/data/ninja/<league>.json from a poe.ninja economy dump (https://poe.ninja/poe1/data, CC-BY-SA).
 // Usage: npm run import:ninja -w server -- <dump folder> <league> [apt items.ndjson]
-// Output: daily chaos prices of unique items (unlinked variants) and currency rates, indexed by league day.
+// Output: daily chaos prices of unique items (unlinked; six-linked for those poe.ninja lists no other way) and currency rates, indexed by league day.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,18 +68,21 @@ for (const r of cur) {
 for (const k of Object.keys(currency)) currency[k] = ffill(currency[k])
 
 // --- uniques ---
-interface U { name: string; base: string; variant: string; category: string; icon: string; w: number; h: number; prices: (number | null)[] }
+interface U { name: string; base: string; variant: string; category: string; icon: string; w: number; h: number; prices: (number | null)[]; links?: number }
+const unlinked = new Set(items.filter(r => !r[7] || r[7] === '1-4 links').map(r => `${r[4]}|${r[5]}|${r[6]}`))
 const uniques = new Map<string, U>()
 for (const r of items) {
   const [, date, , type, name, base, variant, links, value, confidence] = r
-  if (!UNIQUE_TYPES.has(type) || (links && links !== '1-4 links')) continue // unlinked only
-  if (confidence === 'Low') continue // a handful of listings (often price fixers): not a market price
   const key = `${name}|${base}|${variant}`
+  // Unlinked only; Tabula Rasa and a few more are listed with six links and nothing else.
+  const six = links === '6 links' && !unlinked.has(key)
+  if (!UNIQUE_TYPES.has(type) || (links && links !== '1-4 links' && !six)) continue
+  if (confidence === 'Low') continue // a handful of listings (often price fixers): not a market price
   let u = uniques.get(key)
   if (!u) {
     const ic = uniqueIcon.get(name) ?? baseIcon.get(base) // fallback: base item art
     const category = type === 'UniqueJewel' ? 'jewel' : type === 'UniqueFlask' ? 'flask' : type === 'UniqueTincture' ? 'tincture' : CATEGORY[baseCat.get(base) ?? ''] ?? 'other'
-    u = { name, base, variant, category, icon: ic?.icon ?? '', w: ic?.w ?? 1, h: ic?.h ?? 1, prices: Array(days).fill(null) }
+    u = { name, base, variant, category, icon: ic?.icon ?? '', w: ic?.w ?? 1, h: ic?.h ?? 1, prices: Array(days).fill(null), ...(six ? { links: 6 } : {}) }
     uniques.set(key, u)
   }
   u.prices[dayOf(start, date)] = round(Number(value))

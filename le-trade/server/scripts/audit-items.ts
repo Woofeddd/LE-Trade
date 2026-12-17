@@ -7,7 +7,7 @@
 import { phaseTable } from '../src/domain/data.ts'
 import { generateItem, recombinatorMods } from '../src/domain/generator.ts'
 import { farmItem } from '../src/domain/farmers.ts'
-import { affixRules, baseByName, catalogMods, pools } from '../src/domain/catalog.ts'
+import { affixRules, baseByName, catalogMods, modSources, pools } from '../src/domain/catalog.ts'
 import { Rng } from '../src/domain/rng.ts'
 import type { Item, Phase } from '../src/domain/types.ts'
 
@@ -62,8 +62,10 @@ function audit(path: string, it: Item) {
     })
     const e = m.crafted ? entryIn(base.crafted, m.id) : keys.map(k => entryIn(k, m.id)).find(Boolean)
     // Not in a spawn pool on purpose: Recombinator-only mods (recombinatorMods checks the class) and Delve fossil-only
-    // mods farmers force on (items/extra-mods.json, chosen per category in farmers.json).
+    // mods farmers force on (items/extra-mods.json, chosen per category in farmers.json), and the mods of essences,
+    // fossils, the Temple and Breach (items/mod-sources.json).
     const special = recombinatorMods(base, it.category).some(r => r.id === m.id) || /Delve/.test(m.id) || def.tags.includes('elevated')
+      || modSources.some(s => (!s.bases || s.bases.includes(base.name)) && s.mods[it.category]?.includes(m.id))
     if (!e && special) continue
     if (!e) flag(path, m.crafted ? 'crafted mod not in the base bench pool' : 'mod not in any pool of the base', `${tag}: ${m.id}`)
     else {
@@ -86,5 +88,5 @@ for (let i = 0; i < N; i++) {
   if (i % 4 === 0) { const f = farmItem(rng, phase); if (f) audit(`farmItem/${f.farmer}`, f.item) }
 }
 console.log(`${items} items, ${affixes} affixes checked (seed ${seed})`)
-if (!problems.size) console.log('no impossible items found')
+if (problems.size) process.exitCode = 1; else console.log('no impossible items found')
 for (const [k, p] of [...problems].sort((a, b) => b[1].n - a[1].n)) console.log(`\n${p.n}x ${k}\n  ${p.examples.join('\n  ')}`)

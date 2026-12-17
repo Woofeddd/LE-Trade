@@ -42,15 +42,17 @@ const idOf = (x: string | Row) => (typeof x === 'string' ? x : x.mod as string)
 
 const names = opt('--uniques')
 for (const name of names) {
-  const u = nu.find(x => x.name === name)
-  if (!u) throw new Error(`unique ${name} is not in the fresh run`)
+  const rows = nu.filter(x => x.name === name) // one per base (Doryani's Delusion)
+  if (!rows.length) throw new Error(`unique ${name} is not in the fresh run`)
+  for (const u of rows) {
   const ids = [...u.implicits, ...u.mods].map(idOf)
     .concat((u.groups ?? []).flatMap((g: Row) => g.options.map((o: Row) => o.mod)), (u.variants ?? []).flatMap((v: Row) => v.mods.map(idOf)))
   ids.forEach(addMod)
-  const at = uniques.findIndex(x => x.name === name)
+  const at = uniques.findIndex(x => x.name === name && x.baseId === u.baseId)
   // The committed entry keeps its icon and drop weight (curated); the rest comes from the fresh run.
   const keep = at >= 0 ? { icon: uniques[at].icon, weight: uniques[at].weight } : {}
   if (at >= 0) uniques[at] = { ...u, ...keep }; else uniques.push(u)
+  }
 }
 opt('--mods').forEach(addMod)
 if (args.includes('--anoints')) {

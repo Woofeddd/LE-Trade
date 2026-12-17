@@ -1,0 +1,8 @@
+<!-- The mod's source is in le-trade/mod/le-trade-bridge. LocalExile Archives and Waypoint look for a mod's project here
+     (mods/<id>/): this one builds it. mod.json and settings.json beside it are copies package-release.ps1 writes. -->
+<Project DefaultTargets="Build">
+  <Target Name="Build">
+    <MSBuild Projects="..\..\le-trade\mod\le-trade-bridge\le-trade-bridge.csproj" Targets="Restore" Properties="Configuration=Release;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="..\..\le-trade\mod\le-trade-bridge\le-trade-bridge.csproj" Targets="Build" Properties="Configuration=Release" />
+  </Target>
+</Project>

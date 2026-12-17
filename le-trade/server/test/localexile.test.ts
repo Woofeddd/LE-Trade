@@ -19,7 +19,8 @@ function fakeMod(answer: (req: any) => { ok: boolean; message: string } | null) 
   const seen: any[] = []
   const timer = setInterval(() => {
     for (const f of readdirSync(join(dir, 'requests')).filter(f => f.endsWith('.json'))) {
-      const req = JSON.parse(readFileSync(join(dir, 'requests', f), 'utf8'))
+      let req: any
+      try { req = JSON.parse(readFileSync(join(dir, 'requests', f), 'utf8')) } catch { continue } // taken back meanwhile
       const a = answer(req)
       if (!a) continue // "not picked up"
       seen.push(req)
@@ -124,7 +125,8 @@ test('le-trade-bridge ping: answer, not loaded, no answer', async () => {
   assert.deepEqual(readdirSync(join(dir, 'requests')).filter(f => f.endsWith('.json')), [], 'unanswered request taken back')
   const timer = setInterval(() => {
     for (const f of readdirSync(join(dir, 'requests')).filter(f => f.endsWith('.json'))) {
-      const req = JSON.parse(readFileSync(join(dir, 'requests', f), 'utf8'))
+      let req: any
+      try { req = JSON.parse(readFileSync(join(dir, 'requests', f), 'utf8')) } catch { continue } // taken back meanwhile
       const id = f.slice(0, -5)
       writeFileSync(join(dir, 'replies', `${id}.json`), JSON.stringify({ protocol: 1, id, ok: req.action === 'ping', message: 'pong', data: { version: '0.1.0', gatewayPid: 1, inGame: ['Sexy_Ballista'] } }))
       renameSync(join(dir, 'requests', f), join(dir, 'requests', `${f}.done`))

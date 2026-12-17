@@ -1,6 +1,6 @@
 // Item catalog (ADR 0003): 3.29 bases, mods, pools and stat descriptions imported from LocalExile
 // (npm run import:items). Renders mod lines like the game and computes an item's properties and searchable stats.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR } from '../paths.ts'
 import type { Item, ItemMod, ModLine } from './types.ts'
@@ -15,12 +15,14 @@ export interface CatalogBase {
   /** Pool keys: influence name -> pool, bench crafts, corruption implicits. */
   influence?: Record<string, string>; crafted?: string; corrupted?: string; eldritch?: string
   enchant?: string; synth?: string
+  /** Modern Talismans: the fixed enchantment every copy carries. */
+  enchants?: string[]
   /** Kingsmarch runesmithing enchants (weapons; one- or two-handed pool). */
   rune?: string
   /** Cluster jewel: passive count range and themes (enchant lines, trade id, explicit pool with the theme's notables). */
   cluster?: { size: string; min: number; max: number; passivesTrade: string | null; socketsTrade: string | null; socketMod: string | null; themes: { name: string; tag: string; row: number; lines: string[]; trade: string | null; pool: string }[] }
   pool: string
-  /** false: the base only exists as a unique (Timeless Jewel, Talismans …); never generated as Normal/Magic/Rare. */
+  /** false: the base only exists as a unique (Timeless Jewel, old Talismans …); never generated as Normal/Magic/Rare. */
   rare?: false
   /** Every copy is corrupted (Heist trinkets): no Vaal Orb outcome, no corruption implicit. */
   alwaysCorrupted?: true
@@ -44,8 +46,8 @@ export interface CatalogUnique {
   corrupted: boolean
   implicits: { mod: string; ranges?: Record<string, [number, number]> }[]
   mods: { mod: string; ranges?: Record<string, [number, number]> }[]
-  /** Random roll groups: `count` of the options; highCount from item level highLevel (world.db unique_item_roll_groups). */
-  groups?: { count: number; highLevel?: number; highCount?: number; options: { mod: string; weight: number }[] }[]
+  /** Random roll groups: `count` of the options; highCount from item level highLevel (world.db unique_item_roll_groups); enchant: they are enchantments (Eyes of the Greatwolf). */
+  groups?: { count: number; enchant?: boolean; highLevel?: number; highCount?: number; options: { mod: string; weight: number }[] }[]
   /** A variant's mods: ids, or an id with fixed ranges (Thread of Hope's ring: { mod, ranges: { 0: [3, 3] } }). */
   variants?: { name: string; weight: number; mods: (string | { mod: string; ranges?: Record<string, [number, number]> })[] }[]
   /** Mutated mods its Foulborn version can carry. */
@@ -65,6 +67,13 @@ export const pools = load<Record<string, PoolEntry[]>>('pools.json')
 // Mods nothing rolls by weight (Delve fossil-only mods) that farmers force onto items: items/extra-mods.json.
 try { for (const m of load<{ mods: CatalogMod[] }>('extra-mods.json').mods) if (!catalogMods.has(m.id)) catalogMods.set(m.id, m) } catch { /* none */ }
 const descs = load<Desc[]>('descs.json')
+/** Mods with their own description list, as items/standard-mods.json holds them (import-standard-mirrors.ts). */
+export function addMods(x: { descs: Desc[]; mods: CatalogMod[] }): void {
+  const at = new Map(descs.map((d, i) => [JSON.stringify(d), i]))
+  const own = x.descs.map(d => at.get(JSON.stringify(d)) ?? descs.push(d) - 1)
+  for (const m of x.mods) if (!catalogMods.has(m.id)) catalogMods.set(m.id, { ...m, lines: m.lines.map(l => ({ ...l, desc: own[l.desc] })) })
+}
+if (existsSync(join(dir, 'standard-mods.json'))) addMods(load('standard-mods.json'))
 export const searchStats = load<StatGroup[]>('stats.json')
 export const baseByName = new Map(catalogBases.map(b => [b.name, b]))
 export const catalogUniques = load<CatalogUnique[]>('uniques.json')
@@ -128,6 +137,9 @@ export function renderMod(def: CatalogMod, values: number[], table: Desc[] = des
     const shown = vals.slice()
     const dps: number[] = vals.map(() => 2)
     for (const [h, n] of variant.handlers) if (HANDLERS[h]) { shown[n - 1] = HANDLERS[h](shown[n - 1]); if (DECIMALS[h] !== undefined) dps[n - 1] = DECIMALS[h] }
+    // Where the description has its number, for a line that says it in words: "an additional Arrow" is 1 of "{0}
+    // additional Arrows", "Always Freeze" 100 of "{0}% chance to Freeze".
+    const worded = [variant, ...d.variants].map(v => /\{(\d*)/.exec(v.text)).find(Boolean)
     const BREAK = String.fromCharCode(92) + 'n'
     const parts: ModLine[] = []
     variant.text.split(BREAK).forEach((part, pi) => {
@@ -143,6 +155,7 @@ export function renderMod(def: CatalogMod, values: number[], table: Desc[] = des
       let value = used.length > 1 && l.avg[pi] ? (used[0] + used[1]) / 2 : used[0]
       if (value !== undefined && variant.handlers.some(([h]) => h === 'negate') && /reduced|less/.test(part)) value = -value
       const trade = l.trade[pi]
+      if (value === undefined && trade && worded) value = shown[Number(worded[1])]
       parts.push({ text: (def.prefix ?? '') + text, ...(trade ? { trade } : {}), ...(value !== undefined ? { value: Math.round(value * 100) / 100 } : {}) })
     })
     // A multi-line description is one stat on the trade site ("Grants Immunity to Ignite for # seconds if used while
@@ -227,7 +240,7 @@ export function displayLines(mods: ItemMod[], baseType?: string): DisplayLine[] 
 }
 
 // ---------- properties ----------
-const sum = (mods: ItemMod[], stat: string) => {
+export const sum = (mods: ItemMod[], stat: string) => {
   let t = 0
   for (const m of mods) {
     const def = catalogMods.get(m.id)
@@ -247,14 +260,15 @@ export function computeProps(item: Item, base: CatalogBase): NonNullable<Item['p
     // Base defences roll within the base's range; basePercentile (0-100) places the roll (older items: top of the range).
     const pct = item.basePercentile ?? 100
     const roll = (r: [number, number]) => Math.round(r[0] + (r[1] - r[0]) * pct / 100)
-    const inc = (own: string) => 100 + s(own) + q
+    // Quality multiplies what the mods add (LocalExile ItemDefences.Rating).
+    const inc = (own: string) => 100 + s(own), quality = (100 + q) / 100
     const arInc = inc('local_physical_damage_reduction_rating_+%') + s('local_armour_and_evasion_+%') + s('local_armour_and_energy_shield_+%') + s('local_armour_and_evasion_and_energy_shield_+%')
     const evInc = inc('local_evasion_rating_+%') + s('local_armour_and_evasion_+%') + s('local_evasion_and_energy_shield_+%') + s('local_armour_and_evasion_and_energy_shield_+%')
     const esInc = inc('local_energy_shield_+%') + s('local_armour_and_energy_shield_+%') + s('local_evasion_and_energy_shield_+%') + s('local_armour_and_evasion_and_energy_shield_+%')
-    const ar = Math.round((roll(base.armour.ar) + s('local_base_physical_damage_reduction_rating')) * arInc / 100)
-    const ev = Math.round((roll(base.armour.ev) + s('local_base_evasion_rating')) * evInc / 100)
-    const es = Math.round((roll(base.armour.es) + s('local_energy_shield')) * esInc / 100)
-    const ward = Math.round((roll(base.armour.ward) + s('local_ward')) * inc('local_ward_+%') / 100)
+    const ar = Math.round((roll(base.armour.ar) + s('local_base_physical_damage_reduction_rating')) * arInc / 100 * quality)
+    const ev = Math.round((roll(base.armour.ev) + s('local_base_evasion_rating')) * evInc / 100 * quality)
+    const es = Math.round((roll(base.armour.es) + s('local_energy_shield')) * esInc / 100 * quality)
+    const ward = Math.round((roll(base.armour.ward) + s('local_ward')) * inc('local_ward_+%') / 100 * quality)
     if (ar) props.ar = ar
     if (ev) props.ev = ev
     if (es) props.es = es
@@ -263,7 +277,7 @@ export function computeProps(item: Item, base: CatalogBase): NonNullable<Item['p
   if (base.block) props.block = base.block + s('local_additional_block_chance_%')
   if (base.weapon) {
     const w = base.weapon
-    const pInc = (100 + s('local_physical_damage_+%') + q) / 100
+    const pInc = (100 + s('local_physical_damage_+%')) / 100 * (100 + q) / 100 // ItemWeaponStats.Calculate
     const pmin = Math.round((w.min + s('local_minimum_added_physical_damage')) * pInc)
     const pmax = Math.round((w.max + s('local_maximum_added_physical_damage')) * pInc)
     const ele: [number, number, string][] = []
@@ -320,8 +334,10 @@ export function computeStats(item: Item): Record<string, number> {
   const both = new Map<string, number>() // explicit+implicit by stat hash, for pseudo totals
   for (const [section, list] of [['implicit', item.implicits ?? []], ['explicit', item.mods ?? []], ['enchant', item.enchants ?? []]] as const) {
     for (const m of list) for (const l of m.lines) {
-      if (!l.trade || l.value === undefined) continue
-      add(l.trade, l.value)
+      if (!l.trade) continue
+      // A line without any number ("Has no Sockets") is searched by its presence.
+      add(l.trade, l.value ?? 1)
+      if (l.value === undefined) continue
       const hash = l.trade.slice(l.trade.indexOf('.') + 1)
       both.set(hash, (both.get(hash) ?? 0) + l.value)
       void section

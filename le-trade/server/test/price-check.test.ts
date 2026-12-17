@@ -11,6 +11,8 @@ import { RateSource } from '../src/domain/rates.ts'
 import { Rng } from '../src/domain/rng.ts'
 import { findBase, matchMods, parseItemText } from '../src/domain/clipboard-parser.ts'
 import { priceCheck, PriceCheckError } from '../src/domain/price-check.ts'
+import { buildRates, exchangeData } from '../src/domain/faustus.ts'
+import { league } from '../src/domain/league.ts'
 import type { Item, ItemMod, Phase } from '../src/domain/types.ts'
 
 const market = new Market(new DatabaseSync(':memory:'), new SimulatedInventory(new DatabaseSync(':memory:')), new RateSource(), 1)
@@ -83,6 +85,28 @@ test('generated rares survive the advanced text round trip (>= 90 % exact)', () 
     if (JSON.stringify(want) === JSON.stringify(got)) ok++
   }
   assert.ok(ok / n >= 0.9, `${ok}/${n}`)
+})
+
+test("everything Faustus trades has his price now; a card he does not trade is worth its reward", () => {
+  const faustus = buildRates(Date.now(), t => market.leagueDayAt(t), league().seed, { historyHours: 0 })!.leagues.Standard
+  const wrong: string[] = []
+  for (const [id, it] of Object.entries(exchangeData!.items)) {
+    if (id.endsWith('HardMode')) continue // has another item's name, the text cannot tell them apart
+    const card = it.cat === 'Divination Cards'
+    for (const [size, text] of [
+      [2, `Item Class: Stackable Currency\nRarity: ${card ? 'Divination Card' : 'Currency'}\n${it.name}${SEP}Stack Size: 2/10${SEP}text`],
+      [1, `Item Class: Map Fragments\nRarity: Normal\n${it.name}${SEP}Can be used in a personal Map Device.`],
+    ] as const) {
+      const want = faustus[id].chaos * size, got = priceCheck(text, market).fairValueChaos
+      if (got == null || Math.abs(got - want) > Math.max(0.006, want * 0.002)) wrong.push(`${it.name}: ${got}, Faustus ${want}`)
+    }
+  }
+  assert.deepEqual(wrong, [])
+  const card = (name: string, size: string, reward: string) => priceCheck(`Item Class: Divination Cards\r\nRarity: Divination Card\r\n${name}\r\n--------\r\nStack Size: ${size}\r\n--------\r\n${reward}\r\n--------\r\nflavour`, market)
+  const birth = card('Birth of the Three', '3/3', 'The Goddess Bound')
+  assert.ok(birth.fairValueChaos! > 0 && /3 of them turn in for The Goddess Bound/.test(birth.message!), JSON.stringify(birth))
+  const disabled = card('The Puzzle', '1/5', 'Disabled')
+  assert.equal(disabled.fairValueChaos, null); assert.equal(disabled.message, 'Faustus does not trade this')
 })
 
 test('unique, gem, currency, map', () => {

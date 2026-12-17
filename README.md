@@ -15,9 +15,9 @@ The Russian game names and mod lines come from [Awakened PoE Trade](https://gith
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
-| **Release** | 0.4.8 (public test) |
-| **Needs** | LocalExile `0.8.0-beta` (`4006b96bc`), game client 3.29.3c or 3.29.3d |
-| **Optional** | LECE (LocalExile Client Extender, built against 1.7.1) for the price menu (F8) and the map overlay (F9) |
+| **Release** | 0.4.9 (public test) |
+| **Needs** | LocalExile `0.9.1-beta` (`4069a1d2c`), game client 3.29.3c or 3.29.3d |
+| **Optional** | LECE (LocalExile Client Extender, built against 1.8.1) for the price check (Ctrl+D), the price menu (F8) and the map overlay (F9) |
 | **Internet** | none at runtime: everything runs locally |
 
 > **Back up your LocalExile folder before installing**, and please report what you run into.
@@ -69,7 +69,7 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 - **Trade Market panel** searches LE.trade; travel to the seller's hideout or the shared Market Hideout to buy.
 - **Selling:** price items in Faustus's Merchant Tab; simulated buyers buy them, also while you are offline.
 - **Faustus's Currency Exchange** at Path of Exile 3.29 prices for the league day, every one of 1,053 exchange items.
-- **Price-check overlay (Ctrl+D)** over an item: Fair Value, mods as filters, cheapest offers, price trend.
+- **Price check in the browser:** copy an item in the game (Ctrl+C) and paste it at `http://localhost:3100/overlay`.
 - **Rentable bots** (up to 3 at once), each a real 3.29 build in full gear and MTX, join your party and follow you, with
   Path of Exile's party scaling: **aura bots** share their auras through the game's own aura system, **link bots** link
   Flame, Protective or Destructive Link onto you, **curse bots** curse the monsters around them with Blasphemy, and
@@ -80,6 +80,8 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 
 ### With LECE
 
+- **Price check (Ctrl+D)** over an item: Fair Value, mods as filters, cheapest offers, price trend, in a window beside the
+  mouse. Esc or moving the mouse away closes it, Ctrl+Alt+D keeps it open. Both keys can be changed in LECE.
 - **Map overlay (F9):** map outline, dotted trace lines to waypoints, checkpoints, exits, objectives and bosses,
   monsters by rarity and packs with their size, and a red star on every ground item your item filter marks with a
   Red Star minimap icon. Off by default; switches in LECE's mod menu.
@@ -113,18 +115,18 @@ What changed in each version: the notes of the [releases](../../releases).
 
 ## Settings (Waypoint -> Mods -> LE.trade Bridge)
 
-- **Performance:** Low end / Normal / High end / Custom. Low end for weak CPUs or little RAM.
-- **Faustus Currency Exchange** (on), **Reachable on the LAN** (off), **Port** (3100), **Price-check overlay** (on).
+- **Performance:** Low end / Normal / High end / Maximum / Custom. Low end for weak CPUs or little RAM, Maximum for 200,000 items plus maps.
+- **Faustus Currency Exchange** (on), **Reachable on the LAN** (off), **Port** (3100).
 - **Client rate limit off** (on): see [the client patch](CLIENT-PATCH.md).
 - Map overlay switches: LECE's mod menu in game.
 
 ## Known limitations
 
-- **LocalExile version:** only `0.8.0-beta` is supported; older LocalExile releases and development builds before it
+- **LocalExile version:** only `0.9.1-beta` is supported; older LocalExile releases and development builds before it
   are not.
 - **One client patch:** "Client rate limit off" changes 5 bytes of LocalExile's own client copy
   `Client\Game.patched.exe` to turn off the client's Trade Market rate limit ([details](CLIENT-PATCH.md)).
-- **LECE features** (F8, F9) need LECE and a Waypoint install.
+- **LECE features** (Ctrl+D, F8, F9) need LECE and a Waypoint install.
 - **Autoprice needs a second game start:** the client half (LECE) writes the "Autoprice" entry of Set Item Price into
   `Client\Mods\le-trade-bridge\files\data\` at game start, built from the client's own tables (no new rows, so no
   start crash as in 0.4.2). The game reads its tables before mods load, so the entry shows from the next start on, and
@@ -134,7 +136,6 @@ What changed in each version: the notes of the [releases](../../releases).
 - **Estimated prices:** some item groups (incubators, memories, charms, many Necropolis embers) are priced from similar
   items.
 - **Sign-in runs over plain HTTP:** use the LAN option only on a network you trust.
-- **Price-check overlay:** Windows (WebView2) and Linux (WebKitGTK).
 
 ## Report a bug / suggest something
 

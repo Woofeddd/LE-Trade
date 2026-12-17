@@ -2,7 +2,7 @@
 // LE.trade knows: the base and every mod by its catalog id with its rolled values (a GameItem, so game-item.ts builds the
 // same Item a generated or Merchant Tab item is), or a gem / currency / map. Lines nothing matches are reported, not
 // guessed. Our own code: the layout is the game's tooltip text, the data our 3.29 catalog.
-import { baseByName, catalogBases, catalogMods, pools, renderMod, uniqueByName, type CatalogBase, type CatalogMod } from './catalog.ts'
+import { affixRules, baseByName, catalogBases, catalogMods, effectOf, pools, renderMod, uniqueByName, withEffect, type CatalogBase, type CatalogMod } from './catalog.ts'
 import type { GameItem, GameMod } from './game-item.ts'
 
 export type Section = 'implicit' | 'explicit' | 'enchant'
@@ -136,7 +136,7 @@ export function findBase(p: ParsedText): CatalogBase | undefined {
 
 // ---------- mods ----------
 const NUM = /-?\d+(?:\.\d+)?/g
-const tmpl = (s: string) => s.replace(NUM, '#').toLowerCase()
+export const tmpl = (s: string) => s.replace(NUM, '#').toLowerCase()
 const nums = (s: string) => (s.match(NUM) ?? []).map(Number)
 
 interface Fit { def: CatalogMod; values: number[]; err: number; covered: number[] }
@@ -156,11 +156,11 @@ function templatesOf(def: CatalogMod): Set<string> {
 
 /** How far the mod rendered with `values` is from `targets` (indexes into lines): the numbers' differences, a big
  *  penalty per rendered line without a matching target. */
-function distance(def: CatalogMod, values: number[], lines: string[], targets: number[]): { err: number; covered: number[] } {
-  const rendered = renderMod(def, values)
+function distance(def: CatalogMod, values: number[], lines: string[], targets: number[], effect: number): { err: number; covered: number[] } {
+  const rendered = renderMod(def, withEffect(values, effect))
   const free = new Set(targets)
   const covered: number[] = []
-  let err = 0
+  let err = rendered.length ? 0 : 1000 // at 0 a mod shows nothing: no match
   for (const r of rendered) {
     const t = tmpl(r.text)
     let best = -1, bestErr = Infinity
@@ -177,9 +177,9 @@ function distance(def: CatalogMod, values: number[], lines: string[], targets: n
 }
 
 /** The values of `def` that render closest to the target lines: per stat a scan of its range (coarse, then fine), twice. */
-function fit(def: CatalogMod, lines: string[], targets: number[]): Fit {
+export function fit(def: CatalogMod, lines: string[], targets: number[], effect = 0): Fit {
   const values = def.stats.map(s => Math.round((s.min + s.max) / 2))
-  let cur = distance(def, values, lines, targets)
+  let cur = distance(def, values, lines, targets, effect)
   for (let pass = 0; pass < 2 && cur.err > 0; pass++) {
     for (let s = 0; s < def.stats.length && cur.err > 0; s++) {
       const { min, max } = def.stats[s]
@@ -187,7 +187,7 @@ function fit(def: CatalogMod, lines: string[], targets: number[]): Fit {
       const step = Math.max(1, Math.ceil((hi - lo) / 300))
       const tryAt = (v: number) => {
         const vals = values.slice(); vals[s] = v
-        const d = distance(def, vals, lines, targets)
+        const d = distance(def, vals, lines, targets, effect)
         if (d.err < cur.err) { cur = d; values[s] = v }
       }
       for (let v = lo; v <= hi; v += step) tryAt(v)
@@ -216,7 +216,7 @@ function candidates(base: CatalogBase | undefined, section: Section, unique: str
     if (section === 'implicit') { add(base.implicits.map(id => catalogMods.get(id))); add(poolMods(base.corrupted)); add(poolMods(base.eldritch)); add(poolMods(base.synth)) }
     if (section === 'explicit' && !u) { add(poolMods(base.pool)); for (const k of Object.values(base.influence ?? {})) add(poolMods(k)); add(poolMods(base.crafted)) }
     if (section === 'explicit' && u) add(poolMods(base.crafted))
-    if (section === 'enchant') { add(poolMods(base.enchant)); add(poolMods(base.rune)) }
+    if (section === 'enchant') { add((base.enchants ?? []).map(id => catalogMods.get(id))); add(poolMods(base.enchant)); add(poolMods(base.rune)) }
   }
   return [...out.values()]
 }
@@ -236,7 +236,7 @@ function anyMod(lines: string[], targets: number[], name: string | undefined, se
   return section === 'implicit' && implicit.length ? implicit : [...out]
 }
 
-export interface MatchedMod { group: number; mod: GameMod; def: CatalogMod; fractured: boolean; exact: boolean }
+export interface MatchedMod { group: number; mod: GameMod; def: CatalogMod; fractured: boolean; exact: boolean; covered: number[] }
 export interface MatchResult { mods: MatchedMod[]; unmatched: string[] }
 
 /** Every mod group of the text as a catalog mod with values. Advanced text: one mod per header. Plain text: lines are
@@ -248,13 +248,39 @@ export function matchMods(p: ParsedText, base: CatalogBase | undefined): MatchRe
   const bySection = new Map<Section, CatalogMod[]>()
   const cands = (s: Section) => { let c = bySection.get(s); if (!c) bySection.set(s, c = candidates(base, s, unique)); return c }
 
+  // Simplex Amulet, Helical Ring ...: the text shows a mod's roll with the base's mod effect.
+  const rules = affixRules(p.rarity === 'Rare' || p.rarity === 'Magic' ? base?.implicits ?? [] : [])
+  const effectFor = (d: CatalogMod) => effectOf(rules, d.generation === 1 ? 'prefix' : d.generation === 2 ? 'suffix' : 'implicit')
+
+  /** Two mods with the same stat show as one line (179% + a hybrid's 79% = "258% increased Physical Damage"): the two
+   *  highest mods that add up to line k, the second one with its other lines. Only for a line no single mod explains. */
+  const split = (defs: CatalogMod[], lines: string[], free: number[], k: number): Fit[] | null => {
+    const shown = nums(lines[k]), t = tmpl(lines[k])
+    if (shown.length !== 1) return null
+    const parts = defs.flatMap(def => {
+      const at = (pick: 'min' | 'max') => renderMod(def, withEffect(def.stats.map(s => s[pick]), effectFor(def))).find(l => tmpl(l.text) === t)
+      const a = at('min'), b = at('max')
+      return a && b ? [{ def, lo: Math.min(nums(a.text)[0], nums(b.text)[0]), hi: Math.max(nums(a.text)[0], nums(b.text)[0]), single: renderMod(def, def.stats.map(s => s.max)).length === 1 }] : []
+    })
+    if (parts.some(x => x.single && x.lo <= shown[0] && shown[0] <= x.hi)) return null
+    const pairs = parts.filter(a => a.single).flatMap(a => parts.filter(b => !b.def.families.some(f => a.def.families.includes(f))
+      && a.lo + b.lo <= shown[0] && shown[0] <= a.hi + b.hi).map(b => ({ a, b }))).sort((x, y) => y.a.def.level + y.b.def.level - x.a.def.level - x.b.def.level)
+    for (const { a, b } of pairs) {
+      const second = Math.max(b.lo, shown[0] - a.hi)
+      const withPart = (v: number) => lines.map((l, i) => (i === k ? l.replace(NUM, String(v)) : l))
+      const fa = fit(a.def, withPart(shown[0] - second), [k], effectFor(a.def)), fb = fit(b.def, withPart(second), free, effectFor(b.def))
+      if (fa.err < 0.01 && fb.err < 0.01) return [fa, fb]
+    }
+    return null
+  }
+
   const best = (defs: CatalogMod[], lines: string[], targets: number[]): Fit | null => {
     const want = new Set(targets.map(k => tmpl(lines[k])))
     let top: Fit | null = null, topScore = Infinity
     for (const def of defs) {
       const ts = templatesOf(def)
       if (![...ts].some(t => want.has(t))) continue
-      const f = fit(def, lines, targets)
+      const f = fit(def, lines, targets, effectFor(def))
       if (!f.covered.length) continue
       const score = f.err - f.covered.length * 0.1
       if (score < topScore) { top = f; topScore = score }
@@ -279,16 +305,25 @@ export function matchMods(p: ParsedText, base: CatalogBase | undefined): MatchRe
       if (!f) { unmatched.push(...g.lines); return }
       const left = g.lines.filter((_, k) => !f.covered.includes(k))
       unmatched.push(...left)
-      mods.push({ group: gi, mod: { id: f.def.id, section: g.section, values: f.values }, def: f.def, fractured: !!g.fractured, exact: f.err < 0.01 })
+      mods.push({ group: gi, mod: { id: f.def.id, section: g.section, values: f.values }, def: f.def, fractured: !!g.fractured, exact: f.err < 0.01, covered: f.covered })
       return
     }
     const free = g.lines.map((_, k) => k)
+    if (g.section === 'explicit' && !unique) for (const k of [...free]) {
+      if (!free.includes(k)) continue
+      for (const f of split(defs, g.lines, free, k) ?? []) {
+        for (const c of f.covered) if (free.includes(c)) free.splice(free.indexOf(c), 1)
+        mods.push({ group: gi, mod: { id: f.def.id, section: g.section, values: f.values }, def: f.def, fractured: !!g.fractured, exact: true, covered: f.covered })
+      }
+    }
     while (free.length) {
       let f = best(defs, g.lines, free)
+      // An implicit outside the base's pools (Synthesis) at exactly this roll before a near miss from them.
+      if (f && f.err >= 0.01 && g.section === 'implicit') { const any = best(anyMod(g.lines, [f.covered[0]], undefined, g.section), g.lines, free); if (any && any.err < 0.01) f = any }
       if (!f || f.err >= 1000) f = best(anyMod(g.lines, [free[0]], undefined, g.section), g.lines, free)
       if (!f || f.err >= 1000) { unmatched.push(g.lines[free.shift()!]); continue }
       for (const k of f.covered) free.splice(free.indexOf(k), 1)
-      mods.push({ group: gi, mod: { id: f.def.id, section: g.section, values: f.values }, def: f.def, fractured: !!g.fractured, exact: f.err < 0.01 })
+      mods.push({ group: gi, mod: { id: f.def.id, section: g.section, values: f.values }, def: f.def, fractured: !!g.fractured, exact: f.err < 0.01, covered: f.covered })
     }
   })
   return { mods, unmatched }

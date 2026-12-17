@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The client half for LECE (LocalExile Client Extender): the "LE.trade prices" tab in LECE's ImGui overlay. Built beside
+  <!-- The client half for LECE (LocalExile Client Extender): price check (Ctrl+D), price menu (F8) and map overlay (F9) in LECE's ImGui overlay. Built beside
        the bridge (same output folder) when the LECE SDK is there; LECEs client host loads it from Client\Mods\le-trade-bridge\. -->
   <PropertyGroup>
     <ModId>le-trade-bridge</ModId>

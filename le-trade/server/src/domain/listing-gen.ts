@@ -14,7 +14,7 @@ import { farmItem, farmerTable, type FarmedItem } from './farmers.ts'
 import { generateGem } from './gems.ts'
 import { generateMap } from './maps.ts'
 import { generateMisc } from './misc.ts'
-import { addMovementSpeed, generateItem, generateUnique } from './generator.ts'
+import { addMovementSpeed, generateItem, generateUnique, maxSockets } from './generator.ts'
 import { applySpecials, floorDivines } from './specials.ts'
 import { needsMovementSpeed, curation, prepareForSale, reasonFloorDivines, wouldList } from './reasons.ts'
 import { generateStageItem, stageAt, stageTable } from './stage-gen.ts'
@@ -44,6 +44,12 @@ export function fairValueIn(ctx: GenCtx, item: Item, base = fairValueChaos(item,
   // Floors in divines (specials.json): premium bases, Delve-only mods, alternate art and bugged items.
   const floor = Math.max(floorDivines(item), reasonFloorDivines(item))
   return floor > 0 ? Math.max(v, floor * ctx.divChaos) : v
+}
+
+/** The share of a phase's listings that are maps, fragments, embers ... : what makeListing's rolls below come to. */
+export function extrasShare(phase: Phase): number {
+  const map = generation.mapShare ?? 0, misc = generation.miscShare ?? 0
+  return (1 - farmerTable.share) * (1 - phase.uniqueShare) * (1 - (generation.gemShare ?? 0)) * (map + (1 - map) * misc)
 }
 
 /** One listing's item and value. `forced`: list this item (supply shocks, the uniques of a fresh market). */
@@ -81,7 +87,7 @@ export function makeListing(rng: Rng, ctx: GenCtx, initial = false, forced?: Ite
 /** curation.json forSale for one listing; true when it changed the item. */
 function readyForSale(rng: Rng, item: Item, fairDivines: number): boolean {
   const base = baseByName.get(item.baseType)
-  const max = base?.sockets ? Math.min(base.sockets, base.w * base.h, 6) : 0
+  const max = base ? maxSockets(base, [...(item.implicits ?? []), ...(item.mods ?? [])]) : 0
   return prepareForSale(rng, item, fairDivines, max, base?.req ?? { str: 0, dex: 0, int: 0 })
 }
 

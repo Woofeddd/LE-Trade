@@ -125,11 +125,11 @@ export function prepareForSale(rng: Rng, it: Item, valueDivines: number, maxSock
   if (!F || it.corrupted || it.mirrored || it.identified === false || it.rarity === 'gem') return false
   let changed = false
   const armour = F.armourSlots.includes(it.slot) || (it.rarity === 'unique' && /^armour\.(chest|helmet|gloves|boots|shield)/.test(it.category ?? ''))
-  // Abyssal sockets (A) are left out: they are never linked or coloured.
-  if ((it.sockets ?? []).some(g => g.includes('A'))) return false
-  if (maxSockets > 0 && valueDivines >= F.colouredAboveDivines) {
+  // Items with Abyssal sockets (A) keep theirs: those are never linked or coloured.
+  const abyssal = (it.sockets ?? []).some(g => g.includes('A'))
+  if (!abyssal && maxSockets > 0 && valueDivines >= F.colouredAboveDivines) {
     const now = (it.sockets ?? []).join('')
-    const want = Math.min(maxSockets, Math.max(now.length, rng.int(F.sockets[0], F.sockets[1])))
+    const want = Math.max(now.length, Math.min(maxSockets, rng.int(F.sockets[0], F.sockets[1])))
     const r = req.str + 12, g = req.dex + 12, b = req.int + 12
     const colour = () => { const v = rng.next() * (r + g + b); return v < r ? 'R' : v < r + g ? 'G' : 'B' }
     let s = now.replace(/W/g, () => colour())
@@ -138,7 +138,7 @@ export function prepareForSale(rng: Rng, it: Item, valueDivines: number, maxSock
   }
   if (armour && valueDivines >= F.armourAboveDivines) {
     const all = (it.sockets ?? []).join('')
-    if (all.length > 1 && (it.sockets?.length ?? 0) > 1) { it.sockets = [all]; changed = true }
+    if (!abyssal && all.length > 1 && (it.sockets?.length ?? 0) > 1) { it.sockets = [all]; changed = true }
     if (it.quality !== undefined) {
       const q = Number(rng.weighted(Object.keys(F.quality), k => F.quality[k]) ?? 20)
       if (q !== it.quality) { it.quality = q; changed = true }

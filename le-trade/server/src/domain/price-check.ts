@@ -14,6 +14,8 @@ import { league } from './league.ts'
 import { mapTierPrice } from './maps.ts'
 import { blightedMapPrice, entryPrice, miscData } from './misc.ts'
 import { historyKey, historyLabel, type HistoryPoint } from './history.ts'
+import { uniquePriceAt } from './ninja.ts'
+import { uniqueByName } from './catalog.ts'
 import { fairValueChaos } from './valuation.ts'
 import { getModProfile, isModUseful } from './mod-profile.ts'
 import { estimateCostToRecreate } from './valuation-c2r.ts'
@@ -83,7 +85,7 @@ function filtersOf(item: Item): FilterRow[] {
   const add = (mods: ItemMod[] | undefined, section: FilterRow['section']) => {
     for (const m of mods ?? []) for (const l of m.lines) {
       if (!l.trade || rows.has(l.trade)) continue
-      const value = item.stats?.[l.trade] ?? l.value
+      const value = l.value === undefined ? undefined : item.stats?.[l.trade] ?? l.value
       const useful = section === 'explicit' && !m.veiled && isModUseful(m.id)
       rows.set(l.trade, {
         id: l.trade, text: l.text, section, useful, utility: Math.round((getModProfile(m.id)?.maxUtility ?? 0) * 100) / 100, selected: useful,
@@ -141,7 +143,16 @@ export function listingsOf(market: Market, body: SearchBody, n = config.listings
 }
 
 const miscByName = new Map(miscData.items.map(e => [e.unique ?? e.name, e]))
-const exchangeByName = new Map(Object.entries(exchangeData?.items ?? {}).map(([id, it]) => [it.name, id]))
+// The first of two items with one name (Delirium Orb: the other one is the hard mode's).
+const exchangeByName = new Map(Object.entries(exchangeData?.items ?? {}).reverse().map(([id, it]) => [it.name, id]))
+
+/** A divination card Faustus does not trade: its share of the unique a full set turns in for (the line under the stack size). */
+function cardReward(raw: string, p: ParsedText, day: number): { name: string; each: number } | null {
+  const name = /Stack Size: .*\r?\n-{8,}\r?\n(.+)/.exec(raw)?.[1].trim()
+  const unique = name ? uniqueByName.get(name) : undefined
+  const price = unique ? uniquePriceAt(unique.name, unique.base, day) : null
+  return price && p.stack ? { name: unique!.name, each: price / p.stack.max } : null
+}
 
 export function priceCheck(raw: string, market: Market): PriceCheck {
   if (typeof raw !== 'string' || raw.length > 20_000) throw new PriceCheckError('rawText: the item text (at most 20 000 characters)')
@@ -170,14 +181,14 @@ export function priceCheck(raw: string, market: Market): PriceCheck {
       ...(p.stack ? { stack: { size: p.stack.size, each: Math.round(each * 1000) / 1000 } } : {}) }
   }
 
-  // Currency and other stackables: Faustus's exchange at the market's league day.
-  if (p.rarity === 'Currency' || p.rarity === 'Divination Card' || p.stack) {
-    const name = p.typeLine
-    const id = exchangeByName.get(name)
-    const each = id ? exchangeChaos(id, day, league().seed) : null
-    return { ...blank, kind: 'currency', title: name, fairValueChaos: each != null ? Math.round(each * (p.stack?.size ?? 1) * 100) / 100 : null,
-      ...(each != null ? { stack: { size: p.stack?.size ?? 1, each: Math.round(each * 1000) / 1000 } } : {}),
-      ...(each == null ? { message: 'not on Faustus\'s exchange' } : {}) }
+  // Everything Faustus trades (currency, cards, scarabs, essences, fragments ...): his price now.
+  const id = exchangeByName.get(p.typeLine)
+  if (id || p.rarity === 'Currency' || p.rarity === 'Divination Card' || p.stack) {
+    const reward = !id && p.rarity === 'Divination Card' ? cardReward(raw, p, day) : null
+    const each = id ? exchangeChaos(id, day, league().seed) : reward?.each ?? null, size = p.stack?.size ?? 1
+    return { ...blank, kind: 'currency', title: p.typeLine, fairValueChaos: each != null ? Math.round(each * size * 1000) / 1000 : null,
+      ...(each != null && id ? { stack: { size, each: Math.round(each * 1000) / 1000 } } : {}),
+      ...(id ? {} : { message: reward ? `Faustus does not trade this card; ${p.stack!.max} of them turn in for ${reward.name}` : 'Faustus does not trade this' }) }
   }
 
   // Gems: poe.ninja price of their level / quality / corruption.

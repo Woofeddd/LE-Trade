@@ -8,7 +8,8 @@
 //  - PoE Royale mods (Id contains "Royale") carry spawn weights in client.db but never roll in the game: dropped.
 //  - Tiers per pool (what the game shows on Alt): mods of one ModType and generation, highest level = tier 1.
 //    mods.json keeps the crafter's global tier numbers, which count every item class (+35 Mana showed as P33).
-//  - Bases that only exist as a unique (Timeless Jewel, Kalandra's Touch's Ring, Talismans …) get rare: false.
+//  - Bases that only exist as a unique (Timeless Jewel, Kalandra's Touch's Ring, old Talismans …) get rare: false.
+//  - Modern Talismans get their fixed enchantment (BaseItemTypes.TalismanEnchants) as base.enchants.
 //
 // Usage: npm run import:affixes -w server -- <LocalExile data folder> [coe data.json] [--report <dir>]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -29,7 +30,7 @@ type Base = Record<string, any> & { id: string; name: string; class: string; cat
 const read = <T>(f: string): T => JSON.parse(readFileSync(join(OUT, f), 'utf8')) as T
 const bases = read<Base[]>('bases.json')
 const pools = read<Record<string, Entry[]>>('pools.json')
-const modsJson = read<{ id: string; generation: number; level: number; families: number[]; lines: { desc: number }[]; stats: { id: string; min: number; max: number }[] }[]>('mods.json')
+const modsJson = read<{ id: string; generation: number; level: number; families: number[]; lines: { desc: number; trade: (string | null)[] }[]; stats: { id: string; min: number; max: number }[] }[]>('mods.json')
 const modDef = new Map(modsJson.map(m => [m.id, m]))
 
 // ---------- client.db: spawn and generation weights ----------
@@ -110,14 +111,31 @@ const UNIQUE_ONLY: Record<string, string> = {
   'Metadata/Items/Rings/MirrorRing': 'Ring: unique only (Kalandra\'s Touch)',
   'Metadata/items/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordC': 'Charan\'s Sword: unique only (Oni-Goroshi)',
   'Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordD1': 'Ghostflame Blade: unique only (Dread Captain\'s Cutlass)',
+  'Metadata/Items/Amulets/Talismans/Talisman4': 'Greatwolf Talisman: unique only (Eyes of the Greatwolf)',
   // Drop disabled since 3.24 (poedb.tw: "Acquisition: Drop disabled"), replaced by Mechanical Belt.
   'Metadata/Items/Belts/BeltE2': 'Mechalarm Belt: drop disabled (replaced by Mechanical Belt)',
 }
-const uniqueOnly = (b: Base) => UNIQUE_ONLY[b.id] ?? (b.tags.includes('talisman') ? 'Talisman: legacy, no longer drops' : b.tags.includes('demigods') ? 'Demigods base: unique only' : null)
+const uniqueOnly = (b: Base) => UNIQUE_ONLY[b.id] ?? (b.tags.includes('talisman') && !b.enchants ? 'Talisman: legacy, no longer drops' : b.tags.includes('demigods') ? 'Demigods base: unique only' : null)
+
+// Modern Talismans: every copy carries its base's enchantment. The trade site lists it under an enchant id, found by text.
+const modIds = new Map(q('SELECT _row, Id FROM Mods').map(r => [r._row as number, r.Id as string]))
+const talismanEnchants = new Map(q("SELECT Id, TalismanEnchants FROM BaseItemTypes WHERE TalismanEnchants <> '[]'")
+  .map(r => [r.Id as string, (JSON.parse(r.TalismanEnchants) as number[]).map(i => modIds.get(i)!)]))
+const descs = read<{ variants: { text: string }[] }[]>('descs.json')
+const enchantStat = new Map<string, string>()
+for (const g of read<{ entries: { id: string; text: string }[] }[]>('stats.json')) for (const e of g.entries) if (/^enchant\.stat_\d+$/.test(e.id)) enchantStat.set(e.text, e.id)
 
 let rekeyed = 0
 for (const b of bases) {
-  delete b.rare; delete b.rareReason
+  delete b.rare; delete b.rareReason; delete b.enchants
+  const enchants = talismanEnchants.get(b.id)
+  if (enchants) {
+    b.enchants = enchants
+    for (const id of enchants) for (const l of modDef.get(id)?.lines ?? []) {
+      const stat = descs[l.desc].variants.map(v => enchantStat.get(v.text.replace(/\{\d(:\+d)?\}/g, (_, plus) => (plus ? '+#' : '#')))).find(Boolean)
+      if (stat) l.trade[0] = stat
+    }
+  }
   const why = uniqueOnly(b)
   if (why) { b.rare = false; b.rareReason = why }
   const prefix = prefixOf(b.pool)
@@ -144,10 +162,12 @@ for (const b of bases) for (const t of b.cluster?.themes ?? []) pools[t.pool] = 
 
 const missing = new Set<string>()
 for (const k of Object.keys(pools)) for (const e of pools[k]) if (!modDef.has(e.mod)) missing.add(e.mod)
+for (const id of [...talismanEnchants.values()].flat()) if (bases.some(b => b.enchants?.includes(id)) && !modDef.has(id)) missing.add(id)
 if (missing.size) { console.error(`mods.json lacks ${missing.size} mods (re-run import:items first):`, [...missing].slice(0, 20)); process.exit(1) }
 
 const write = (f: string, v: unknown) => { writeFileSync(join(OUT, f), JSON.stringify(v)); console.log('wrote', f) }
 write('bases.json', bases)
+write('mods.json', modsJson)
 write('pools.json', pools)
 console.log(`bases ${bases.length}, re-keyed by own weights ${rekeyed}, unique-only ${bases.filter(b => b.rare === false).length}, pools ${Object.keys(pools).length}`)
 
