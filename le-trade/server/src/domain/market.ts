@@ -21,7 +21,7 @@ import { MarketEvents, type EventState, type MarketEvent } from './events.ts'
 import { PriceHistory } from './history.ts'
 import { farmerLabel } from './farmers.ts'
 import { askingFactor, demandMarkup, pickSeller, repricedChaos, sellerType } from './agents/sellers.ts'
-import { buildListings, buildListingsAsync, fairValueIn, makeListing, type GenCtx, type Made } from './listing-gen.ts'
+import { buildListings, buildListingsAsync, extrasShare, fairValueIn, makeListing, type GenCtx, type Made } from './listing-gen.ts'
 import { SupplyFeedback, type FeedbackState } from './agents/feedback.ts'
 import { pay, receive } from './wallet.ts'
 import { fromGameItem, GameItemError, type GameItem } from './game-item.ts'
@@ -175,7 +175,10 @@ export class Market {
     if (state && this.restoreStock(state, now)) {
       this.trimStock()
       // Stopped during a background fill: it goes on (its uniques are listed already).
+      // Far below the target (a higher Performance level was chosen): filled up now, the restock alone takes hours.
+      const missing = this.offerTarget() - this.generatedCount()
       if (state.filling) this.fillStock(now, state.filling)
+      else if (missing > this.offerTarget() * 0.1) this.fillStock(now, missing)
     } else {
       // No stock of this league and build: a fresh one for the phase (as setPhase makes it).
       if (state) this.rng = new Rng(this.seed ^ Math.imul(this.phase.leagueDay, 0x9e3779b1))
@@ -306,8 +309,10 @@ export class Market {
 
   // ---- stock ----
   private generatedCount(): number { let n = 0; for (const o of this.offers.values()) if (!o.seller) n++; return n }
-  /** The Market Stock target: the phase's, capped by the mod's "Max market offers". */
+  /** The Market Stock target in items: the phase's, capped by the mod's "Max market offers". */
   stockTarget(): number { return Math.min(this.phase.stockSize, maxOffers()) }
+  /** The target in offers: maps, fragments, embers ... come on top of the items. */
+  offerTarget(): number { return Math.round(this.stockTarget() / (1 - extrasShare(this.phase))) }
   /** How much smaller the capped market is than the phase's (1: not capped): restock and unique copies shrink with it,
    *  so a smaller market turns over at the same pace and keeps the phase's mix. */
   private stockRatio(): number { return this.phase.stockSize > 0 ? this.stockTarget() / this.phase.stockSize : 1 }
@@ -315,7 +320,7 @@ export class Market {
   /** New generated offers a minute: the phase's, shrunk with a capped market, at most the mod's "Max new listings per
    *  minute" (LE_MAX_RESTOCK; unset or 0: no limit). Fewer: the market's stock moves more slowly and each tick does less. */
   restockPerMinute(): number {
-    const r = this.phase.restockPerMinute * this.stockRatio()
+    const r = this.phase.restockPerMinute * this.stockRatio() / (1 - extrasShare(this.phase))
     const cap = maxRestock()
     return cap > 0 ? Math.min(r, cap) : r
   }
@@ -325,7 +330,7 @@ export class Market {
   private trimStock(): void {
     // Not capped: a filled market lists its uniques on top of the target (listUniques), which must stay.
     if (this.stockRatio() >= 1) return
-    const cap = Math.round(this.stockTarget() * 1.1)
+    const cap = Math.round(this.offerTarget() * 1.1)
     const gen = [...this.offers.values()].filter(o => generated(o) && !this.securedInGame.has(o.id))
     if (gen.length <= cap) return
     gen.sort((a, b) => a.expiresAt - b.expiresAt)
@@ -436,7 +441,7 @@ export class Market {
     const job = ++this.fillJob
     this.filling = null
     const uniques = resume === undefined
-    const n = resume ?? this.stockTarget() - this.generatedCount()
+    const n = resume ?? this.offerTarget() - this.generatedCount()
     if (!this.background) {
       if (n > 0) for (const made of buildListings(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!)) this.listMade(now, made, true)
       if (uniques) this.listUniques(now)
@@ -665,7 +670,7 @@ export class Market {
       if (day - this.phase.leagueDay >= 0.05) this.advanceTo(day)
     }
     this.restockCarry += (this.restockPerMinute() * elapsedMs) / 60_000
-    const cap = Math.round(this.stockTarget() * 1.1)
+    const cap = Math.round(this.offerTarget() * 1.1)
     // Count once per tick (each added offer is one more), not once per restocked offer: O(n) instead of O(n x k).
     let count = this.restockCarry >= 1 ? this.generatedCount() : 0
     while (this.restockCarry >= 1) {

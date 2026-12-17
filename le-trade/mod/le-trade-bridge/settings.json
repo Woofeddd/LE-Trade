@@ -28,26 +28,6 @@
         "autostart": true
       }
     },
-    "overlay": {
-      "type": "bool",
-      "default": true,
-      "label": "Price-check overlay (Ctrl+D)",
-      "description": "Starts LE.trade's price-check overlay with the market: Ctrl+D over an item in the game shows its LE.trade Fair Value, its mods as search filters and the cheapest offers; Ctrl+Alt+D keeps the card open. Windows (WebView2) and Linux (WebKitGTK, X11/XWayland; on a Wayland-only session it opens on Ctrl+C instead). Also in any browser at http://localhost:<port>/overlay (paste the item).",
-      "when": {
-        "autostart": true
-      }
-    },
-    "overlayClipboardWatch": {
-      "type": "bool",
-      "default": false,
-      "label": "Overlay opens on Ctrl+C",
-      "description": "The overlay also opens whenever an item is copied in the game (Ctrl+C), without Ctrl+D. Always on where global hotkeys are not possible (a Wayland-only Linux session).",
-      "when": {
-        "autostart": true,
-        "overlay": true
-      },
-      "advanced": true
-    },
     "performance": {
       "type": "choice",
       "default": "normal",
@@ -65,23 +45,27 @@
           "label": "High end"
         },
         {
+          "value": "max",
+          "label": "Maximum (200,000 items, strong PC)"
+        },
+        {
           "value": "custom",
           "label": "Custom"
         }
       ],
       "label": "Performance",
-      "description": "How much the market asks of this computer. Low end: about 15,000 offers, a smaller market, a slower tick, the server held to 768 MB of memory and 3 days of price history (for a weak CPU or 8 GB of RAM). Normal: up to 40,000 offers and a smaller market (most computers). High end: up to 100,000 offers late in the league and more sellers (about 1.4 GB of memory). Custom: set each value yourself (advanced view). Takes effect when the server next starts (the mod restarts it).",
+      "description": "How many items the market lists and how much it asks of this computer. The market grows with the league; maps, fragments and the like come on top of the items. Low end: 6,000 items on day 1, up to 15,000, a slower tick, the server held to 768 MB of memory and 3 days of price history (for a weak CPU or 8 GB of RAM). Normal: 12,000 on day 1, up to 40,000 (most computers). High end: 24,000 on day 1, up to 100,000 (about 1.4 GB of memory). Maximum: 200,000 from day 1 on, with far more copies of dear uniques too (2 to 3 GB of memory and 1 GB on disk; short pauses every few seconds on a weaker CPU). Custom: set each value yourself (advanced view). Takes effect when the server next starts (the mod restarts it); a saved market is filled up to the new size.",
       "when": {
         "autostart": true
       }
     },
     "maxOffers": {
       "type": "integer",
-      "default": 100000,
+      "default": 200000,
       "min": 1000,
       "max": 200000,
-      "label": "Max market offers",
-      "description": "Caps how many generated offers the market keeps listed, on top of the Performance profile (Low end lists at most 15,000, Normal 40,000, High end 100,000; a lower value here wins). At Market size 4 the League Phase asks for 10,000 on day 1 up to 100,000 late in the league. Fewer offers: less RAM and CPU per tick, a faster start and rebuild, a smaller database, but fewer search results. Restock and unique copies shrink with it. A lower cap drops the surplus at the next server start.",
+      "label": "Item limit (only lowers the Performance level)",
+      "description": "The most items the market lists. It only lowers what the Performance level lists (Low end at most 15,000, Normal 40,000, High end 100,000, Maximum 200,000) and never raises it: for more items choose a higher level. Maps, fragments and the like come on top. Fewer items: less RAM and CPU per tick, a faster start and rebuild, a smaller database, but fewer search results. Restock and unique copies shrink with it. A lower limit drops the surplus at the next server start.",
       "when": {
         "autostart": true
       }
@@ -90,9 +74,9 @@
       "type": "integer",
       "default": 4,
       "min": 1,
-      "max": 10,
+      "max": 34,
       "label": "Market size",
-      "description": "How many players list on the market: every League Phase lists this many times its offers (1: 2,500 on day 1 up to 25,000 late; 4: 10,000 up to 100,000), restocks that much faster and lists that many more copies of each unique. Max market offers still caps it. Bigger: more to find, more RAM and a slower first start.",
+      "description": "How many players list on the market: every League Phase lists this many times its items (1: 6,000 on day 1 up to 25,000 late; 4: 24,000 up to 100,000; 34: 200,000 already on day 1), restocks that much faster and lists that many more copies of each unique. The item limit still caps it. Bigger: more to find, more RAM and a slower first start.",
       "when": {
         "autostart": true,
         "performance": "custom"
@@ -221,7 +205,7 @@
       "step": 256,
       "unit": "MB",
       "label": "Server memory limit (MB)",
-      "description": "The most memory the LE.trade server's JavaScript heap may use. 0: Node's own limit. Too low for the offer count and the server stops with an out-of-memory error in server.log: then lower Max market offers or raise this.",
+      "description": "The most memory the LE.trade server's JavaScript heap may use. 0: Node's own limit. Too low for the offer count and the server stops with an out-of-memory error in server.log: then lower the item limit or raise this.",
       "when": {
         "autostart": true,
         "performance": "custom"

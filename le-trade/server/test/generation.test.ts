@@ -2,9 +2,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { phaseTable } from '../src/domain/data.ts'
-import { affixRules, baseByName, catalogBases, catalogMods, pools, rareWords, renderMod } from '../src/domain/catalog.ts'
-import { generateItem, rareAffixCount, rollSockets } from '../src/domain/generator.ts'
+import { affixRules, baseByName, catalogBases, catalogMods, catalogUniques, pools, rareWords, renderMod } from '../src/domain/catalog.ts'
+import { generateItem, maxSockets, rareAffixCount, rollSockets, rollUnique } from '../src/domain/generator.ts'
+import { toGiveSpec } from '../src/domain/item-spec.ts'
+import { prepareForSale } from '../src/domain/reasons.ts'
+import { League } from '../src/domain/league.ts'
 import { Rng } from '../src/domain/rng.ts'
+import { fairValueChaos, uniqueCopyValue } from '../src/domain/valuation.ts'
+import { generateStageItem, STAGES } from '../src/domain/stage-gen.ts'
+import { findBase, matchMods, parseItemText } from '../src/domain/clipboard-parser.ts'
 import type { Item, Phase } from '../src/domain/types.ts'
 
 const phases = phaseTable.phases as Phase[]
@@ -109,6 +115,30 @@ test('unique-only bases (Timeless Jewel, Talismans, Kalandra ring ...) are never
   for (const it of items(12, 4000)) assert.ok(!only.has(it.baseType), it.baseType)
 })
 
+test('modern Talismans: every copy carries its fixed enchantment, gives it, is priced by it, and stays a minority of amulets', () => {
+  const talismans = catalogBases.filter(b => b.enchants)
+  assert.equal(talismans.length, 41)
+  const rng = new Rng(21), phase = { ...phases[phases.length - 1], leagueDay: 28 }
+  for (const b of talismans) for (const rarity of ['rare', 'magic', 'normal']) {
+    const it = generateItem(rng, phase, { category: b.category, base: b.name, ilvl: 84, magic: rarity === 'magic', normal: rarity === 'normal' })
+    assert.deepEqual(it.enchants?.map(m => m.id), b.enchants, `${rarity} ${b.name}`)
+    assert.ok(it.enchants![0].lines.every(l => l.text && l.trade?.startsWith('enchant.')), b.name)
+    assert.ok(toGiveSpec(it).mods.some(m => m.id === b.enchants![0] && m.section === 'enchant'), b.name)
+  }
+  const amulets = Array.from({ length: 1500 }, () => [...STAGES].map(s => generateStageItem(rng, s, phase)?.item)).flat().filter(it => it?.category === 'accessory.amulet')
+  const own = amulets.filter(it => baseByName.get(it!.baseType)!.enchants)
+  assert.ok(own.every(it => it!.enchants!.length === 1 && it!.enchants![0].id.startsWith('TalismanEnchant')), 'an anoint replaced or joined the enchantment')
+  assert.ok(Math.abs(own.length / amulets.length - 0.15) < 0.05, `${own.length} of ${amulets.length} amulets are Talismans`)
+  // The enchantment is worth the plain Talisman's price, also on a corrupted or low-level copy.
+  const croaker = generateItem(rng, phase, { category: 'accessory.amulet', base: 'Croaker Talisman', ilvl: 70, magic: false, normal: false })
+  for (const it of [croaker, { ...croaker, corrupted: true }] as Item[]) {
+    const onyx = fairValueChaos({ ...it, baseType: 'Onyx Amulet', enchants: undefined }, phase)
+    assert.ok(fairValueChaos(it, phase) >= onyx + 100, `Croaker ${fairValueChaos(it, phase)}c, Onyx ${onyx}c`)
+  }
+  const text = parseItemText(['Item Class: Amulets', 'Rarity: Rare', 'Doom Locket', 'Croaker Talisman', '--------', 'Item Level: 84', '--------', '+1 to Level of all Skill Gems (enchant)', '--------', '+54 to Strength'].join('\n'))!
+  assert.deepEqual(matchMods(text, findBase(text)).mods.filter(m => m.mod.section === 'enchant').map(m => m.def.id), ['TalismanEnchantGlobalSkillGemLevel'])
+})
+
 test('affix-limit implicits hold: Composite Ring 6/0, Ratcheting Ring 0/6, Simplex Amulet 1/2', () => {
   const sides = (it: Item) => [it.mods.filter(m => m.kind === 'prefix').length, it.mods.filter(m => m.kind === 'suffix').length]
   const composite = forced(13, 'Composite Ring', 300).filter(i => i.rarity === 'rare')
@@ -172,4 +202,34 @@ test('explicit lines follow the stat description order, merge equal stats, and h
     mod('LocalLightRadiusAndAccuracy3', 'suffix', [10, 12]), mod('ManaRegeneration5', 'suffix', [58])]
   const order = displayLines(ring.mods, ring.baseType)
   assert.deepEqual(order.map(l => l.mods[0]), [2, 3, 0, 1, 4, 3], order.map(l => l.text).join(' | '))
+})
+
+test('a unique has the sockets its own mods fix, also once it is made ready for sale', () => {
+  const rng = new Rng(11)
+  const roll = (name: string) => Array.from({ length: 200 }, () => rollUnique(rng, catalogUniques.find(u => u.name === name)!, raw))
+  const all = (it: Item) => (it.sockets ?? []).join('')
+  for (const name of ["Kaom's Heart", "Kaom's Roots", 'The Grey Spire']) for (const it of roll(name)) {
+    assert.equal(it.sockets, undefined, name)
+    const base = baseByName.get(it.baseType)!
+    prepareForSale(rng, it, 1000, maxSockets(base, [...it.implicits!, ...it.mods!]), base.req)
+    assert.equal(it.sockets, undefined, `${name} for sale`)
+  }
+  for (const it of roll('Darkness Enthroned')) { assert.deepEqual(it.sockets, ['A', 'A']); assert.equal(toGiveSpec(it).sockets, 'A A') }
+  for (const it of roll('Subsume the Source')) assert.equal(all(it), 'AAAA')
+  for (const it of roll('Shroud of the Lightless')) { assert.ok(all(it).endsWith('A') && all(it).length <= 6); prepareForSale(rng, it, 1000, 6, { str: 1, dex: 1, int: 1 }); assert.equal(it.sockets!.filter(g => g === 'A').length, 1) }
+  for (const it of roll('Tabula Rasa')) assert.deepEqual(it.sockets, ['WWWWWW'])
+  for (const it of roll('Oni-Goroshi')) { assert.deepEqual(it.sockets, ['WWWWWW']); prepareForSale(rng, it, 1000, 3, { str: 1, dex: 1, int: 1 }); assert.equal(it.sockets!.join('').length, 6) }
+  for (const it of roll('Shadowstitch')) { assert.equal(it.sockets!.length, 1); assert.equal(all(it).length, 6) }
+  for (const it of roll('Loreweave')) assert.equal(all(it).length, 6)
+  for (const it of roll('Voidfletcher')) assert.equal(all(it).length, 3)
+})
+
+test('uniques poe.ninja lists only with six links are on sale, their links not paid twice', () => {
+  const rng = new Rng(12), day20 = { ...raw, leagueDay: 20 }
+  for (const [name, at20] of [['Tabula Rasa', 3], ['Oni-Goroshi', 814], ['Skin of the Loyal', 1542]] as const) {
+    const u = catalogUniques.find(x => x.name === name)!
+    const it = { ...rollUnique(rng, u, day20), corrupted: false, identified: true }
+    assert.ok(new League(1).uniqueAvailability(name, u.weight, 20) > 0, name)
+    assert.ok(uniqueCopyValue(it, at20, day20) < at20 * 2, `${name}: ${uniqueCopyValue(it, at20, day20)}`)
+  }
 })

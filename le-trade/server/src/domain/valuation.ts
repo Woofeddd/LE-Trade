@@ -2,7 +2,7 @@
 // Normal, magic and rare items: Cost-to-Recreate (valuation-c2r.ts, items/craft-db.json). Uniques: real poe.ninja price at the phase's league day.
 // Gems: poe.ninja price of their variant.
 import { valuation as V } from './data.ts'
-import { basePriceAt, findUnique, forbiddenPriceAt, smoothedAt, uniquePriceAt } from './ninja.ts'
+import { basePriceAt, findUnique, forbiddenPriceAt, linksPriced, smoothedAt, uniquePriceAt } from './ninja.ts'
 import { gemPriceAt } from './gems.ts'
 import { mapPrice } from './maps.ts'
 import { miscPrice } from './misc.ts'
@@ -83,6 +83,10 @@ export function uniqueCopyValue(item: Item, typical: number, phase: Phase): numb
   return v
 }
 
+/** Mods whose value picks something instead of being better or worse: a jewel's seed (timeless.ts prices it by what it
+ *  does), the minion of The Dark Monarch, the skill of Legacy of the Rose. */
+const NOT_A_ROLL = /^(UniqueJewelAlternateTree|DoubleMinionLimits|GrantShaperSkill)/
+
 /** Where a unique's ranged rolls sit (0 = all lowest, 1 = all highest); null when it has none worth comparing. */
 export function rollQuality(item: Item): number | null {
   const name = item.name.replace(/^Foulborn /, '')
@@ -92,10 +96,10 @@ export function rollQuality(item: Item): number | null {
   const ranges = new Map<string, Record<string, [number, number]> | undefined>()
   for (const r of [...u.implicits, ...u.mods]) ranges.set(r.mod, r.ranges)
   for (const g of u.groups ?? []) for (const o of g.options) ranges.set(o.mod, undefined)
+  for (const v of u.variants ?? []) for (const x of v.mods) typeof x === 'string' ? ranges.set(x, undefined) : ranges.set(x.mod, x.ranges)
   let sum = 0, n = 0
   for (const m of [...(item.implicits ?? []), ...(item.mods ?? [])]) {
-    // A timeless jewel's seed is not a roll quality: timeless.ts prices it by what it does.
-    if (m.mutated || !ranges.has(m.id) || m.id.startsWith('UniqueJewelAlternateTreeInRadius')) continue
+    if (m.mutated || !ranges.has(m.id) || NOT_A_ROLL.test(m.id)) continue
     const r = ranges.get(m.id), def = catalogMods.get(m.id)
     m.values.forEach((v, i) => {
       const x = r?.[String(i)] ?? (def?.stats[i] ? [def.stats[i].min, def.stats[i].max] as [number, number] : undefined)
@@ -145,7 +149,7 @@ function corruptionFactor(item: Item): number {
 
 /** Five and six links on items that take six sockets: unified Fusing-based cost (valuation-c2r.ts). */
 function linkValue(item: Item, phase: Phase): number {
-  return linkAddonChaos(item, phase.leagueDay, true)
+  return linksPriced(item.name) ? 0 : linkAddonChaos(item, phase.leagueDay, true)
 }
 
 function baseFairValue(item: Item, phase: Phase): number {

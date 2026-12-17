@@ -449,7 +449,8 @@ export function craftingBaseValueChaos(item: Item, phase: Phase, divChaos: numbe
     // more than poe.ninja's item level 82 (a Manifold Ring at 77 was 3 Div by estimate, at 86 by poe.ninja 1 Div).
     if (item.ilvl < 82) {
       const at82 = basePriceAt(item.baseType, infKeys, 82, phase.leagueDay)
-      if (at82 != null && at82 > 0) baseVal = Math.min(baseVal, at82)
+      // A Talisman's price is its enchantment, which is the same at any item level.
+      if (at82 != null && at82 > 0) baseVal = baseByName.get(item.baseType)?.enchants ? at82 : Math.min(baseVal, at82)
     }
   }
   if (prem?.minDivines != null) baseVal = Math.max(baseVal, prem.minDivines * divChaos)

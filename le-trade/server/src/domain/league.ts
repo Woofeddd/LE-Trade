@@ -42,6 +42,8 @@ export function launchPremium(day: number, end = supply.launch.days): number {
 }
 
 /** First league day poe.ninja lists each unique (any variant). */
+/** Uniques LocalExile has no mods for yet: a bought one would be blank in the game. */
+const NOT_SOLD = new Set(['Replica Paradoxica'])
 const firstSeen = new Map<string, number>()
 for (const u of ninja?.uniques ?? []) {
   const d = u.prices.findIndex(p => p != null)
@@ -91,7 +93,7 @@ export class League {
     const key = `${name}|${day}`
     let a = this.available.get(key)
     if (a === undefined) {
-      const seen = firstSeen.get(name)
+      const seen = NOT_SOLD.has(name) ? undefined : firstSeen.get(name)
       const dropped = seen === undefined || day < this.firstDay(name, seen) ? 0
         : 1 - Math.exp(-this.endgameDays(day) * (weight ?? 0.01) * this.supplyFactor(name) / supply.uniqueRefWeight)
       a = seen === undefined ? 0 : Math.max(dropped, supply.launch.uniqueFloor)

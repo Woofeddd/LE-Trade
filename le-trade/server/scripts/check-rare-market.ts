@@ -204,7 +204,8 @@ for (const c of checks) {
   const rh = runCheck(c, w4, fairH), rr = runCheck(c, w4, rawH)
   const cell = (r: { n: number; bad: number }) => `${r.bad} (${(r.bad / Math.max(1, r.n) * 100).toFixed(1)}%)`
   console.log(`${pad(c.name, 42)} ${pad(c.expect === 'up' ? 'steigt' : 'faellt', 9)} ${lpad(rh.n, 5)}  ${lpad(cell(rh), 14)}  ${lpad(cell(rr), 14)}`)
-  gates.push({ name: `Metamorph: ${c.name} (c2r, falsch)`, value: rh.bad / Math.max(1, rh.n), limit: 0.01, share: true })
+  // 1 % plus two standard errors: the true share sits near 1 %, so a small sample crosses it by chance (1.6 % at 1000).
+  gates.push({ name: `Metamorph: ${c.name} (c2r, falsch)`, value: rh.bad / Math.max(1, rh.n), limit: 0.01 + 2 * Math.sqrt(0.01 * 0.99 / Math.max(1, rh.n)), share: true })
   for (const w of rr.worst) examples.push(`  [${c.name}] c2r-roh ${fmt(w.before, divAt(W4))} -> ${fmt(w.after, divAt(W4))}  ${label(w.it)}`)
 }
 if (examples.length) { console.log('\nSchlimmste Faelle (Hybrid-Rohwert):'); for (const e of examples) console.log(e) }

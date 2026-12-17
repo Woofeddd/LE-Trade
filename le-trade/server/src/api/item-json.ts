@@ -1,5 +1,5 @@
 // An Item in the official API's item format (trade fetch and character-window), shared by both.
-import { baseByName, craftedLines, craftedOf, displayLines, enchantLines, explicitLines, explicitOf, fracturedLines, fracturedOf, implicitLines, mutatedLines, veiledLines } from '../domain/catalog.ts'
+import { baseByName, craftedLines, craftedOf, displayLines, enchantLines, explicitLines, explicitOf, fracturedLines, fracturedOf, implicitLines, mutatedLines, uniqueByName, veiledLines } from '../domain/catalog.ts'
 import { gemByName, gemXpRange } from '../domain/gems.ts'
 import type { Item, ItemMod } from '../domain/types.ts'
 import { generation } from '../domain/data.ts'
@@ -56,7 +56,7 @@ function requirements(it: Item): Prop[] | undefined {
   return out
 }
 
-const ATTR: Record<string, string> = { R: 'S', G: 'D', B: 'I', W: 'G' }
+const ATTR: Record<string, string> = { R: 'S', G: 'D', B: 'I', W: 'G', A: 'A' }
 function sockets(it: Item) {
   if (!it.sockets) return undefined
   return it.sockets.flatMap((g, group) => [...g].map(c => ({ group, attr: ATTR[c], sColour: c })))
@@ -127,10 +127,12 @@ export function itemJson(it: Item, league: string): ApiItem {
   }
   const unique = it.rarity === 'unique', magic = it.rarity === 'magic', normal = it.rarity === 'normal'
   const p = it.props ?? {}
+  // A unique's picture comes from the catalog: stored listings may still carry an older, wrong one.
+  const known = unique ? uniqueByName.get(it.name.replace(/^Foulborn /, '')) : undefined
   // An Originator influenced map: its implicit, which the bridge adds in game (MapZanaInfluenced).
   const implicit = [...implicitLines(it), ...(it.map?.originator ? ["Area is Influenced by the Originator's Memories"] : [])]
   return {
-    verified: true, w: it.w, h: it.h, icon: it.icon || baseByName.get(it.baseType)?.icon || '', league, id: it.id,
+    verified: true, w: it.w, h: it.h, icon: (known?.base === it.baseType && known.icon) || it.icon || baseByName.get(it.baseType)?.icon || '', league, id: it.id,
     ...(it.sockets ? { sockets: sockets(it) } : {}),
     name: magic || normal ? '' : it.name, typeLine: magic ? it.name : it.synthesised ? `Synthesised ${it.baseType}` : it.baseType, baseType: it.baseType,
     rarity: unique ? 'Unique' : magic ? 'Magic' : normal ? 'Normal' : 'Rare', frameType: unique ? 3 : magic ? 1 : normal ? 0 : 2,

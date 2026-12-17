@@ -51,7 +51,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     readonly HashSet<string> _greeted = new(StringComparer.OrdinalIgnoreCase);
     IModContext _mod = null!;
     LeTradeServer _server = null!;
-    LeTradeOverlay? _overlay;
     MerchantSales _sales = null!;
     MarketPurchases _purchases = null!;
     ServerChoices _choices = null!;
@@ -184,10 +183,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         _serverEnsured = true;
         try { _server.Ensure(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _mod.Log($"LE.trade server: {e.Message}"); }
-        // The price-check overlay (PLAN-OVERLAY.md): on the machine whose Gateway runs the game, beside the server.
-        _overlay = new LeTradeOverlay(_mod, _choices);
-        try { _overlay.Ensure(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _mod.Log($"price-check overlay: {e.Message}"); }
     }
 
     /// <summary>/letrade: opens LE.trade in the browser of this machine, or names the address for a player on another one.</summary>
@@ -291,7 +286,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _overlay?.Stop("the mod unloads");
         lock (_scanning) _disposed = true;
         _exchange?.Dispose();
         _mapMobs?.Dispose();

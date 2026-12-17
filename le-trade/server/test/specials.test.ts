@@ -45,7 +45,7 @@ test('every bug kind makes its impossible item, with a label and a floor', () =>
     assert.ok(it, k)
     assert.equal(it!.special?.bug, k)
     assert.ok(floorDivines(it!) >= specials.bugged.minDivines[0], k)
-    if (k === 'abyssSocket') { assert.ok(it!.sockets?.includes('A')); assert.equal(toGiveSpec(it!).anySockets, true) }
+    if (k === 'abyssSocket') { assert.ok(it!.sockets?.includes('A')); assert.ok(toGiveSpec(it!).sockets!.endsWith('A')) }
     if (k === 'extraAffix') assert.equal(it!.mods!.length, 4)
   }
 })

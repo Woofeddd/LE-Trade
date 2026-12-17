@@ -13,6 +13,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { priceCards } from './card-prices.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const [cache, dumpDir, leData, league = 'Allflame'] = process.argv.slice(2)
@@ -109,7 +110,8 @@ for (const it of listed) {
 // Estimates for what poe.ninja's exchange never listed (too little traded):
 //  - a currency shard: its orb's price / 20 (20 shards make the orb), its orb's volume;
 //  - a divination card: the cheap end (10th percentile) of its exchange subcategory, at most 1 chaos — poe.ninja lists
-//    the cards that trade, so the missing ones are the junk ones;
+//    the cards that trade, so the missing ones are the junk ones; those that turn in for more are raised to their reward's
+//    value (card-prices.ts);
 //  - anything else (lower essence tiers, fossils, resonators, omens …): the 10th percentile of its subcategory.
 // Legacy items that cannot be found in a league get no price there (Faustus does not trade them).
 const LEGACY = new Set(['Metadata/Items/Currency/CurrencyImprintOrb']) // Eternal Orb
@@ -133,6 +135,9 @@ for (const it of listed) {
 // The Chaos Orb is the unit.
 const chaos = out['Metadata/Items/Currency/CurrencyRerollRare']
 if (chaos) chaos.price = chaos.price.map(() => 1)
+
+const ninja = JSON.parse(readFileSync(join(dirname(OUT), `${league.toLowerCase()}.json`), 'utf8'))
+console.log(`${priceCards(out, days, leData, ninja).length} cards raised to their reward's value`)
 
 const count = (s: string) => Object.values(out).filter(o => o.src === s).length
 writeFileSync(OUT, JSON.stringify({

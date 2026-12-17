@@ -73,3 +73,11 @@ test('the rates file is what LocalExile reads: chaos 1, weekly volume, history i
   assert.deepEqual(buildRates(now, clock(30), 3), rates)
   assert.notDeepEqual(buildRates(now, clock(30), 4)!.leagues[data.league][DIVINE].chaos, div.chaos)
 })
+
+test('a card too rare for poe.ninja costs its reward, not the cheap end of its category', () => {
+  const card = (name: string) => Object.values(data.items).find(i => i.name === name)!
+  const lock = card("Hinekora's Lock"), beast = card('The Slumbering Beast')
+  for (const day of [3, 40, 100]) assert.ok(Math.abs(beast.price[day]! * 5 / lock.price[day]! - 1) < 0.01, `day ${day}: ${beast.price[day]}`)
+  for (const name of ['The Insane Cat', 'Pearls Before Swine', 'Fire Of Unknown Origin', 'The Demon', 'The Miracle']) assert.ok(card(name).price[40]! > 100, `${name}: ${card(name).price[40]}`)
+  assert.equal(card('Rats').price[40], 1) // junk stays junk
+})

@@ -13,13 +13,12 @@ namespace LeTrade.Client;
 /// </summary>
 public sealed class PriceMenu : IClientMod
 {
-    // shortcut: the LE.trade server on this PC at its default port (LE_TRADE_URL overrides), upgrade to the LECE server
-    // channel when the client and the server run on different PCs.
-    static readonly string Api = (Environment.GetEnvironmentVariable("LE_TRADE_URL") ?? "http://127.0.0.1:3100").TrimEnd('/') + "/api/price-adjust";
+    static string Api => ServerAddress.Url + "/api/price-adjust";
     const ushort F8 = 0x77;
 
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
     IOverlayService? _overlay;
+    PriceCheckWindow? _priceCheck;
     bool _open;
 
     // Written by the HTTP tasks, read on the game thread: each replaced whole, never changed in place.
@@ -41,9 +40,11 @@ public sealed class PriceMenu : IClientMod
     {
         // An own window toggled by F8 (LECE draws Mod-Tab Hub tabs only inside another mod's overlay shell, which a plain
         // install does not have). drawWhenHidden: the renderer runs without LECE's overlay, so F8 is seen at all times.
+        ServerAddress.Load(context.ModDirectory);
         _overlay = context.Game.Overlay;
         _overlay.PassthroughHotkeyPressed += OnHotkey;
         context.TrackDisposable(_overlay.RegisterRenderer("le-trade.prices", Window, priority: 50, drawWhenHidden: true));
+        _priceCheck = new PriceCheckWindow(context);
         MapHack.Load(context);
         Autoprice.Load(context);
         _ = Reload();
@@ -51,6 +52,7 @@ public sealed class PriceMenu : IClientMod
 
     public void Unload()
     {
+        _priceCheck?.Dispose();
         MapHack.Unload();
         if (_overlay is not null) _overlay.PassthroughHotkeyPressed -= OnHotkey;
         _http.Dispose();

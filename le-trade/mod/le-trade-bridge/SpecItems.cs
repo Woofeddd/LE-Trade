@@ -44,10 +44,24 @@ static class SpecItems
         var give = (JsonObject)spec.DeepClone();
         string? uniqueName = (string?)give["unique"];
         give.Remove("unique");
+        // The sockets are laid here, not by ItemCrafter: its layouts know no Abyssal socket (A) and refuse more sockets than
+        // the base holds, so those items were not made at all.
+        string layout = (string?)give["sockets"] ?? "";
+        if (give.ContainsKey("sockets")) give["sockets"] = "";
         var item = ItemCrafter.Build(Items, Rolls, give.ToJsonString(), (int?)spec["itemLevel"] ?? 84, random, out error);
         // ItemCrafter takes only bases that can be fractured; a tincture cannot, so it is built here from the same spec.
         if (item is null && error?.EndsWith("is not a craftable item") == true && Items.Find((string?)spec["base"] ?? "") is { } type
             && type.Components.Contains("Mods") && !type.Stackable) item = Plain(type, spec, corrupted, random, out error);
+        if (item is not null && layout.Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } groups)
+            item = item with
+            {
+                Sockets = [.. string.Concat(groups).Select(c => new ItemSocket(c switch
+                {
+                    'R' => SocketColour.Red, 'G' => SocketColour.Green, 'B' => SocketColour.Blue,
+                    'A' => SocketColour.Abyss, 'D' => SocketColour.Delve, _ => SocketColour.White,
+                }))],
+                Links = [.. groups.Select(g => (byte)g.Length)],
+            };
         // A Blighted / Blight-ravaged map (maps.ts): the blight implicit, as a Blight chest drops it (no anoints).
         if (item is not null && (string?)spec["blight"] is { } blight)
             item = GameServer.Modules.Blight.BlightChests.MakeBlightedMap(item, blight == "ravaged", false, random, Items.Mods);

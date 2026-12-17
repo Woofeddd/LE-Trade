@@ -7,10 +7,11 @@
 // the market keep the best of 1+bias real rolls instead of bending mod weights. Uniques come from poe.ninja.
 import { categoryFactor } from './valuation.ts'
 import { randomUUID } from 'node:crypto'
-import { affixRules, effectOf, withEffect, ascendancyNotables, baseByName, catalogBases, catalogMods, catalogUniques, computeProps, computeStats, pools, rareWords, renderMod, veiledMods, type AffixRules, type CatalogBase, type CatalogMod, type CatalogUnique } from './catalog.ts'
+import { affixRules, effectOf, withEffect, ascendancyNotables, baseByName, catalogBases, catalogMods, catalogUniques, computeProps, computeStats, pools, rareWords, renderMod, sum, veiledMods, type AffixRules, type CatalogBase, type CatalogMod, type CatalogUnique } from './catalog.ts'
 import { generation, listWeight, specialsTable } from './data.ts'
 import { rollCollectorValue } from './reasons.ts'
 import { basePriceAt, forbiddenNotables, ninja, seriesAt } from './ninja.ts'
+import { baseShare } from './usage.ts'
 import { league } from './league.ts'
 import { AliasTable, type Rng } from './rng.ts'
 import type { Item, ItemMod, ModLine, Phase, Slot } from './types.ts'
@@ -47,7 +48,7 @@ export function slotOf(category: string): Slot {
   return 'weapon'
 }
 
-// Unique-only bases (Timeless Jewel, Talismans ...) never roll as Normal/Magic/Rare.
+// Unique-only bases (Timeless Jewel, old Talismans ...) never roll as Normal/Magic/Rare.
 const byCategory = new Map<string, CatalogBase[]>()
 for (const b of catalogBases) { if (b.rare === false) continue; if (!byCategory.has(b.category)) byCategory.set(b.category, []); byCategory.get(b.category)!.push(b) }
 const categories = [...byCategory.keys()].filter(c => c !== 'map') // maps are listed by maps.ts
@@ -174,15 +175,33 @@ export const asSection = (m: ItemMod, section: string): ItemMod => ({ ...m, line
 // (LocalExile SocketColours). Links: each adjacent pair 50% (LocalExile's rule; GGG publishes none).
 const SOCKET_WEIGHTS = { six: [50, 120, 100, 30, 5, 1], four: [100, 90, 80, 30] }
 const SOCKET_ILVL = [1, 1, 2, 25, 35, 50]
-export function rollSockets(rng: Rng, base: CatalogBase, ilvl: number): string[] | undefined {
-  if (!base.sockets) return undefined
-  const max = Math.min(base.sockets, base.w * base.h, 6)
+/** How many ordinary sockets an item can hold: what its own mods fix ("Has no Sockets", "Has 3 Sockets"; a mod that is both
+ *  implicit and explicit counts once), else its base's capacity. */
+export function maxSockets(base: CatalogBase, mods: ItemMod[]): number {
+  if (sum(mods, 'local_has_no_sockets')) return 0
+  return Math.min(sum(onceEach(mods), 'local_has_X_sockets') || Math.min(base.sockets, base.w * base.h), 6)
+}
+const onceEach = (mods: ItemMod[]) => [...new Map(mods.map(m => [m.id, m])).values()]
+
+/** Uniques that always come with six linked sockets though no mod of theirs says so. */
+const SIX_LINKED: Record<string, 'white' | 'coloured'> = { 'Tabula Rasa': 'white', 'Oni-Goroshi': 'white', Shadowstitch: 'coloured' }
+
+/** Socket groups of a new item; `mods`: its implicits and explicits, whose socket lines hold (as LocalExile's
+ *  WithUniqueSockets). Abyssal sockets (A) take the place of ordinary ones and are never linked. */
+export function rollSockets(rng: Rng, base: CatalogBase, ilvl: number, mods: ItemMod[] = [],
+  linked = sum(mods, 'local_six_linked_random_sockets') > 0): string[] | undefined {
+  const max = maxSockets(base, mods), fixed = linked || sum(mods, 'local_has_X_sockets') > 0
+  const abyss = sum(mods, 'local_has_no_sockets') ? 0 : Math.min(sum(onceEach(mods), 'local_has_X_abyss_sockets'), 6)
+  const eyes = Array<string>(abyss).fill('A')
+  if (!max || sum(mods, 'local_cannot_have_non_abyssal_sockets')) return abyss ? eyes : undefined
   const table = max === 4 ? SOCKET_WEIGHTS.four : SOCKET_WEIGHTS.six
-  const n = rng.weighted([...Array(max).keys()].map(i => i + 1).filter(k => SOCKET_ILVL[k - 1] <= ilvl), k => table[k - 1] ?? 0) ?? 1
+  const rolled = rng.weighted([...Array(max).keys()].map(i => i + 1).filter(k => SOCKET_ILVL[k - 1] <= ilvl), k => table[k - 1] ?? 0) ?? 1
+  const n = fixed ? max : Math.max(0, rolled - abyss)
   const nonWhite = Math.min(0.6, 0.05 + 0.0025 * Math.min(Math.max(ilvl, 0), 100))
   const r = base.req.str + 12, g = base.req.dex + 12, b = base.req.int + 12
+  const white = sum(mods, 'local_all_sockets_are_white') > 0
   const colour = () => {
-    if (rng.next() >= nonWhite) return 'W'
+    if (rng.next() >= nonWhite || white) return 'W'
     const v = rng.next() * (r + g + b)
     return v < r ? 'R' : v < r + g ? 'G' : 'B'
   }
@@ -190,13 +209,21 @@ export function rollSockets(rng: Rng, base: CatalogBase, ilvl: number): string[]
   let cur = ''
   for (let i = 0; i < n; i++) {
     cur += colour()
-    if (i < n - 1 && rng.next() < 0.5) { groups.push(cur); cur = '' }
+    if (!linked && i < n - 1 && rng.next() < 0.5) { groups.push(cur); cur = '' }
   }
-  groups.push(cur)
-  return groups
+  if (cur) groups.push(cur)
+  return [...groups, ...eyes]
 }
 
 const G = generation
+/** Amulets: talismanShare of them are modern Talismans. By drop level alone their 41 bases would crowd out the real ones. */
+export function splitTalismans(rng: Rng, bases: CatalogBase[]): CatalogBase[] {
+  const talismans = bases.filter(b => b.enchants)
+  if (!talismans.length) return bases
+  return rng.next() < (G.talismanShare ?? 0) ? talismans : bases.filter(b => !b.enchants)
+}
+/** A Talisman is listed for its enchantment, so as often as builds wear it (usage.ts), not by drop level. */
+export const talismanWeight = (b: CatalogBase): number => 0.005 + (baseShare(b.name) ?? 0)
 type Forced = { category: string; ilvl: number; normal: boolean; magic: boolean; base?: string }
 /** `forced`: a crafting base (Normal/Magic) re-rolled at high item level on the top bases of its category. */
 export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
@@ -214,7 +241,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   }
   // Rares too: a base poe.ninja prices high as a white base is that rare as a drop (and the base floor makes every rare
   // on it worth at least that), so rares sit on it as seldom as crafting bases do.
-  const base = (forced?.base ? baseByName.get(forced.base) : undefined) ?? rng.weighted(candidates.length ? candidates : byCategory.get(category)!, b => (forced ? (b.dropLevel >= 60 ? b.dropLevel ** 2 : 1) * scarcity(b) : (1 + b.dropLevel / 10) * scarcity(b)))!
+  const base = (forced?.base ? baseByName.get(forced.base) : undefined) ?? rng.weighted(splitTalismans(rng, candidates.length ? candidates : byCategory.get(category)!), b => (b.enchants ? talismanWeight(b) * scarcity(b) : forced ? (b.dropLevel >= 60 ? b.dropLevel ** 2 : 1) * scarcity(b) : (1 + b.dropLevel / 10) * scarcity(b)))!
 
   const craft = phase.craftScale ?? 1
   // Flasks and tinctures (which sit in flask slots) are at most Magic. Other equipment (not jewels) is sometimes listed
@@ -243,7 +270,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   const side = jewel || category === 'accessory.trinket' ? 2 : Infinity
   const cap: Caps = { pre: Math.min(side, rules.prefixes), suf: Math.min(side, rules.suffixes) }
   const magicCap: Caps = { pre: Math.min(1, cap.pre), suf: Math.min(1, cap.suf) }
-  const enchants: ItemMod[] = []
+  const enchants: ItemMod[] = (base.enchants ?? []).map(id => rollMod(rng, catalogMods.get(id)!, 'implicit'))
   let theme: NonNullable<CatalogBase['cluster']>['themes'][number] | undefined
   /** Notables a cluster jewel can hold: Small 1, Medium 2, Large 3 (the rest of its affixes are ordinary jewel mods). */
   let notableCap = Infinity
@@ -408,7 +435,7 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
     ...(influences ? { influences } : {}), ...(fractured ? { fractured } : {}), ...(corrupted ? { corrupted } : {}), ...(doubleCorrupted ? { doubleCorrupted } : {}), ...(eldritch ? { eldritch } : {}),
     ...(synthesised ? { synthesised } : {}), ...(veiled ? { veiled } : {}), ...(enchants.length ? { enchants } : {}),
     quality: base.quality ? rng.weighted([0, 5, 10, 15, 20], q => (q === 0 ? 4 : q === 20 ? 2 : 1))! : undefined,
-    sockets: rollSockets(rng, base, ilvl),
+    sockets: rollSockets(rng, base, ilvl, [...implicits, ...mods]),
     ...(base.armour ? { basePercentile: rng.int(0, 100) } : {}),
     req: { level: reqLevel, str: Math.round(base.req.str * scale), dex: Math.round(base.req.dex * scale), int: Math.round(base.req.int * scale) },
   }
@@ -515,7 +542,10 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
     return { id: def.id, name: def.name, kind, tier: 0, level: def.level, values, lines: sectionLines(renderMod(def, values), kind) } as ItemMod
   }
   const implicits = u.implicits.map(r => ranged(r, 'implicit')).filter((m): m is ItemMod => !!m)
-  const mods = u.mods.map(r => ranged(r, 'prefix')).filter((m): m is ItemMod => !!m)
+  // The fixed mods hold the default variant's; a rolled variant brings its own (LocalExile UniqueCatalog.Create).
+  const variantMods = new Set((u.variants ?? []).flatMap(v => v.mods.map(x => typeof x === 'string' ? x : x.mod)))
+  const enchants: ItemMod[] = []
+  const mods = u.mods.filter(r => !variantMods.has(r.mod)).map(r => ranged(r, 'prefix')).filter((m): m is ItemMod => !!m)
   const ilvl = Math.max(u.level, rng.int(phase.minIlvl, phase.maxIlvl))
   // A roll group can hold more at a high item level (Watcher's Eye: 2 mods, 3 from item level 86, Uber Elder's).
   for (const g of u.groups ?? []) {
@@ -524,8 +554,8 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
     for (let i = 0; i < count && left.length; i++) {
       const o = rng.weighted(left, x => x.weight) ?? rng.pick(left) // weight 0 everywhere: equal chance
       left.splice(left.indexOf(o), 1)
-      const m = ranged({ mod: o.mod }, 'prefix')
-      if (m) mods.push(m)
+      const m = ranged({ mod: o.mod }, g.enchant ? 'implicit' : 'prefix')
+      if (m) (g.enchant ? enchants : mods).push(m)
     }
   }
   let variant = ''
@@ -559,10 +589,10 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
   const base = baseByName.get(u.base)
   const item: Item = {
     id: randomUUID(), name: mutated ? `Foulborn ${u.name}` : u.name, baseType: u.base, class: base?.class, slot: 'unique', rarity: 'unique', category: u.category,
-    variant, ilvl, w: u.w, h: u.h, meta: false, icon: u.icon, implicits, mods,
+    variant, ilvl, w: u.w, h: u.h, meta: false, icon: u.icon, implicits, mods, ...(enchants.length ? { enchants } : {}),
     ...(base?.armour ? { basePercentile: rng.int(0, 100) } : {}),
     quality: base?.quality ? rng.weighted([0, 10, 20], q => (q === 20 ? 2 : 1))! : undefined,
-    sockets: base && !mods.some(m => catalogMods.get(m.id)?.stats.some(st => st.id === 'local_has_no_sockets')) ? rollSockets(rng, base, ilvl) : undefined,
+    sockets: SIX_LINKED[u.name] === 'white' ? ['WWWWWW'] : base ? rollSockets(rng, base, ilvl, [...implicits, ...mods], u.name in SIX_LINKED || undefined) : undefined,
     req: base ? { level: Math.max(base.dropLevel, ...mods.map(m => Math.floor(m.level * 0.8))), ...base.req } : undefined,
     ...(u.corrupted ? { corrupted: true } : {}), ...(mutated ? { foulborn: true } : {}),
   }
@@ -583,7 +613,7 @@ export function rollUnique(rng: Rng, u: CatalogUnique, phase: Phase, foulborn = 
     } else if (outcome === 'implicit') {
       const m = corruption()
       if (m) item.implicits = [m]
-    } else if (outcome === 'sockets' && item.sockets) item.sockets = rollSockets(rng, base, ilvl)
+    } else if (outcome === 'sockets' && item.sockets && !(u.name in SIX_LINKED)) item.sockets = rollSockets(rng, base, ilvl, [...implicits, ...mods])
   }
   // Foil (Relic Vault) copies and influenced uniques (generation.json foilChance, influencedUniqueChance).
   if (rng.next() < (G.foilChance ?? 0) && G.foilKinds) item.foil = rng.weighted(Object.keys(G.foilKinds), k => G.foilKinds![k])

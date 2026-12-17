@@ -197,7 +197,7 @@ onUnmounted(() => {
           <span v-if="rotation" class="ms-badge">New items every {{ rotation.rotationHours }}h · next in {{ countdown }}</span>
         </div>
         <p class="ms-sub">
-          Perfect 3.29.3 crafts held by mirror shops. You pay the shop its <strong>fee</strong> and bring the
+          Perfect 3.29.3 crafts and famous Standard items held by mirror shops. You pay the shop its <strong>fee</strong> and bring the
           <strong>Mirror of Kalandra</strong> that makes your copy; the copy is <strong>Mirrored</strong> and cannot be modified.
         </p>
       </div>

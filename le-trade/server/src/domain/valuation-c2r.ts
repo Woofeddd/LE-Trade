@@ -26,7 +26,7 @@ import { affixRules, anoints, baseByName, catalogMods, modSources, type CatalogB
 import { exchangeChaos, exchangeData } from './faustus.ts'
 import { poolOf, type PoolEntry } from './generator.ts'
 import { league } from './league.ts'
-import { clusterBasePriceAt } from './ninja.ts'
+import { basePriceAt, clusterBasePriceAt } from './ninja.ts'
 import { craftingBaseValueChaos, getModProfile, rareMatrix, TOP_BASES, type ModProfile } from './mod-profile.ts'
 import { buildDemand, buildKeysOf, buildScore, buildShareOf } from './usage.ts'
 import { valuation as V } from './data.ts'
@@ -1340,6 +1340,8 @@ function computeImplicitsAndEnchants(
     if (/^GrantedPassive\d?$/.test(enc.id)) { addonChaos += ANOINT.factor * anointCostChaos(enc.values[0], day); continue }
     // A ring anoint (Blight tower enchantment) only acts in Blight encounters: no build pays for it.
     if (enc.id.startsWith('BlightEnchantment')) continue
+    // A modern Talisman's fixed enchantment: poe.ninja's price of the plain Talisman is the price of that enchantment.
+    if (enc.id.startsWith('TalismanEnchant')) { addonChaos += basePriceAt(item.baseType, [], 82, day) ?? 0; continue }
     const mp = getModProfile(enc.id)
     const u = implicitUtility(mp, archIdx)
     if (mp && mp.primaryClass === 'runesmith_heist_chase') {

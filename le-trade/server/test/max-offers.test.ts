@@ -21,12 +21,15 @@ test('a capped market fills to the cap and restocks no further', () => {
     const m = open(new DatabaseSync(':memory:'))
     m.setPhase('week4') // asks for 20,000
     assert.equal(m.stockTarget(), 1500)
+    // Maps, fragments, embers ... come on top of the 1,500 items.
+    const extras = [...m.offers.values()].filter(o => o.item.category === 'map' || o.item.misc).length
+    assert.ok(Math.abs((m.offerTarget() - 1500) / extras - 1) < 0.25, `${extras} maps and the like, ${m.offerTarget()} offers planned`)
     // The cap plus the phase's uniques, which shrink with the cap (not a few thousand on top).
     const n = generatedCount(m)
-    assert.ok(n >= 1500 && n < 1500 * 1.5, `${n} offers`)
+    assert.ok(n - extras >= 1450 && n < m.offerTarget() * 1.5, `${n} offers`)
     let now = Date.now()
     for (let i = 0; i < 60; i++) m.tick(now += 5_000, 5_000)
-    assert.ok(generatedCount(m) <= Math.max(n, Math.round(1500 * 1.1)), `${generatedCount(m)} after a while`)
+    assert.ok(generatedCount(m) <= Math.max(n, Math.round(m.offerTarget() * 1.1)), `${generatedCount(m)} after a while`)
   })
 })
 
@@ -35,9 +38,12 @@ test('lowering the cap trims a saved stock at the next start; unset keeps the ph
   const full = withEnv('LE_MAX_OFFERS', undefined, () => { const m = open(db); m.setPhase('week1'); return generatedCount(m) })
   assert.ok(full > 10_000, `${full} offers uncapped`)
   const capped = withEnv('LE_MAX_OFFERS', '2000', () => generatedCount(open(db)))
-  assert.equal(capped, 2200) // the tick's cap: target x 1.1
+  // The tick's cap: the target and its maps and the like x 1.1.
+  assert.ok(capped > 2200 && capped < 3000, `${capped} offers capped at 2,000 items`)
+  // A higher limit on the saved market: filled up at the start, not over hours by the restock.
   const again = withEnv('LE_MAX_OFFERS', undefined, () => open(db))
   assert.equal(again.stockTarget(), again.phase.stockSize)
+  assert.ok(generatedCount(again) >= again.offerTarget(), `${generatedCount(again)} of ${again.offerTarget()}`)
 })
 
 test('envInt reads whole numbers within bounds', () => {

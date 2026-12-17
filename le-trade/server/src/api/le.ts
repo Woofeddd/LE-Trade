@@ -95,14 +95,14 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
     return rates ?? reply.code(404).send({ error: 'no exchange data (data/ninja/<league>-exchange.json)' })
   })
 
-  // The price-check overlay (PLAN-OVERLAY.md): the game's item text -> Fair Value, breakdown, filters, cheapest offers.
+  // The price check (PLAN-OVERLAY.md; in game Ctrl+D, in the browser /overlay): the game's item text -> Fair Value, breakdown, filters, cheapest offers.
   app.post<{ Body: { rawText?: string } }>('/api/le/price-check', async (req, reply) => {
     try { return priceCheck(req.body?.rawText ?? '', market) } catch (e) {
       if (e instanceof PriceCheckError) return reply.code(400).send({ error: e.message })
       throw e
     }
   })
-  // The overlay's filter changes: the cheapest offers of an edited search (and its id for "Open on LE.trade").
+  // The price check's filter changes: the cheapest offers of an edited search (and its id for "Open on LE.trade").
   app.post<{ Body: { query?: object } }>('/api/le/price-check/listings', async (req, reply) => {
     if (!req.body?.query || typeof req.body.query !== 'object') return reply.code(400).send({ error: 'query: a trade search body' })
     return listingsOf(market, req.body.query)

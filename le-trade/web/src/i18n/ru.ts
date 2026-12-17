@@ -541,7 +541,6 @@ export const RU: Record<string, string> = {
   'No offers as copied, so:': 'Нет предложений как в копии, поэтому:',
   'No comparable offers. Untick filters or lower minimums.': 'Нет сравнимых предложений. Снимите фильтры или понизьте минимумы.',
   'Open on LE.trade': 'Открыть на LE.trade',
-  'Keep open (Ctrl+Alt+D)': 'Не закрывать (Ctrl+Alt+D)',
   'Close (Esc)': 'Закрыть (Esc)',
   'Plain Ctrl+C: summed lines, prefix and suffix not told apart. Ctrl+Alt+C is exact.':
     'Обычный Ctrl+C: строки суммированы, префиксы и суффиксы не различаются. Ctrl+Alt+C точнее.',

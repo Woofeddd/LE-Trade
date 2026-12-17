@@ -5,7 +5,11 @@ import { itemJson } from '../src/api/item-json.ts'
 import { SimulatedInventory } from '../src/domain/bridge.ts'
 import { toGiveSpec } from '../src/domain/item-spec.ts'
 import { Market } from '../src/domain/market.ts'
-import { buildMirrorMaster, MirrorService, mirrorServiceTable } from '../src/domain/mirror-service.ts'
+import { buildMirrorMaster, MirrorService, mirrorServiceTable, standardMirrors, type StandardMirror } from '../src/domain/mirror-service.ts'
+import { catalogMods } from '../src/domain/catalog.ts'
+import { fromGameItem } from '../src/domain/game-item.ts'
+import type { Item } from '../src/domain/types.ts'
+import { convert, parseFee, type TradeItem } from '../scripts/import-standard-mirrors.ts'
 import { RateSource } from '../src/domain/rates.ts'
 import { Rng } from '../src/domain/rng.ts'
 
@@ -47,7 +51,7 @@ test('mirror service rotates deterministically every rotationHours and scales fe
   const r0b = ms.current(t0 + 60_000)
   assert.equal(r0a.rotationId, r0b.rotationId)
   assert.deepEqual(r0a.items.map(i => i.id), r0b.items.map(i => i.id))
-  assert.equal(r0a.items.length, mirrorServiceTable.itemsPerRotation)
+  assert.equal(r0a.items.filter(i => i.build !== 'Standard').length, mirrorServiceTable.itemsPerRotation)
 
   // Next rotation window produces a new rotationId and rotates items.
   const r1 = ms.current(r0a.nextRotationAt + 1000)
@@ -142,4 +146,54 @@ test('shops: an owner per item, a low-fee shop below the others, and an AFK shop
   const low = mirrorServiceTable.shops.find(s => s.feeFactor < 1 && s.feeFactor <= 0.5)
   assert.ok(low, 'a low-fee shop exists')
   assert.ok(mirrorServiceTable.lowFeeDivines > 0)
+})
+
+test('a Standard item survives the import with every line, and is sold at its own fee', () => {
+  assert.deepEqual(parseFee('700 divine'), { feeDivines: 700 })
+  assert.deepEqual(parseFee('1 mirror+200 divine'), { feeDivines: 200, feeMirrors: 1 })
+  assert.equal(parseFee('ask me'), null)
+  // Our own items in the official format, read back as a list entry would be.
+  const taken: StandardMirror[] = []
+  for (const tpl of mirrorServiceTable.templates) {
+    const master = buildMirrorMaster(tpl, new Rng(7), tpl.id)
+    const item = convert(itemJson(master, 'Standard') as TradeItem)
+    assert.ok(typeof item !== 'string', `${tpl.id}: ${item}`)
+    taken.push({ id: `std-${taken.length}`, feeDivines: 700, item })
+    const back = fromGameItem(item, tpl.id)
+    const text = (i: Item) => { const j = itemJson(i, 'Standard'); return [j.enchantMods, j.implicitMods, j.explicitMods].map(l => [...l ?? []].sort()) }
+    assert.deepEqual(text(back), text(master), tpl.id)
+    assert.equal(back.mods!.length, master.mods!.length, `${tpl.id}: merged lines are two mods again`)
+    assert.deepEqual([back.sockets, back.quality ?? (master.quality || 0), back.influences, back.synthesised], [master.sockets, master.quality ?? 0, master.influences, master.synthesised], tpl.id)
+  }
+  assert.equal(convert({ name: 'Doom Star', baseType: 'Vaal Regalia', explicitMods: ['+9999 to a stat nobody knows'] }), 'no mod for: +# to a stat nobody knows')
+  // A roll no mod has today keeps its number (legacy, catalysts).
+  const legacy = convert({ name: 'Doom Star', baseType: 'Two-Stone Ring', implicitMods: ['+16% to Fire and Cold Resistances'], explicitMods: ['+250 to maximum Life'] })
+  assert.ok(typeof legacy !== 'string' && fromGameItem(legacy, 'x').mods!.some(m => m.lines[0].text === '+250 to maximum Life'), String(legacy))
+
+  const before = standardMirrors.splice(0, standardMirrors.length, ...taken)
+  try {
+    const { market, bridge, ms } = setup()
+    const now = 1_760_000_000_000
+    const std = () => ms.current(now).items.filter(i => i.build === 'Standard')
+    assert.equal(std().length, Math.min(taken.length, mirrorServiceTable.standardPerRotation))
+    market.setDay(70, false)
+    assert.ok(std().every(i => i.feeDivines === 700), 'the same fee on every day and in every shop')
+    const target = std().find(i => i.status === 'online')!
+    assert.ok(ms.merchantWindow(target.crafter, now)!.tabs[0].items.some(i => i.offerId === target.id))
+    bridge.ensureProfile('Min'); bridge.setWallet('Min', { chaos: 0, divine: 700, mirror: 1 })
+    assert.equal(ms.mirrorCopy('Min', target.id, now).copy.mirrored, true)
+    assert.equal(bridge.getWallet('Min').divine ?? 0, 0)
+  } finally { standardMirrors.splice(0, standardMirrors.length, ...before) }
+})
+
+test('every Standard item in the data is sold with mods the catalog knows, and without who owns it', () => {
+  assert.ok(standardMirrors.length > 800)
+  assert.equal(new Set(standardMirrors.map(m => m.id)).size, standardMirrors.length)
+  for (const m of standardMirrors) {
+    assert.deepEqual(Object.keys(m).filter(k => !['id', 'feeDivines', 'feeMirrors', 'item'].includes(k)), [])
+    for (const x of m.item.mods) assert.ok(catalogMods.has(x.id), `${m.id}: ${x.id}`)
+    const it = fromGameItem(m.item, m.id)
+    assert.equal(it.rarity, 'rare'); assert.ok(it.slot !== 'unique')
+    assert.ok(toGiveSpec({ ...it, mirrored: true }).mods.length > 0, m.id)
+  }
 })

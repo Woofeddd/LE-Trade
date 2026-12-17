@@ -23,9 +23,8 @@ The market, listings and database stay in `data\mods\le-trade-bridge` and `data\
 | `port` | 3100 | `http://localhost:<port>/` |
 | `openBrowser` | true | `/letrade` opens the default browser (only for a player on this computer) |
 | `lan` | false | listen on every address instead of 127.0.0.1 (advanced) |
-| `overlay` | true | starts the price-check overlay (Ctrl+D over an item in game) with the market |
-| `performance` | normal | Low end / Normal / High end / Custom: sets max offers, market size, tick, living market round, server memory limit and price history days (table below) |
-| `maxOffers` | 100000 | caps the generated offers of every League Phase on top of the Performance profile (the lower value wins; Custom uses it as is) (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
+| `performance` | normal | Low end / Normal / High end / Maximum / Custom: sets max offers, market size, tick, living market round, server memory limit and price history days (table below) |
+| `maxOffers` | 200000 | item limit: only lowers what the Performance profile lists, never raises it (Custom uses it as is) (`LE_MAX_OFFERS`); restock and unique copies shrink with it, a lower cap trims the saved stock at the next start |
 | `maxRestock` | 0 | most new listings a minute (`LE_MAX_RESTOCK`); 0 = the League Phase's pace |
 | `marketSize` | 4 | Custom only (advanced): how many players list (`LE_STOCK_SCALE`) |
 | `tickSeconds` | 5 | Custom only (advanced): market tick in seconds (`LE_TICK_SECONDS`, overrides `selling.json`) |
@@ -63,10 +62,17 @@ gems (21/20 and corrupted ones too, and Awakened supports, which LocalExile no l
 | Low end | 15,000 | 1 | 10 s | 30 min | 768 MB | 3 days |
 | Normal | 40,000 | 2 | 5 s | 15 min | Node's own | 7 days |
 | High end | 100,000 | 4 | 5 s | 10 min | Node's own | 7 days |
+| Maximum | 200,000 | 34 | 10 s | 30 min | 4096 MB | 7 days |
 | Custom | the advanced values | | | | | |
 
 Measured on a fresh late-league market (`late` phase): Low end 18,761 offers, 180 MB heap, 475 MB process memory; High end
-124,778 offers, 654 MB heap, 1.4 GB process memory. The copies of each unique (listUniques) come on top of Max offers.
+124,778 offers, 654 MB heap, 1.4 GB process memory. Maximum (Ryzen 7 9800X3D): 231,000 items and 35,000 maps and fragments on day 1, 239,000 and 54,000
+on day 70; filled in 37 to 88 s, 1.4 to 1.6 GB heap, up to 2.8 GB process memory, 1 GB database, 0.1 to 1.4 s per tick, a
+restart with the saved market 17 s, searches 0.1 to 0.9 s.
+
+Max offers counts items. The copies of each unique (listUniques) and the maps, fragments, embers ... (`extrasShare`, about a
+quarter more) come on top. The market grows with the league: day 1 lists 6,000 items x Market size, week 4 20,000 x, late
+25,000 x. A saved market more than 10 % below its target (a higher profile was chosen) is filled up at the next start.
 
 ## Build and install
 

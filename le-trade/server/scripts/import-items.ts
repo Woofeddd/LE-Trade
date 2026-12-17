@@ -367,6 +367,14 @@ try {
   const nj = JSON.parse(readFileSync(join(here, '..', 'src', 'data', 'ninja', 'allflame.json'), 'utf8'))
   for (const x of nj.uniques ?? []) if (x.icon && !ninjaIcon.has(x.name)) ninjaIcon.set(x.name, x.icon)
 } catch { /* no ninja data */ }
+// The game's own art for a unique (its stash layout), served by web.ts as /gen/art. Not for flasks: theirs is a sheet of layers.
+const artOf = new Map(q('SELECT _row, DDSFile FROM ItemVisualIdentity').map(r => [r._row as number, r.DDSFile as string]))
+const uniqueWord = new Map(q('SELECT _row, Text FROM Words WHERE Wordlist = 6').map(r => [r._row as number, r.Text as string]))
+const gameArt = new Map<string, string>()
+for (const r of q('SELECT WordsKey, ItemVisualIdentityKey FROM UniqueStashLayout ORDER BY IsAlternateArt, _row')) {
+  const name = uniqueWord.get(r.WordsKey), dds = artOf.get(r.ItemVisualIdentityKey)
+  if (name && dds && !dds.includes('/Flasks/') && !gameArt.has(name)) gameArt.set(name, dds.replace(/^Art\//, '/gen/art/').replace(/\.dds$/, '.png'))
+}
 const wdb = new DatabaseSync(join(leData, 'world.db'), { readOnly: true })
 const wq = (sql: string) => wdb.prepare(sql).all() as Line[]
 const baseInfo = new Map(q('SELECT Id, Name, ItemClassesKey, Width, Height, DropLevel FROM BaseItemTypes').map(r => [r.Id as string, r]))
@@ -404,7 +412,7 @@ for (const u of wq('SELECT * FROM unique_items WHERE enabled = 1')) {
   if (!bi) continue
   const catBase = bases.find(b => b.id === u.base_type) ?? baseOfName.get(bi.Name)
   const category = catBase?.category ?? CATEGORY[classIds[bi.ItemClassesKey]]
-  const icon = uniqueIconOf.get(u.name) ?? ninjaIcon.get(u.name) ?? iconOf.get(bi.Name)
+  const icon = uniqueIconOf.get(u.name) ?? gameArt.get(u.name) ?? ninjaIcon.get(u.name) ?? iconOf.get(bi.Name)
   if (!category || !icon) continue // not an equippable
   const rows = uMods.get(key(u)) ?? []
   const ranges = uRanges.get(key(u)) ?? []
@@ -421,7 +429,7 @@ for (const u of wq('SELECT * FROM unique_items WHERE enabled = 1')) {
     : (catBase?.implicits ?? []).filter((m: string) => useMod(m, true)).map((m: string) => ({ mod: m }))
   const mods = rows.filter(r => !r.implicit).filter(r => useMod(r.mod, false)).map(roll)
   const groups = (uGroups.get(key(u)) ?? []).map(g => ({
-    count: g.count, ...(g.high_level ? { highLevel: g.high_level, highCount: g.high_level_count } : {}),
+    count: g.count, ...(g.section === 6 ? { enchant: true } : {}), ...(g.high_level ? { highLevel: g.high_level, highCount: g.high_level_count } : {}),
     options: (uOptions.get(key(u)) ?? []).filter(o => o.grp === g.grp && useMod(o.mod, false)).map(o => ({ mod: o.mod, weight: o.weight })),
   })).filter(g => g.options.length)
   const variants = (uVariants.get(key(u)) ?? []).map(v => ({
@@ -464,6 +472,7 @@ for (const rj of wq('SELECT * FROM radius_jewels WHERE enabled = 1')) {
   const vs = (radiusVariants.get(rj.name) ?? []).filter(v => useMod(v.mod_id, false))
   if (!u || !vs.length) continue
   u.mods = u.mods.filter((m: Line) => (rj.variant_keeps_conversion_mod || m.mod !== rj.conversion_mod) && !vs.some(v => v.mod_id === m.mod))
+  delete u.groups // the same options as a roll group (world.db since 0.9.1)
   u.variants = vs.map(v => ({ name: v.variant, weight: 1, mods: [v.value !== null ? { mod: v.mod_id, ranges: { 0: [v.value, v.value] } } : v.mod_id] }))
 }
 // Blight anoints on amulets (client.db BlightCrafting*): the notable each recipe of three oils grants, as GrantedPassive

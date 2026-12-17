@@ -7,6 +7,8 @@ import { valuation } from './data.ts'
 export interface NinjaUnique {
   name: string; base: string; variant: string; category: string; icon: string; w: number; h: number
   prices: (number | null)[]
+  /** 6: poe.ninja lists it only six-linked (Tabula Rasa), so the price holds the links. */
+  links?: number
 }
 export interface NinjaLeague {
   league: string; start: string; days: number
@@ -118,6 +120,8 @@ export function uniquesAt(day: number): { u: NinjaUnique; price: number }[] {
 
 const byName = new Map<string, NinjaUnique[]>()
 for (const u of ninja?.uniques ?? []) { if (!byName.has(u.name)) byName.set(u.name, []); byName.get(u.name)!.push(u) }
+/** The unique's price already holds its six links. */
+export const linksPriced = (name: string) => !!byName.get(name)?.some(u => u.links)
 /** Words of a poe.ninja variant label that must show up in the item's lines ("Armour/ES/Life", "2 Jewels", "No Warcries"). */
 const ALIAS: Record<string, string> = { es: 'energy shield', ursa: 'bleeding', rhoa: 'maim', snake: 'poison' }
 const STOP = new Set(['no', 'and', 'of', 'the', 'a', 'to', 'with'])
@@ -141,15 +145,25 @@ export function matchVariant(list: NinjaUnique[], lines: string[]): NinjaUnique 
   for (const u of list) if (u.variant) { const s = variantScore(u.variant, text); if (s > bestScore) { best = u; bestScore = s } }
   return best
 }
-/** Median of a price series over the last radius+1 days (no look-ahead): one noisy poe.ninja day must not set a unique's price. */
+/** Most a unique's price moves per day: the first week's prices are still forming, later jumps are a few odd listings. */
+export const dailyLimit = (day: number) => (day <= 7 ? 3 : 1.5)
+const smoothedSeries = new WeakMap<object, { radius: number; prices: (number | null)[] }>()
+/** A price series as a unique is sold at: the median of the last radius+1 days (no look-ahead), moving at most
+ *  dailyLimit per day, so one noisy poe.ninja day neither sets nor jolts a price and a real trend arrives days later. */
 export function smoothedAt(series: (number | null)[] | undefined, day: number, radius = 2): number | null {
   if (!series) return null
-  const vals: number[] = []
-  for (let d = day - radius; d <= day; d++) { if (d < 0 || d >= series.length) continue; const v = series[d]; if (v != null) vals.push(v) }
-  if (!vals.length) return seriesAt(series, day)
-  vals.sort((a, b) => a - b)
-  const m = vals.length >> 1
-  return vals.length % 2 ? vals[m] : (vals[m - 1] + vals[m]) / 2
+  let hit = smoothedSeries.get(series)
+  if (hit?.radius !== radius) {
+    let last: number | null = null
+    const prices = series.map((_, d) => {
+      const vals = series.slice(Math.max(0, d - radius), d + 1).filter((v): v is number => v != null).sort((a, b) => a - b)
+      if (!vals.length) return last
+      const mid = vals.length >> 1, m = vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2
+      return last = last == null ? m : Math.min(last * dailyLimit(d), Math.max(last / dailyLimit(d), m))
+    })
+    smoothedSeries.set(series, hit = { radius, prices })
+  }
+  return seriesAt(hit.prices, day)
 }
 
 /** poe.ninja price of a unique at a league day: the variant its lines match, else same base and no variant, else the cheapest variant. */

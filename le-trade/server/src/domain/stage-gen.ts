@@ -5,7 +5,7 @@
 // Ported from the C2R test page's stage generator (rewrite/c2r-test/stage-gen.ts).
 import { affixRules, anoints, ringAnoints, baseByName, catalogBases, catalogMods, effectOf, modSources, pools, renderMod, type CatalogBase, type CatalogMod, type ModSourceKind } from './catalog.ts'
 import { generation, loadData } from './data.ts'
-import { asSection, generateForced, poolOf, refresh, rerender, rollMod, sectionLines, slotOf, synthesise, type PoolEntry } from './generator.ts'
+import { asSection, generateForced, poolOf, refresh, rerender, rollMod, sectionLines, slotOf, splitTalismans, synthesise, talismanWeight, type PoolEntry } from './generator.ts'
 import type { Rng } from './rng.ts'
 import { basePriceAt, ninja, seriesAt } from './ninja.ts'
 import { getModProfile, rareMatrix } from './mod-profile.ts'
@@ -88,7 +88,6 @@ const jewelUtilityOf = (def: CatalogMod) => {
   }
   return u
 }
-const UNIQUE_ONLY = /Timeless|Prismatic/
 /** Premium bases (Simplex, Helical ...) cost more as a white base than early players spend on a whole item: the base's
  *  poe.ninja price at item level 82 must fit the stage's budget (chaos at a 199c Divine, scaled to the day's Divine). */
 const basePrice = new Map<string, number>()
@@ -103,12 +102,12 @@ const fitsBudget = (b: CatalogBase, stage: StageCfg) => {
 const UTILITY_FLASK = /Quicksilver|Silver|Granite|Jade|Diamond|Basalt|Quartz|Sulphur|Amethyst|Ruby|Sapphire|Topaz|Bismuth|Aquamarine|Stibnite|Corundum|Gold Flask/
 
 function pickBase(rng: Rng, category: string, ilvl: number, stage: StageCfg): CatalogBase | undefined {
-  const c = catalogBases.filter(b => b.category === category && b.dropLevel <= ilvl && b.pool && !b.cluster && !UNIQUE_ONLY.test(b.name) && fitsBudget(b, stage)
+  const c = catalogBases.filter(b => b.category === category && b.dropLevel <= ilvl && b.pool && !b.cluster && b.rare !== false && fitsBudget(b, stage)
     && (category !== 'flask' || stage.id === 'early' || stage.id === 'earlyEnd' || UTILITY_FLASK.test(b.name)))
   if (!c.length) return undefined
   // Early: whatever drops at that level; later: the top bases players craft on.
   const late = stage.id === 'early' ? 0 : stage.id === 'earlyEnd' ? 1 : 2
-  return rng.weighted(c, b => (late === 0 ? 1 + b.dropLevel / 20 : Math.pow(1 + b.dropLevel, late)))
+  return rng.weighted(splitTalismans(rng, c), b => (b.enchants ? talismanWeight(b) : late === 0 ? 1 + b.dropLevel / 20 : Math.pow(1 + b.dropLevel, late)))
 }
 
 /** The archetype a buyer of this base would use it for: weighted by popularity and how many of its mods the pool has. */
@@ -169,6 +168,7 @@ function bareItem(rng: Rng, base: CatalogBase, ilvl: number, rarity: 'rare' | 'm
   const it = generateForced(rng, BARE, { category: base.category, ilvl, normal: rarity === 'normal', magic: rarity === 'magic', base: base.name })
   for (const k of ['influences', 'fractured', 'corrupted', 'doubleCorrupted', 'eldritch', 'synthesised', 'veiled', 'enchants', 'mirrored', 'split', 'identified'] as const) delete (it as unknown as Record<string, unknown>)[k]
   it.mods = []
+  if (base.enchants) it.enchants = base.enchants.map(id => rollMod(rng, catalogMods.get(id)!, 'implicit'))
   it.implicits = base.implicits.map(id => catalogMods.get(id)).filter(d => !!d).map(d => rollMod(rng, d!, 'implicit'))
   return it
 }
@@ -249,7 +249,8 @@ function makeRare(rng: Rng, stage: StageCfg, category: string): Item | undefined
   if (!item.influences && !item.eldritch && !item.fractured && rng.next() < stage.synth) synthesise(rng, item, rng.int(1, 3))
   // Blight anoint on amulets (stages.json anoint): players anoint what their build wants, so dear (popular) notables
   // more often: weight sqrt(oil cost at the day).
-  if (category === 'accessory.amulet' && rng.next() < (stage.anoint ?? 0)) anoint(rng, item)
+  // Not on a Talisman: oils would replace its own enchantment.
+  if (category === 'accessory.amulet' && !base.enchants && rng.next() < (stage.anoint ?? 0)) anoint(rng, item)
   // Rings: a Blight tower enchantment from two oils, ringAnoint x the stage's anoint chance (Blight farmers only).
   else if (category === 'accessory.ring' && rng.next() < (stage.anoint ?? 0) * (stageTable.ringAnoint ?? 0)) anointRing(rng, item)
   // Always-corrupted bases (Thief's Trinket) stay corrupted; else mirror service copies and Beastcrafting splits
@@ -322,9 +323,10 @@ function makeCraftBase(rng: Rng, stage: StageCfg): Item | undefined {
   const ilvl = Math.max(stage.ilvl[0], rng.int(Math.max(stage.ilvl[0], 82), Math.max(stage.ilvl[1], 84)))
   // Later stages: fewer, better bases (top 4 by drop level early on, top 2 at the end) and item level 86 more often.
   const nTop = stage.id === 'endgame' ? 2 : stage.id === 'lateEnd' ? 3 : 4
-  const top = catalogBases.filter(b => b.category === category && b.dropLevel <= ilvl && b.pool && !UNIQUE_ONLY.test(b.name) && fitsBudget(b, stage)).sort((a, b) => b.dropLevel - a.dropLevel).slice(0, nTop)
-  if (!top.length) return undefined
-  const base = rng.pick(top)
+  const bases = splitTalismans(rng, catalogBases.filter(b => b.category === category && b.dropLevel <= ilvl && b.pool && b.rare !== false && fitsBudget(b, stage)))
+  const base = bases[0]?.enchants ? rng.weighted(bases, talismanWeight)
+    : bases.length ? rng.pick(bases.sort((a, b) => b.dropLevel - a.dropLevel).slice(0, nTop)) : undefined
+  if (!base) return undefined
   const item = bareItem(rng, base, stage.id === 'endgame' ? 86 : Math.min(86, ilvl), 'normal')
   const infNames = Object.keys(base.influence ?? {})
   const infChance = stage.id === 'endgame' ? 0.7 : stage.id === 'lateEnd' ? 0.4 : stage.influence

@@ -11,18 +11,18 @@ namespace LeTrade.Bridge;
 /// <summary>The settings the player tunes in Waypoint (settings.json, ADR 0007). MarketConsole is a development switch
 /// with no declaration: the release never opens the Market console (npm run dev still does).</summary>
 sealed record ServerChoices(bool Autostart, int Port, bool OpenBrowser, bool Lan, bool AsyncWindow, bool MarketConsole = false,
-    int MaxOffers = 100000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
+    int MaxOffers = 200000, int TickSeconds = 5, int RevalueMinutes = 10, bool FaustusExchange = true, int MarketSize = 4,
     int AltArtOneIn = 3333, int ReflectedOneIn = 1000, int BuggedOneIn = 35000, int FarmerPercent = 30, int CrafterPercent = 100,
     int MarketSpeed = 1, int ReasonMinChaos = 10, string Performance = "normal", int MemoryLimitMb = 0, int HistoryDays = 7,
-    bool ClientRateLimitOff = true, bool Overlay = true, bool OverlayClipboardWatch = false,
-    int MaxRestock = 0)
+    bool ClientRateLimitOff = true, int MaxRestock = 0)
 {
-    /// <summary>What the Performance profile sets; Custom takes the advanced values as they are. "Max market offers" caps
-    /// every profile's offers (a profile never lists more than it).</summary>
+    /// <summary>What the Performance profile sets; Custom takes the advanced values as they are. The item limit
+    /// (MaxOffers) only lowers a profile's items.</summary>
     public Tuned Effective => (Performance.ToLowerInvariant() switch
     {
         "low" => new Tuned(MaxOffers: 15000, MarketSize: 1, TickSeconds: 10, RevalueMinutes: 30, MemoryLimitMb: 768, HistoryDays: 3),
         "high" => new Tuned(MaxOffers: 100000, MarketSize: 4, TickSeconds: 5, RevalueMinutes: 10, MemoryLimitMb: 0, HistoryDays: 7),
+        "max" => new Tuned(MaxOffers: 200000, MarketSize: 34, TickSeconds: 10, RevalueMinutes: 30, MemoryLimitMb: 4096, HistoryDays: 7),
         "custom" => new Tuned(MaxOffers, MarketSize, TickSeconds, RevalueMinutes, MemoryLimitMb, HistoryDays),
         _ => new Tuned(MaxOffers: 40000, MarketSize: 2, TickSeconds: 5, RevalueMinutes: 15, MemoryLimitMb: 0, HistoryDays: 7),
     }) is var t && MaxOffers > 0 && MaxOffers < t.MaxOffers ? t with { MaxOffers = MaxOffers } : t;

@@ -552,7 +552,6 @@ export const ZH: Record<string, string> = {
   'No offers as copied, so:': '没有与复制内容相同的挂单，因此：',
   'No comparable offers. Untick filters or lower minimums.': '没有可比较的挂单。取消一些过滤或降低最小值。',
   'Open on LE.trade': '在 LE.trade 打开',
-  'Keep open (Ctrl+Alt+D)': '保持打开（Ctrl+Alt+D）',
   'Close (Esc)': '关闭（Esc）',
   'Plain Ctrl+C: summed lines, prefix and suffix not told apart. Ctrl+Alt+C is exact.': '普通 Ctrl+C：数值合并，不区分前缀和后缀。Ctrl+Alt+C 是精确的。',
   'The default search found no offers; this is what it gave up': '默认搜索没有找到挂单；以下是放宽的条件',

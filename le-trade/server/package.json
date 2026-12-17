@@ -15,6 +15,7 @@
     "fetch:exchange": "tsx scripts/fetch-exchange.ts",
     "import:exchange": "tsx scripts/import-exchange.ts",
     "test": "tsx --test test/*.test.ts",
+    "import:standard-mirrors": "tsx scripts/import-standard-mirrors.ts",
     "import:misc": "tsx scripts/import-misc.ts"
   },
   "dependencies": {

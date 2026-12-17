@@ -108,7 +108,7 @@ export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }
   app.get('/trade/*', send('trade'))
   app.get('/account/inventory', send('inventory'))
   app.get('/account/wealth', send('wealth'))
-  // The price-check overlay (PLAN-OVERLAY.md): the native host shows it; in a browser it takes pasted item text.
+  // The price check in the browser (PLAN-OVERLAY.md): it takes pasted item text.
   app.get('/overlay', send('overlay'))
   app.get('/overlay.html', send('overlay'))
   // Price Lab (api/pricelab.ts): generated rares, their Cost-to-Recreate price and the build demand per affix.

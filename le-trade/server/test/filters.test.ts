@@ -6,7 +6,7 @@ import { SimulatedInventory } from '../src/domain/bridge.ts'
 import { Market } from '../src/domain/market.ts'
 import { RateSource } from '../src/domain/rates.ts'
 import { search } from '../src/api/trade.ts'
-import { computeStats } from '../src/domain/catalog.ts'
+import { catalogMods, computeStats, renderMod } from '../src/domain/catalog.ts'
 import { gemByName, gemItem, gemPriceAt, gemXpRange } from '../src/domain/gems.ts'
 import type { Offer } from '../src/domain/types.ts'
 
@@ -90,4 +90,15 @@ test('Split, Mirrored and Alternate Art each find their items only', () => {
     if (id !== 'alternate_art') assert.ok(a.length > 0, id)
   }
   for (const o of hits('misc_filters', 'split', { option: 'true' })) assert.ok(!o.item.corrupted && !o.item.mirrored)
+})
+
+test('a mod that says its number in words, or has none, is found by its stat', () => {
+  const line = (id: string) => { const d = catalogMods.get(id)!; return renderMod(d, d.stats.map(s => s.max))[0] }
+  assert.equal(line('AdditionalArrowBow1_').value, 1) // "Bow Attacks fire an additional Arrow"
+  const arrows = find({ stats: [{ type: 'and', filters: [{ id: 'explicit.stat_3885405204', value: { min: 1 } }] }] })
+  const has = [...m.offers.values()].filter(o => o.item.identified !== false && o.item.mods?.some(x => /^AdditionalArrow(Bow|Quiver)/.test(x.id) && !x.fractured))
+  assert.ok(has.length > 0 && has.every(o => arrows.includes(o)), `${has.length} listed, ${arrows.length} found`)
+  // "Has no Sockets" carries no number at all.
+  const stats = computeStats({ rarity: 'unique', mods: [{ id: 'HasNoSockets', lines: [line('HasNoSockets')] }] } as never)
+  assert.equal(stats[line('HasNoSockets').trade!], 1)
 })
