@@ -23,6 +23,8 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     public static readonly ushort[] Requests = [0x01da, 0x01dc, 0x01e0, 0x01e2, 0x01e4, 0x01e6, 0x01e8, 0x01ea, 0x01ec];
     static readonly string MapFile = Path.Combine("data", "mods", "le-trade-bridge", "market-map.json");
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    static readonly Lazy<IReadOnlyDictionary<string, string>> MarketLabelTranslations = new(LoadMarketLabelTranslations);
+    static readonly JsonSerializerOptions MarketJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     uint _nextItemId = 0x78000000;
 
     /// <summary>Guess from address order (senders 0x1408c3000/3070/30e0, JSON readers items/stats/filters in the same order).</summary>
@@ -176,7 +178,12 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
             while (json is null)
             {
                 tries++;
-                try { json = await Http.GetStringAsync($"http://127.0.0.1:{port()}{path}"); }
+                try
+                {
+                    json = await Http.GetStringAsync($"http://127.0.0.1:{port()}{path}");
+                    if (id == 0x01e0) json = TranslateMarketFilterLabels(json);
+                    else if (id is 0x01da or 0x01dc) json = TranslateMarketGroupLabels(json);
+                }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
                 {
                     if (DateTime.UtcNow >= until) { mod.Log($"market: GET {path}: {e.Message}; gave up after {tries} tries"); json = "{\"result\":[]}"; break; }
@@ -188,6 +195,55 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
             await Answer(me, id, number, json);
         }
         catch (Exception e) { mod.Log($"market: 0x{id:x4} request {number} failed: {e}"); }
+    }
+
+    static IReadOnlyDictionary<string, string> LoadMarketLabelTranslations()
+    {
+        using var stream = typeof(MarketPanel).Assembly.GetManifestResourceStream("LeTrade.Bridge.trade-market-zh.json")
+            ?? throw new InvalidDataException("The in-game market Simplified Chinese dictionary is missing.");
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)
+            ?? throw new InvalidDataException("The in-game market Simplified Chinese dictionary is invalid.");
+    }
+
+    static void TranslateLabel(JsonObject? value, string key, IReadOnlyDictionary<string, string> dictionary)
+    {
+        if (value?[key] is JsonValue label && label.TryGetValue<string>(out string? source)
+            && source is not null && dictionary.TryGetValue(source, out string? target))
+            value[key] = target;
+    }
+
+    static string TranslateMarketGroupLabels(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray groups) return json;
+            var translations = MarketLabelTranslations.Value;
+            foreach (var group in groups.OfType<JsonObject>()) TranslateLabel(group, "label", translations);
+            return root.ToJsonString(MarketJson);
+        }
+        catch (JsonException) { return json; }
+    }
+
+    static string TranslateMarketFilterLabels(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray groups) return json;
+            var translations = MarketLabelTranslations.Value;
+            foreach (var group in groups.OfType<JsonObject>())
+            {
+                TranslateLabel(group, "title", translations);
+                if (group["filters"] is not JsonArray filters) continue;
+                foreach (var filter in filters.OfType<JsonObject>())
+                {
+                    TranslateLabel(filter, "text", translations);
+                    if (filter["option"]?["options"] is JsonArray options)
+                        foreach (var option in options.OfType<JsonObject>()) TranslateLabel(option, "text", translations);
+                }
+            }
+            return root.ToJsonString(MarketJson);
+        }
+        catch (JsonException) { return json; }
     }
 
     async Task<string> Get(string path)

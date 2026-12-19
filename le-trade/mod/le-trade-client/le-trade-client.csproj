@@ -14,6 +14,7 @@
     <None Remove="mod.json" />
     <None Remove="settings.json" />
     <EmbeddedResource Include="autoprice-icon.dds" LogicalName="autoprice-icon.dds" />
+    <EmbeddedResource Include="localization/NotoSansSC-Regular.ttf" LogicalName="le-trade-zh.NotoSansSC-Regular.ttf" />
   </ItemGroup>
   <!-- The client half as LECE loads it: <output>\client\ holds the DLL, settings.json (the MapHack switches LECE's mod menu
        shows) and the bridge's mod.json without its server dependencies (the client loader would refuse them). A build
