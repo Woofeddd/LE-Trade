@@ -16,6 +16,11 @@ The in-game Simplified Chinese overlay embeds **Noto Sans SC Regular** (weight 4
 [SIL Open Font License 1.1](le-trade/mod/le-trade-client/localization/OFL-NotoSansSC.txt). It is used only for the
 native overlay's text; the game's own fonts and archives are not modified.
 
+The in-game Trade Market panel also shows its filter group titles, filter labels and option text in Simplified
+Chinese. The bridge translates only those display fields of `/api/trade/data/filters`, `/stats` and `/items` with the
+embedded `trade-market-zh.json`; IDs, option values, numeric ranges and item/stat search data stay untouched, and the
+JSON is returned as raw UTF-8 just like the official API.
+
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |

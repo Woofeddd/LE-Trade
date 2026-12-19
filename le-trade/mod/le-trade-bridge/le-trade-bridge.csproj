@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <None Include="settings.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="trade-market-zh.json" LogicalName="LeTrade.Bridge.trade-market-zh.json" />
   </ItemGroup>
 
   <!-- The content modules whose own item rolls SpecItems.cs uses for LE.trade's non-equipment items (logbooks, Chronicles,
