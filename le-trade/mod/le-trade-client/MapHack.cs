@@ -99,6 +99,7 @@ internal static class MapHack
         private const int MaxTraceTargets = 12;
         private const long MobRefreshIntervalMs = 100;
         private const long TargetRefreshIntervalMs = 500;
+        private const long DoorHintRefreshIntervalMs = 500;
         private const long PathRefreshIntervalMs = 500;
         private const float PathRecomputeMoveCells = 10f;
         private const long LargeMapProbeIntervalMs = 200;
@@ -171,6 +172,8 @@ internal static class MapHack
         private bool _heightSignCalibrated;
         private MapHackPath.WalkGrid? _walkGrid;
         private MapHackPath.ContourSegment[] _contours = [];
+        private MapHackPath.DoorHint[] _doorHints = [];
+        private long _lastDoorHintRefreshMs;
         private long _nextTerrainRetryMs;
         // First-time map geometry is built on a worker thread; only the native snapshot fetch and the
         // per-segment height lookups (small time-budgeted slices) stay on the render thread.
@@ -476,6 +479,8 @@ internal static class MapHack
             _heightSign = 1f;
             _walkGrid = null;
             _contours = [];
+            _doorHints = [];
+            _lastDoorHintRefreshMs = 0;
             Interlocked.Increment(ref _terrainGeneration);
             try { _terrainJobCts?.Cancel(); } catch { }
             _terrainBuildResult = null;
@@ -912,6 +917,10 @@ internal static class MapHack
 
         private void TryBuildAreaTerrain(string areaId, float playerGx, float playerGy, float playerWz, long now)
         {
+            // Door state is part of the temporary-connectivity model. Refresh before the first build of an area so its
+            // grid can link rooms whose doors are currently closed.
+            RefreshDoorHints(force: true, rebuildGridOnChange: false);
+            MapHackPath.DoorHint[] doorHints = _doorHints;
             TerrainGridSnapshot? snap = _context.Game.Terrain.GetTerrainGrid(includeMinimapIcons: false, includeProjectileLayer: false);
             if (snap is null || snap.Info.Width < 4 || snap.Info.Height < 4 || snap.Layer0WalkabilityBytes.Length == 0)
             {
@@ -946,7 +955,7 @@ internal static class MapHack
                 {
                     CancellationToken ct = cts.Token;
                     ct.ThrowIfCancellationRequested();
-                    MapHackPath.WalkGrid grid = MapHackPath.BuildWalkGrid(snap, ct);
+                    MapHackPath.WalkGrid grid = MapHackPath.BuildWalkGrid(snap, ct, doorHints);
                     ct.ThrowIfCancellationRequested();
                     MapHackPath.ContourSegment[] contours = MapHackPath.ExtractContours(grid, ct);
                     ct.ThrowIfCancellationRequested();
@@ -1206,8 +1215,116 @@ internal static class MapHack
                 || path.Contains("Boss", StringComparison.OrdinalIgnoreCase);
         }
 
+        private static bool IsDoorMetadata(string? path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            return path.Contains("door", StringComparison.OrdinalIgnoreCase)
+                || path.Contains("gate", StringComparison.OrdinalIgnoreCase)
+                || path.Contains("barrier", StringComparison.OrdinalIgnoreCase)
+                || path.Contains("blockage", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void RefreshDoorHints(bool force, bool rebuildGridOnChange)
+        {
+            long now = Environment.TickCount64;
+            if (!force && now - _lastDoorHintRefreshMs < DoorHintRefreshIntervalMs) return;
+            _lastDoorHintRefreshMs = now;
+
+            var found = new List<MapHackPath.DoorHint>(32);
+            var seen = new HashSet<uint>();
+            bool closedQueryOk = CollectDoorEntities(WorldEntityKind.Targetable, found, seen);
+            bool openQueryOk = CollectDoorEntities(WorldEntityKind.Opened, found, seen);
+            if (!closedQueryOk || !openQueryOk) return;
+            found.Sort(static (a, b) =>
+            {
+                int cmp = a.Gx.CompareTo(b.Gx);
+                if (cmp != 0) return cmp;
+                cmp = a.Gy.CompareTo(b.Gy);
+                return cmp != 0 ? cmp : a.Open.CompareTo(b.Open);
+            });
+
+            MapHackPath.DoorHint[] previous = _doorHints;
+            bool same = previous.Length == found.Count;
+            for (int i = 0; same && i < found.Count; i++)
+            {
+                same = previous[i].Gx == found[i].Gx
+                    && previous[i].Gy == found[i].Gy
+                    && previous[i].Open == found[i].Open;
+            }
+            if (same) return;
+
+            _doorHints = [.. found];
+            if (rebuildGridOnChange
+                && (_walkGrid is not null || _heightFillContours is not null
+                    || _terrainBuildResult is not null || Volatile.Read(ref _terrainJobRunning) != 0))
+            {
+                ResetTerrainForDoorChange();
+            }
+        }
+
+        private bool CollectDoorEntities(
+            WorldEntityKind requiredKind,
+            List<MapHackPath.DoorHint> found,
+            HashSet<uint> seen)
+        {
+            try
+            {
+                IReadOnlyList<WorldEntitySnapshot> entities = _context.Game.World.GetEntities(new WorldEntityQuery(
+                    RequiredKind: requiredKind,
+                    ExcludedKind: WorldEntityKind.ClientOnly
+                        | WorldEntityKind.Monster
+                        | WorldEntityKind.Npc
+                        | WorldEntityKind.WorldItem
+                        | WorldEntityKind.Chest
+                        | WorldEntityKind.Portal
+                        | WorldEntityKind.Player,
+                    MaxResults: 2048));
+                for (int i = 0; i < entities.Count; i++)
+                {
+                    WorldEntitySnapshot entity = entities[i];
+                    if (entity.IsClientOnly || !entity.HasTransitionable || !IsDoorMetadata(entity.MetadataPath)) continue;
+                    if (!float.IsFinite(entity.GridX) || !float.IsFinite(entity.GridY)) continue;
+                    if (!seen.Add(entity.EntityId)) continue;
+                    bool open = (entity.Kind & WorldEntityKind.Opened) != WorldEntityKind.None;
+                    found.Add(new MapHackPath.DoorHint(entity.GridX, entity.GridY, open));
+                }
+                return true;
+            }
+            catch
+            {
+                // A missing/transient snapshot must not fault rendering. The previous hints are kept.
+                return false;
+            }
+        }
+
+        private void ResetTerrainForDoorChange()
+        {
+            _walkGrid = null;
+            _contours = [];
+            Interlocked.Increment(ref _terrainGeneration);
+            try { _terrainJobCts?.Cancel(); } catch { }
+            _terrainBuildResult = null;
+            _heightFillGrid = null;
+            _heightFillContours = null;
+            _heightFillCursor = 0;
+            _heightCache.Clear();
+            _targets = [];
+            _tracePaths = [];
+            Interlocked.Increment(ref _pathGeneration);
+            try { _pathJobCts?.Cancel(); } catch { }
+            _pathDirty = true;
+            _lastTargetRefreshMs = 0;
+            _lastPathLaunchMs = 0;
+            _lastPathPlayerGx = float.NaN;
+            _lastPathPlayerGy = float.NaN;
+            _nextTerrainRetryMs = 0;
+        }
+
         private void RefreshTargets(byte targetMask, float playerGx, float playerGy, float playerWz)
         {
+            // A closed door is a temporary boundary, not an absent target. Refresh its hint before ranking targets so
+            // the pathfinder can guide to a door and the grid rebuilds when a door opens or closes.
+            RefreshDoorHints(force: false, rebuildGridOnChange: true);
             var found = new List<MapTarget>(24);
 
             // 1. Minimap icons (covers waypoints, checkpoints, exits, objectives, bosses across the area).
@@ -1266,8 +1383,6 @@ internal static class MapHack
                 }
             }
 
-            FilterTargetsToPlayerRegion(found, playerGx, playerGy);
-
             if (found.Count == 0)
             {
                 if (_targets.Length != 0)
@@ -1280,20 +1395,42 @@ internal static class MapHack
                 return;
             }
 
-            // Prioritize key navigation targets (Waypoint, Boss, Exit, Checkpoint, then nearest Objectives).
-            found.Sort((a, b) =>
+            // Prioritize key navigation targets (Waypoint, Boss, Exit, Checkpoint, then nearest Objectives). Within one
+            // priority rank, targets we can route to (directly or through a hinted door) come before unreachable ones.
+            MapHackPath.WalkGrid? grid = _walkGrid;
+            int playerRegion = 0;
+            bool havePlayerRegion = grid is not null
+                && grid.TryGetRegionAt(playerGx, playerGy, 8, out playerRegion, out _, out _);
+            var ranked = new List<(MapTarget Target, byte Tier)>(found.Count);
+            for (int i = 0; i < found.Count; i++)
             {
-                int pa = TargetPriority(a.Kind);
-                int pb = TargetPriority(b.Kind);
+                MapTarget target = found[i];
+                byte tier;
+                if (grid is null || !havePlayerRegion)
+                    tier = grid is null ? (byte)0 : (byte)2;
+                else if (grid.TryGetRegionAt(target.Gx, target.Gy, 10, out int targetRegion, out _, out _)
+                    && grid.TryFindGateRoute(playerRegion, targetRegion, playerGx, playerGy, target.Gx, target.Gy, out _))
+                    tier = 0;
+                else
+                    tier = 2;
+                ranked.Add((target, tier));
+            }
+            ranked.Sort((a, b) =>
+            {
+                int pa = TargetPriority(a.Target.Kind);
+                int pb = TargetPriority(b.Target.Kind);
                 if (pa != pb) return pa.CompareTo(pb);
-                float da = (a.Gx - playerGx) * (a.Gx - playerGx) + (a.Gy - playerGy) * (a.Gy - playerGy);
-                float db = (b.Gx - playerGx) * (b.Gx - playerGx) + (b.Gy - playerGy) * (b.Gy - playerGy);
+                if (a.Tier != b.Tier) return a.Tier.CompareTo(b.Tier);
+                float da = (a.Target.Gx - playerGx) * (a.Target.Gx - playerGx)
+                    + (a.Target.Gy - playerGy) * (a.Target.Gy - playerGy);
+                float db = (b.Target.Gx - playerGx) * (b.Target.Gx - playerGx)
+                    + (b.Target.Gy - playerGy) * (b.Target.Gy - playerGy);
                 return da.CompareTo(db);
             });
 
-            int take = Math.Min(found.Count, MaxTraceTargets);
+            int take = Math.Min(ranked.Count, MaxTraceTargets);
             var trimmed = new MapTarget[take];
-            for (int i = 0; i < take; i++) trimmed[i] = found[i];
+            for (int i = 0; i < take; i++) trimmed[i] = ranked[i].Target;
             MapTarget[] previous = _targets;
             _targets = trimmed;
             if (!TargetsEqual(previous, trimmed))
@@ -1313,26 +1450,6 @@ internal static class MapHack
                 if (!a[i].Equals(b[i])) return false;
             }
             return true;
-        }
-
-        /// <summary>
-        /// Keeps only key nodes reachable by walking from the player's own connected ground region. Some area
-        /// layers contain a second, independent walkable region; trace lines must never target its nodes.
-        /// </summary>
-        private void FilterTargetsToPlayerRegion(List<MapTarget> found, float playerGx, float playerGy)
-        {
-            MapHackPath.WalkGrid? grid = _walkGrid;
-            if (grid is null) return;
-
-            bool havePlayerRegion = grid.TryGetRegionAt(playerGx, playerGy, 8, out int playerRegion, out _, out _);
-            for (int i = found.Count - 1; i >= 0; i--)
-            {
-                MapTarget target = found[i];
-                bool sameRegion = havePlayerRegion
-                    && grid.TryGetRegionAt(target.Gx, target.Gy, 10, out int targetRegion, out _, out _)
-                    && targetRegion == playerRegion;
-                if (!sameRegion) found.RemoveAt(i);
-            }
         }
 
         private void RefreshRedStarLoot(float playerGx, float playerGy, float playerWz, long now)
@@ -1837,6 +1954,15 @@ internal static class MapHack
                 p2Active = _serverSnapshot is not null && Environment.TickCount64 - _serverSnapshotAtMs <= ServerSnapshotStaleMs;
                 p2Count = _serverSnapshot?.Mobs.Count ?? 0;
             }
+            MapHackPath.TracePath[] currentPaths = _tracePaths;
+            int doorPaths = 0;
+            int closedDoorPaths = 0;
+            for (int i = 0; i < currentPaths.Length; i++)
+            {
+                if (currentPaths[i].ClosedDoorCount <= 0) continue;
+                doorPaths++;
+                closedDoorPaths += currentPaths[i].ClosedDoorCount;
+            }
 
             using var ms = new MemoryStream(256);
             using (var w = new Utf8JsonWriter(ms))
@@ -1872,6 +1998,10 @@ internal static class MapHack
             w.WriteBoolean("terrainReady", _walkGrid is not null);
             w.WriteBoolean("terrainBuildRunning", Volatile.Read(ref _terrainJobRunning) != 0);
             w.WriteBoolean("terrainHeightPending", _heightFillContours is not null);
+            w.WriteNumber("doorHints", _doorHints.Length);
+            w.WriteNumber("doorGates", _walkGrid?.DoorGates.Length ?? 0);
+            w.WriteNumber("doorPaths", doorPaths);
+            w.WriteNumber("closedDoorPaths", closedDoorPaths);
             w.WriteNumber("heightCache", _heightCache.Count);
             w.WriteEndObject();
             }

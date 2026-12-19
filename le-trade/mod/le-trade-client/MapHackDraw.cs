@@ -580,15 +580,16 @@ internal static class MapHackDraw
             if (pts.Length < 2) continue;
 
             bool yellow = path.Kind is MapTargetKind.Waypoint or MapTargetKind.Checkpoint;
+            bool needsDoor = path.NeedsDoor;
             uint col = yellow
-                ? (path.Found ? ColTraceYellow : ColTraceYellowFallback)
-                : (path.Found ? ColTracePurple : ColTracePurpleFallback);
+                ? (path.Found && !needsDoor ? ColTraceYellow : ColTraceYellowFallback)
+                : (path.Found && !needsDoor ? ColTracePurple : ColTracePurpleFallback);
 
-            float dashLen = path.Found ? 7f : 11f;
-            float gapLen = path.Found ? 6f : 9f;
+            float dashLen = needsDoor ? 4f : (path.Found ? 7f : 11f);
+            float gapLen = needsDoor ? 8f : (path.Found ? 6f : 9f);
             float cycle = dashLen + gapLen;
             float arrowSpacing = 68f;
-            float thickness = path.Found ? 2.1f : 1.6f;
+            float thickness = needsDoor ? 1.4f : (path.Found ? 2.1f : 1.6f);
 
             float accumDash = 0f;
             float accumArrow = 28f;

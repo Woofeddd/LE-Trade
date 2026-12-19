@@ -20,6 +20,20 @@ internal static class MapHackPath
 
     public readonly record struct PathPoint(float Gx, float Gy, float Wx, float Wy, float Wz);
 
+    /// <summary>A door-like world entity used to recognise a temporarily closed boundary between two regions.</summary>
+    public readonly record struct DoorHint(float Gx, float Gy, bool Open);
+
+    /// <summary>A pair of walkable cells on opposite sides of a door hint, with their connected region ids.</summary>
+    public readonly record struct DoorGate(
+        int RegionA, int RegionB,
+        int AX, int AY, int BX, int BY,
+        bool Open);
+
+    public readonly record struct DirectedGate(
+        int FromRegion, int ToRegion,
+        int FromX, int FromY, int ToX, int ToY,
+        bool Open);
+
     public sealed record TracePath(
         MapTargetKind Kind,
         string Label,
@@ -27,7 +41,9 @@ internal static class MapHackPath
         float TargetGy,
         float TargetWz,
         bool Found,
-        PathPoint[] Points);
+        PathPoint[] Points,
+        bool NeedsDoor = false,
+        int ClosedDoorCount = 0);
 
     public sealed class WalkGrid
     {
@@ -41,8 +57,11 @@ internal static class MapHackPath
         /// <summary>Connected walkable region per coarse cell (0 = blocked); two regions never share a path.</summary>
         public int[] Regions { get; }
         public int RegionCount { get; }
+        /// <summary>Door hints that currently bridge distinct connected regions; empty for doors already open in the grid.</summary>
+        public DoorGate[] DoorGates { get; }
 
-        public WalkGrid(string areaId, int fineWidth, int fineHeight, int step, int width, int height, byte[] walkable, int[]? regions = null)
+        public WalkGrid(string areaId, int fineWidth, int fineHeight, int step, int width, int height, byte[] walkable,
+            int[]? regions = null, DoorGate[]? doorGates = null)
         {
             AreaId = areaId;
             FineWidth = fineWidth;
@@ -60,6 +79,7 @@ internal static class MapHackPath
                 if (Regions[i] > maxRegion) maxRegion = Regions[i];
             }
             RegionCount = maxRegion;
+            DoorGates = doorGates is not null && doorGates.Length > 0 ? doorGates : [];
         }
 
         public bool IsWalkable(int cx, int cy) =>
@@ -92,6 +112,80 @@ internal static class MapHackPath
 
         public bool TryFindNearestWalkable(int cx, int cy, int maxRadius, out int outX, out int outY) =>
             TryFindNearestWalkableCore(cx, cy, maxRadius, 0, out outX, out outY);
+
+        /// <summary>
+        /// Finds a route through recognised closed-door hints. Ordinary connected regions use the same region id and need
+        /// no gate. The route prefers open doors, then the smallest number of closed doors; small distance tie-breakers
+        /// keep parallel doors ordered by their proximity to the target.
+        /// </summary>
+        public bool TryFindGateRoute(
+            int startRegion, int goalRegion,
+            float startGx, float startGy, float goalGx, float goalGy,
+            out List<DirectedGate> route)
+        {
+            route = new List<DirectedGate>();
+            if (startRegion <= 0 || goalRegion <= 0 || startRegion > RegionCount || goalRegion > RegionCount)
+                return false;
+            if (startRegion == goalRegion) return true;
+            if (DoorGates.Length == 0) return false;
+
+            float[] dist = new float[RegionCount + 1];
+            int[] prevRegion = new int[RegionCount + 1];
+            int[] prevGate = new int[RegionCount + 1];
+            Array.Fill(dist, float.PositiveInfinity);
+            Array.Fill(prevGate, -1);
+            dist[startRegion] = 0f;
+
+            var open = new PriorityQueue<int, float>();
+            open.Enqueue(startRegion, 0f);
+            float goalCx = goalGx / Step;
+            float goalCy = goalGy / Step;
+            while (open.TryDequeue(out int cur, out float queuedDist))
+            {
+                if (queuedDist > dist[cur] + 0.0001f) continue;
+                if (cur == goalRegion) break;
+                for (int gi = 0; gi < DoorGates.Length; gi++)
+                {
+                    DoorGate gate = DoorGates[gi];
+                    int next;
+                    if (gate.RegionA == cur) next = gate.RegionB;
+                    else if (gate.RegionB == cur) next = gate.RegionA;
+                    else continue;
+
+                    float mx = (gate.AX + gate.BX) * 0.5f + 0.5f;
+                    float my = (gate.AY + gate.BY) * 0.5f + 0.5f;
+                    float dx = mx - goalCx;
+                    float dy = my - goalCy;
+                    float tieBreak = MathF.Min(0.5f, (dx * dx + dy * dy) * 0.0001f);
+                    float nextDist = queuedDist + (gate.Open ? 0.05f : 10f) + tieBreak;
+                    if (nextDist + 0.00001f >= dist[next]) continue;
+                    dist[next] = nextDist;
+                    prevRegion[next] = cur;
+                    prevGate[next] = gi;
+                    open.Enqueue(next, nextDist);
+                }
+            }
+
+            if (prevGate[goalRegion] < 0) return false;
+            var reversed = new List<DirectedGate>();
+            int region = goalRegion;
+            while (region != startRegion)
+            {
+                int gi = prevGate[region];
+                int from = prevRegion[region];
+                if (gi < 0 || from <= 0) { route.Clear(); return false; }
+                DoorGate gate = DoorGates[gi];
+                if (gate.RegionA == from && gate.RegionB == region)
+                    reversed.Add(new DirectedGate(from, region, gate.AX, gate.AY, gate.BX, gate.BY, gate.Open));
+                else if (gate.RegionB == from && gate.RegionA == region)
+                    reversed.Add(new DirectedGate(from, region, gate.BX, gate.BY, gate.AX, gate.AY, gate.Open));
+                else { route.Clear(); return false; }
+                region = from;
+            }
+            reversed.Reverse();
+            route = reversed;
+            return true;
+        }
 
         private bool TryFindNearestWalkableCore(int cx, int cy, int maxRadius, int region, out int outX, out int outY)
         {
@@ -133,7 +227,10 @@ internal static class MapHackPath
     /// bridge two independent regions across a wall thinner than <c>Step</c>, is dropped. This prevents pathfinding
     /// and trace lines from leaking into a second, unreachable map region on the same layer.
     /// </summary>
-    public static WalkGrid BuildWalkGrid(TerrainGridSnapshot snap, CancellationToken cancellationToken = default)
+    public static WalkGrid BuildWalkGrid(
+        TerrainGridSnapshot snap,
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<DoorHint>? doorHints = null)
     {
         int fw = snap.Info.Width;
         int fh = snap.Info.Height;
@@ -237,7 +334,8 @@ internal static class MapHackPath
         }
 
         int[] coarseRegions = LabelRegions(walk, cw, ch, out _, cancellationToken);
-        return new WalkGrid(snap.AreaId, fw, fh, step, cw, ch, walk, coarseRegions);
+        DoorGate[] doorGates = BuildDoorGates(walk, coarseRegions, cw, ch, step, doorHints, cancellationToken);
+        return new WalkGrid(snap.AreaId, fw, fh, step, cw, ch, walk, coarseRegions, doorGates);
     }
 
     /// <summary>4-connected walkable-component labels (1-based; 0 is blocked or outside).</summary>
@@ -279,6 +377,125 @@ internal static class MapHackPath
         }
         regionCount = next;
         return regions;
+    }
+
+    private const float DoorHintSearchRadius = 5f;
+    private const float DoorGateMaxSpanSquared = 36f;
+
+    /// <summary>
+    /// Turns live door-like entity positions into explicit links between distinct regions. Geometry alone cannot tell a
+    /// closed doorway from a thin wall, so only hint-backed gates are added; without a hint a target stays unreachable
+    /// and the existing no-wall-crossing guarantee remains intact.
+    /// </summary>
+    private static DoorGate[] BuildDoorGates(
+        byte[] walk, int[] regions, int width, int height, int step,
+        IReadOnlyList<DoorHint>? hints, CancellationToken cancellationToken)
+    {
+        if (hints is null || hints.Count == 0) return [];
+        var gates = new List<DoorGate>(hints.Count);
+        for (int hi = 0; hi < hints.Count; hi++)
+        {
+            if ((hi & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
+            DoorHint hint = hints[hi];
+            if (!float.IsFinite(hint.Gx) || !float.IsFinite(hint.Gy)) continue;
+            float hx = hint.Gx / step;
+            float hy = hint.Gy / step;
+            int centerX = (int)MathF.Floor(hx);
+            int centerY = (int)MathF.Floor(hy);
+            int radius = (int)MathF.Ceiling(DoorHintSearchRadius);
+            var nearest = new Dictionary<int, (int X, int Y, float DistSq)>();
+            for (int y = centerY - radius; y <= centerY + radius; y++)
+            {
+                if ((uint)y >= (uint)height) continue;
+                for (int x = centerX - radius; x <= centerX + radius; x++)
+                {
+                    if ((uint)x >= (uint)width) continue;
+                    int index = y * width + x;
+                    int region = regions[index];
+                    if (region == 0 || walk[index] == 0) continue;
+                    float dx = x + 0.5f - hx;
+                    float dy = y + 0.5f - hy;
+                    float distSq = dx * dx + dy * dy;
+                    if (distSq > DoorHintSearchRadius * DoorHintSearchRadius) continue;
+                    if (!nearest.TryGetValue(region, out var existing) || distSq < existing.DistSq)
+                        nearest[region] = (x, y, distSq);
+                }
+            }
+            if (nearest.Count < 2) continue;
+
+            var points = new List<(int Region, int X, int Y, float DistSq)>(nearest.Count);
+            foreach (var (region, cell) in nearest)
+                points.Add((region, cell.X, cell.Y, cell.DistSq));
+            points.Sort(static (a, b) => a.DistSq.CompareTo(b.DistSq));
+
+            bool added = false;
+            for (int i = 0; i < points.Count && !added; i++)
+            {
+                for (int j = i + 1; j < points.Count; j++)
+                {
+                    var a = points[i];
+                    var b = points[j];
+                    if (a.Region == b.Region) continue;
+                    float dx = a.X - b.X;
+                    float dy = a.Y - b.Y;
+                    if (dx * dx + dy * dy > DoorGateMaxSpanSquared) continue;
+
+                    float mx = (a.X + b.X) * 0.5f + 0.5f - hx;
+                    float my = (a.Y + b.Y) * 0.5f + 0.5f - hy;
+                    float midLimit = DoorHintSearchRadius * 0.7f;
+                    if (mx * mx + my * my > midLimit * midLimit) continue;
+                    if (!DoorGateLineAllowed(regions, width, height, a.X, a.Y, b.X, b.Y, a.Region, b.Region))
+                        continue;
+
+                    DoorGate gate;
+                    if (a.Region < b.Region)
+                        gate = new DoorGate(a.Region, b.Region, a.X, a.Y, b.X, b.Y, hint.Open);
+                    else
+                        gate = new DoorGate(b.Region, a.Region, b.X, b.Y, a.X, a.Y, hint.Open);
+                    int duplicate = -1;
+                    for (int gi = 0; gi < gates.Count; gi++)
+                    {
+                        DoorGate old = gates[gi];
+                        if (old.RegionA == gate.RegionA && old.RegionB == gate.RegionB
+                            && old.AX == gate.AX && old.AY == gate.AY && old.BX == gate.BX && old.BY == gate.BY)
+                        {
+                            duplicate = gi;
+                            break;
+                        }
+                    }
+                    if (duplicate >= 0)
+                    {
+                        if (gate.Open && !gates[duplicate].Open)
+                            gates[duplicate] = gates[duplicate] with { Open = true };
+                    }
+                    else gates.Add(gate);
+                    added = true;
+                    break;
+                }
+            }
+        }
+        return [.. gates];
+    }
+
+    private static bool DoorGateLineAllowed(
+        int[] regions, int width, int height,
+        int ax, int ay, int bx, int by, int regionA, int regionB)
+    {
+        float x0 = ax + 0.5f;
+        float y0 = ay + 0.5f;
+        float dx = bx - ax;
+        float dy = by - ay;
+        int steps = Math.Max(1, (int)MathF.Ceiling(MathF.Max(MathF.Abs(dx), MathF.Abs(dy)) * 4f));
+        for (int s = 1; s < steps; s++)
+        {
+            float t = s / (float)steps;
+            int x = (int)MathF.Floor(x0 + dx * t);
+            int y = (int)MathF.Floor(y0 + dy * t);
+            if ((uint)x >= (uint)width || (uint)y >= (uint)height) return false;
+            int region = regions[y * width + x];
+            if (region != 0 && region != regionA && region != regionB) return false;
+        }
+        return true;
     }
 
     // Marching Squares edge pairs per 4-bit corner mask (bit0=TL, bit1=TR, bit2=BR, bit3=BL).
@@ -525,109 +742,66 @@ internal static class MapHackPath
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            int w = grid.Width;
-            int h = grid.Height;
             int step = grid.Step;
 
-            // Resolve both endpoints to their own connected walkable region. A goal that belongs to a different
-            // region is not reachable by walking at all, so emit no trace instead of drawing a cross-wall fallback.
+            // Connected regions are walkable directly. A different region is only guided when live door hints bridge
+            // it; without one it stays unreachable, preserving the no-wall-crossing guarantee.
             if (!grid.TryGetRegionAt(startGx, startGy, 8, out int startRegion, out int sx, out int sy) ||
-                !grid.TryGetRegionAt(goalGx, goalGy, 10, out int goalRegion, out int gx, out int gy) ||
-                goalRegion != startRegion)
+                !grid.TryGetRegionAt(goalGx, goalGy, 10, out int goalRegion, out int gx, out int gy))
             {
                 return Unreachable(kind, label, goalGx, goalGy, goalWz);
             }
 
-            if (sx == gx && sy == gy)
+            List<DirectedGate> route;
+            if (goalRegion == startRegion) route = [];
+            else if (!grid.TryFindGateRoute(startRegion, goalRegion, startGx, startGy, goalGx, goalGy, out route))
+                return Unreachable(kind, label, goalGx, goalGy, goalWz);
+
+            int closedDoorCount = 0;
+            for (int i = 0; i < route.Count; i++)
+                if (!route[i].Open) closedDoorCount++;
+
+            var fineWaypoints = new List<(float X, float Y)>(32) { (startGx, startGy) };
+            int curX = sx;
+            int curY = sy;
+            for (int segment = 0; segment <= route.Count; segment++)
             {
-                return new TracePath(kind, label, goalGx, goalGy, goalWz, Found: true,
-                [
-                    new PathPoint(startGx, startGy, startGx * GridToWorld, startGy * GridToWorld, startWz),
-                    new PathPoint(goalGx, goalGy, goalGx * GridToWorld, goalGy * GridToWorld, goalWz),
-                ]);
-            }
-
-            int total = w * h;
-            EnsureCapacity(total);
-            int gen = _gen;
-            byte[] walk = grid.Walkable;
-            int[] regions = grid.Regions;
-
-            int startIdx = sy * w + sx;
-            int goalIdx = gy * w + gx;
-            _stamp[startIdx] = gen;
-            _gScore[startIdx] = 0;
-            _parent[startIdx] = -1;
-            _open.Enqueue(startIdx, Heuristic(sx, sy, gx, gy));
-
-            bool found = false;
-            int expanded = 0;
-
-            while (_open.Count > 0 && expanded < MaxExpansions)
-            {
-                if ((expanded & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-                int cur = _open.Dequeue();
-                if (_closed[cur] == gen) continue;
-                _closed[cur] = gen;
-                if (cur == goalIdx) { found = true; break; }
-                expanded++;
-
-                int curG = _gScore[cur];
-                int cx = cur % w;
-                int cy = cur / w;
-
-                for (int d = 0; d < 8; d++)
+                int region;
+                int endX;
+                int endY;
+                if (segment < route.Count)
                 {
-                    var (dx, dy, cost) = Dirs[d];
-                    int nx = cx + dx;
-                    int ny = cy + dy;
-                    if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
-                    int nIdx = ny * w + nx;
-                    if (walk[nIdx] == 0 || regions[nIdx] != startRegion) continue;
-
-                    // Prevent diagonal corner cutting through blocked orthogonal walls.
-                    if (dx != 0 && dy != 0)
-                    {
-                        int sideX = cy * w + nx;
-                        int sideY = ny * w + cx;
-                        if (walk[sideX] == 0 || walk[sideY] == 0
-                            || regions[sideX] != startRegion || regions[sideY] != startRegion) continue;
-                    }
-
-                    int tentativeG = curG + cost;
-                    if (_stamp[nIdx] != gen || tentativeG < _gScore[nIdx])
-                    {
-                        _stamp[nIdx] = gen;
-                        _gScore[nIdx] = tentativeG;
-                        _parent[nIdx] = cur;
-                        _open.Enqueue(nIdx, tentativeG + Heuristic(nx, ny, gx, gy));
-                    }
+                    DirectedGate hop = route[segment];
+                    region = hop.FromRegion;
+                    endX = hop.FromX;
+                    endY = hop.FromY;
                 }
-            }
+                else
+                {
+                    region = goalRegion;
+                    endX = gx;
+                    endY = gy;
+                }
 
-            if (!found)
-            {
-                return StraightFallback(kind, label, startGx, startGy, startWz, goalGx, goalGy, goalWz);
-            }
+                if (!TryFindCoarsePath(grid, region, curX, curY, endX, endY, cancellationToken, out var coarse))
+                {
+                    if (route.Count == 0)
+                        return StraightFallback(kind, label, startGx, startGy, startWz, goalGx, goalGy, goalWz);
+                    return Unreachable(kind, label, goalGx, goalGy, goalWz);
+                }
 
-            // Reconstruct coarse cells from goal back to start.
-            var coarse = new List<(int X, int Y)>(128);
-            for (int cur = goalIdx; cur >= 0; cur = _parent[cur])
-            {
-                coarse.Add((cur % w, cur / w));
-            }
-            coarse.Reverse();
+                List<(int X, int Y)> smooth = SmoothPath(grid, coarse, region, cancellationToken);
+                int first = segment == 0 ? 1 : 0;
+                for (int i = first; i < smooth.Count - 1; i++)
+                    fineWaypoints.Add(((smooth[i].X + 0.5f) * step, (smooth[i].Y + 0.5f) * step));
 
-            // Line-of-sight shortcut smoothing removes staircase zigzags.
-            List<(int X, int Y)> smooth = SmoothPath(grid, coarse, startRegion, cancellationToken);
-
-            // Convert smoothed waypoints to fine grid + subdivide long spans (<= 22 fine cells) so 3D world projection
-            // follows terrain elevation cleanly and avoids near-plane clip distortion on long straight hallways.
-            var fineWaypoints = new List<(float X, float Y)>(smooth.Count + 2);
-            fineWaypoints.Add((startGx, startGy));
-            for (int i = 1; i < smooth.Count - 1; i++)
-            {
-                fineWaypoints.Add(((smooth[i].X + 0.5f) * step, (smooth[i].Y + 0.5f) * step));
+                if (segment < route.Count)
+                {
+                    (int lastX, int lastY) = smooth[^1];
+                    fineWaypoints.Add(((lastX + 0.5f) * step, (lastY + 0.5f) * step));
+                    curX = route[segment].ToX;
+                    curY = route[segment].ToY;
+                }
             }
             fineWaypoints.Add((goalGx, goalGy));
 
@@ -659,7 +833,90 @@ internal static class MapHackPath
                 }
             }
 
-            return new TracePath(kind, label, goalGx, goalGy, goalWz, Found: true, [.. points]);
+            return new TracePath(kind, label, goalGx, goalGy, goalWz, Found: true, [.. points],
+                NeedsDoor: closedDoorCount > 0, ClosedDoorCount: closedDoorCount);
+        }
+
+        private bool TryFindCoarsePath(
+            WalkGrid grid, int region,
+            int sx, int sy, int gx, int gy,
+            CancellationToken cancellationToken,
+            out List<(int X, int Y)> coarse)
+        {
+            int w = grid.Width;
+            int h = grid.Height;
+            if (sx == gx && sy == gy)
+            {
+                coarse = [(sx, sy)];
+                return true;
+            }
+
+            EnsureCapacity(w * h);
+            int gen = _gen;
+            byte[] walk = grid.Walkable;
+            int[] regions = grid.Regions;
+            int startIdx = sy * w + sx;
+            int goalIdx = gy * w + gx;
+            _stamp[startIdx] = gen;
+            _gScore[startIdx] = 0;
+            _parent[startIdx] = -1;
+            _open.Enqueue(startIdx, Heuristic(sx, sy, gx, gy));
+
+            bool found = false;
+            int expanded = 0;
+            while (_open.Count > 0 && expanded < MaxExpansions)
+            {
+                if ((expanded & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+                int cur = _open.Dequeue();
+                if (_closed[cur] == gen) continue;
+                _closed[cur] = gen;
+                if (cur == goalIdx) { found = true; break; }
+                expanded++;
+
+                int curG = _gScore[cur];
+                int cx = cur % w;
+                int cy = cur / w;
+
+                for (int d = 0; d < 8; d++)
+                {
+                    var (dx, dy, cost) = Dirs[d];
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
+                    int nIdx = ny * w + nx;
+                    if (walk[nIdx] == 0 || regions[nIdx] != region) continue;
+
+                    // Prevent diagonal corner cutting through blocked orthogonal walls.
+                    if (dx != 0 && dy != 0)
+                    {
+                        int sideX = cy * w + nx;
+                        int sideY = ny * w + cx;
+                        if (walk[sideX] == 0 || walk[sideY] == 0
+                            || regions[sideX] != region || regions[sideY] != region) continue;
+                    }
+
+                    int tentativeG = curG + cost;
+                    if (_stamp[nIdx] != gen || tentativeG < _gScore[nIdx])
+                    {
+                        _stamp[nIdx] = gen;
+                        _gScore[nIdx] = tentativeG;
+                        _parent[nIdx] = cur;
+                        _open.Enqueue(nIdx, tentativeG + Heuristic(nx, ny, gx, gy));
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                coarse = [];
+                return false;
+            }
+
+            coarse = new List<(int X, int Y)>(128);
+            for (int cur = goalIdx; cur >= 0; cur = _parent[cur])
+                coarse.Add((cur % w, cur / w));
+            coarse.Reverse();
+            return true;
         }
 
         private static TracePath StraightFallback(
