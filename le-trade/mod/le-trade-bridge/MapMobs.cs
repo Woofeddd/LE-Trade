@@ -124,15 +124,18 @@ sealed class MapMobs : IDisposable
             return;
         }
 
-        // Collect all alive hostile monsters across BOTH awake (Area.Monsters) and dormant/distant (Area.DormantMonsters).
+        // Collect all alive hostile monsters across BOTH awake (Area.Monsters) and dormant/distant buried monsters.
+        // Buried() keeps its SortedDictionary return type across LocalExile builds, unlike the GameArea field
+        // whose type changed with the revisioned dormant roster.
         double simNow = player.Clock.Elapsed.TotalSeconds;
+        SortedDictionary<uint, SpawnedMonster> dormant = MonsterEmerge.Buried(player);
         var mobs = new List<(uint Id, int X, int Y, byte Rarity, string? VarietyId)>(
-            player.Area.Monsters.Count + player.Area.DormantMonsters.Count);
+            player.Area.Monsters.Count + dormant.Count);
 
         CollectHostileMonsters(player.Area.Monsters.Values, simNow, mobs);
-        if (player.Area.DormantMonsters.Count > 0)
+        if (dormant.Count > 0)
         {
-            CollectHostileMonsters(player.Area.DormantMonsters.Values, simNow, mobs);
+            CollectHostileMonsters(dormant.Values, simNow, mobs);
         }
 
         // Skip redundant empty snapshots in towns/hideouts/cleared maps after sending one empty clear snapshot.
