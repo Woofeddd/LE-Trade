@@ -104,14 +104,14 @@ internal static class MapHack
         private const int MaxLootStars = 24;
 
         private static readonly string[] RarityChoices = ["normal", "magic", "rare", "unique"];
-        private static readonly string[] RarityLabels = ["Normal", "Magic", "Rare", "Unique"];
+        private static readonly string[] RarityLabels = ["普通", "魔法", "稀有", "传奇"];
         private static readonly (MapTargetKind Kind, string Key, string Label)[] TargetOptions =
         [
-            (MapTargetKind.Waypoint, "waypoint", "Waypoint (yellow)"),
-            (MapTargetKind.Checkpoint, "checkpoint", "Checkpoint (yellow)"),
-            (MapTargetKind.Exit, "exit", "Area Exit (purple)"),
-            (MapTargetKind.Objective, "objective", "Objective (purple)"),
-            (MapTargetKind.Boss, "boss", "Boss (purple)"),
+            (MapTargetKind.Waypoint, "waypoint", "传送点（黄色）"),
+            (MapTargetKind.Checkpoint, "checkpoint", "检查点（黄色）"),
+            (MapTargetKind.Exit, "exit", "区域出口（紫色）"),
+            (MapTargetKind.Objective, "objective", "地图目标（紫色）"),
+            (MapTargetKind.Boss, "boss", "首领（紫色）"),
         ];
 
         private readonly IClientContext _context;
@@ -406,6 +406,19 @@ internal static class MapHack
         }
 
         private void DrawOverlay(IOverlayDraw ui)
+        {
+            bool cjkFontPushed = OverlayCjkFont.Push(ui);
+            try
+            {
+                DrawOverlayCore(ui);
+            }
+            finally
+            {
+                OverlayCjkFont.Pop(ui, cjkFontPushed);
+            }
+        }
+
+        private void DrawOverlayCore(IOverlayDraw ui)
         {
             if (_disposed) return;
 
@@ -848,7 +861,7 @@ internal static class MapHack
                     float wx = tr.Position.X != 0f ? tr.Position.X : gx * MapHackPath.GridToWorld;
                     float wy = tr.Position.Y != 0f ? tr.Position.Y : gy * MapHackPath.GridToWorld;
                     float wz = tr.Position.Z != 0f ? tr.Position.Z : SampleHeight(gx, gy, playerWz);
-                    string label = ResolveDisplayName(tr.EntityId, "Exit");
+                    string label = ResolveDisplayName(tr.EntityId, "区域出口");
                     AddTargetDeduped(found, new MapTarget(MapTargetKind.Exit, label, gx, gy, wx, wy, wz));
                 }
             }
@@ -861,7 +874,7 @@ internal static class MapHack
                 {
                     ref readonly MapHackDraw.MobPoint m = ref mobs[i];
                     if (m.Rarity < 3) break; // _mobs is sorted by rarity descending!
-                    string label = ResolveDisplayName(m.EntityId, "Boss");
+                    string label = ResolveDisplayName(m.EntityId, "首领");
                     AddTargetDeduped(found, new MapTarget(MapTargetKind.Boss, label, m.Gx, m.Gy, m.Wx, m.Wy, m.Wz));
                 }
             }
@@ -936,7 +949,7 @@ internal static class MapHack
                 float wy = it.Position.Y != 0f ? it.Position.Y : gy * MapHackPath.GridToWorld;
                 float wz = it.Position.Z != 0f ? it.Position.Z : SampleHeight(gx, gy, playerWz);
                 HoveredItemInfo? info = it.WorldItem;
-                string label = string.IsNullOrEmpty(info?.BaseName) ? "Item"
+                string label = string.IsNullOrEmpty(info?.BaseName) ? "物品"
                     : info.StackSize > 1 ? $"{info.StackSize}x {info.BaseName}" : info.BaseName;
                 found.Add(new MapTarget(MapTargetKind.Loot, label, gx, gy, wx, wy, wz));
             }
@@ -985,7 +998,7 @@ internal static class MapHack
                 if (dx * dx + dy * dy <= dedupeDistSq)
                 {
                     // Keep the more descriptive label if one was generic.
-                    if (existing.Label is "Exit" or "Boss" or "Objective" && candidate.Label.Length > existing.Label.Length)
+                    if (existing.Label is "区域出口" or "首领" or "地图目标" && candidate.Label.Length > existing.Label.Length)
                     {
                         list[i] = candidate;
                     }
@@ -1009,7 +1022,8 @@ internal static class MapHack
                 WorldEntityExtraInfo? extra = _context.Game.World.GetEntityExtra(entityId);
                 if (!string.IsNullOrWhiteSpace(extra?.DisplayName))
                 {
-                    resolved = extra.DisplayName.Trim();
+                    string visible = NormalizeDisplayLabel(extra.DisplayName.Trim());
+                    if (HasCjk(visible)) resolved = visible;
                 }
             }
             catch { }
@@ -1019,19 +1033,51 @@ internal static class MapHack
             return resolved.Length > 0 ? resolved : fallback;
         }
 
+        // Native display names often append an English area name in parentheses,
+        // e.g. "萨恩城 (The City of Sarn)". Keep the localized part for map badges.
+        private static string NormalizeDisplayLabel(string name)
+        {
+            string value = name.Trim();
+            while (value.Length > 1)
+            {
+                char close = value[^1];
+                char open = close == ')' ? '(' : close == '）' ? '（' : '\0';
+                if (open == '\0') break;
+                int at = value.LastIndexOf(open, value.Length - 2);
+                if (at <= 0) break;
+                bool latinText = false;
+                bool containsCjk = false;
+                for (int i = at + 1; i < value.Length - 1; i++)
+                {
+                    char c = value[i];
+                    if (c >= '\u2e80') { containsCjk = true; break; }
+                    if (char.IsLetterOrDigit(c)) latinText = true;
+                }
+                if (containsCjk || !latinText) break;
+                value = value[..at].TrimEnd();
+            }
+            return value.Length > 0 ? value : name.Trim();
+        }
+
+        private static bool HasCjk(string text)
+        {
+            foreach (char c in text) if (c >= '\u2e80') return true;
+            return false;
+        }
+
         private static bool TryClassifyMinimapIcon(string iconId, out MapTargetKind kind, out string label)
         {
             // Waypoints & Checkpoints (yellow).
             if (iconId.Contains("Waypoint", StringComparison.OrdinalIgnoreCase))
             {
                 kind = MapTargetKind.Waypoint;
-                label = "Waypoint";
+                label = "传送点";
                 return true;
             }
             if (iconId.Contains("Checkpoint", StringComparison.OrdinalIgnoreCase))
             {
                 kind = MapTargetKind.Checkpoint;
-                label = "Checkpoint";
+                label = "检查点";
                 return true;
             }
 
@@ -1042,7 +1088,7 @@ internal static class MapHack
                 || iconId.Contains("Commander", StringComparison.OrdinalIgnoreCase))
             {
                 kind = MapTargetKind.Boss;
-                label = "Boss";
+                label = "首领";
                 return true;
             }
 
@@ -1058,7 +1104,7 @@ internal static class MapHack
                 || iconId.Contains("Stairs", StringComparison.OrdinalIgnoreCase))
             {
                 kind = MapTargetKind.Exit;
-                label = FormatIconLabel(iconId, "Exit");
+                label = FormatIconLabel(iconId, "区域出口");
                 return true;
             }
 
@@ -1112,7 +1158,7 @@ internal static class MapHack
                 || iconId.Contains("Lever", StringComparison.OrdinalIgnoreCase))
             {
                 kind = MapTargetKind.Objective;
-                label = FormatIconLabel(iconId, "Objective");
+                label = FormatIconLabel(iconId, "地图目标");
                 return true;
             }
 
@@ -1123,23 +1169,23 @@ internal static class MapHack
 
         private static string FormatIconLabel(string iconId, string fallback)
         {
-            if (iconId.Contains("Shrine", StringComparison.OrdinalIgnoreCase)) return "Shrine";
-            if (iconId.Contains("Breach", StringComparison.OrdinalIgnoreCase)) return "Breach";
-            if (iconId.Contains("Abyss", StringComparison.OrdinalIgnoreCase)) return "Abyss";
-            if (iconId.Contains("Ritual", StringComparison.OrdinalIgnoreCase)) return "Ritual";
-            if (iconId.Contains("Essence", StringComparison.OrdinalIgnoreCase)) return "Essence";
-            if (iconId.Contains("Strongbox", StringComparison.OrdinalIgnoreCase)) return "Strongbox";
-            if (iconId.Contains("Harvest", StringComparison.OrdinalIgnoreCase)) return "Harvest";
-            if (iconId.Contains("Expedition", StringComparison.OrdinalIgnoreCase)) return "Expedition";
-            if (iconId.Contains("Legion", StringComparison.OrdinalIgnoreCase)) return "Legion";
-            if (iconId.Contains("Blight", StringComparison.OrdinalIgnoreCase)) return "Blight";
-            if (iconId.Contains("Ultimatum", StringComparison.OrdinalIgnoreCase)) return "Ultimatum";
-            if (iconId.Contains("Heist", StringComparison.OrdinalIgnoreCase) || iconId.Contains("Sumggler", StringComparison.OrdinalIgnoreCase)) return "Heist";
-            if (iconId.Contains("Betrayal", StringComparison.OrdinalIgnoreCase)) return "Betrayal";
-            if (iconId.Contains("Delirium", StringComparison.OrdinalIgnoreCase)) return "Delirium";
-            if (iconId.Contains("Labyrinth", StringComparison.OrdinalIgnoreCase)) return "Lab";
-            if (iconId.Contains("Quest", StringComparison.OrdinalIgnoreCase)) return "Quest";
-            if (iconId.Contains("OreType", StringComparison.OrdinalIgnoreCase)) return "Ore";
+            if (iconId.Contains("Shrine", StringComparison.OrdinalIgnoreCase)) return "神殿";
+            if (iconId.Contains("Breach", StringComparison.OrdinalIgnoreCase)) return "裂隙";
+            if (iconId.Contains("Abyss", StringComparison.OrdinalIgnoreCase)) return "深渊";
+            if (iconId.Contains("Ritual", StringComparison.OrdinalIgnoreCase)) return "仪式";
+            if (iconId.Contains("Essence", StringComparison.OrdinalIgnoreCase)) return "精华";
+            if (iconId.Contains("Strongbox", StringComparison.OrdinalIgnoreCase)) return "保险箱";
+            if (iconId.Contains("Harvest", StringComparison.OrdinalIgnoreCase)) return "庄园";
+            if (iconId.Contains("Expedition", StringComparison.OrdinalIgnoreCase)) return "先祖秘藏";
+            if (iconId.Contains("Legion", StringComparison.OrdinalIgnoreCase)) return "永恒军团";
+            if (iconId.Contains("Blight", StringComparison.OrdinalIgnoreCase)) return "凋落";
+            if (iconId.Contains("Ultimatum", StringComparison.OrdinalIgnoreCase)) return "最后通牒";
+            if (iconId.Contains("Heist", StringComparison.OrdinalIgnoreCase) || iconId.Contains("Sumggler", StringComparison.OrdinalIgnoreCase)) return "夺宝奇兵";
+            if (iconId.Contains("Betrayal", StringComparison.OrdinalIgnoreCase)) return "密教";
+            if (iconId.Contains("Delirium", StringComparison.OrdinalIgnoreCase)) return "惊悸迷雾";
+            if (iconId.Contains("Labyrinth", StringComparison.OrdinalIgnoreCase)) return "迷宫";
+            if (iconId.Contains("Quest", StringComparison.OrdinalIgnoreCase)) return "任务";
+            if (iconId.Contains("OreType", StringComparison.OrdinalIgnoreCase)) return "矿石";
             return fallback;
         }
 
@@ -1202,12 +1248,20 @@ internal static class MapHack
         private void DrawSettingsWindow(IOverlayDraw ui)
         {
             if (_disposed || !_settingsWindowOpen) return;
-            ui.SetNextWindowSize(420f, 520f, OverlayCond.FirstUseEver);
-            if (ui.BeginWindow("LE.trade MapHack", ref _settingsWindowOpen))
+            bool cjkFontPushed = OverlayCjkFont.Push(ui);
+            try
             {
-                DrawSettingsContent(ui);
+                ui.SetNextWindowSize(420f, 520f, OverlayCond.FirstUseEver);
+                if (ui.BeginWindow("LE.trade 地图透视", ref _settingsWindowOpen))
+                {
+                    DrawSettingsContent(ui);
+                }
+                ui.EndWindow();
             }
-            ui.EndWindow();
+            finally
+            {
+                OverlayCjkFont.Pop(ui, cjkFontPushed);
+            }
         }
 
         private void DrawSettingsContent(IOverlayDraw ui)
@@ -1215,25 +1269,25 @@ internal static class MapHack
             SettingsSnapshot s = _settings;
 
             bool mapHack = s.MapHack;
-            if (ui.Checkbox($"Enable MapHack ({s.Hotkey})", ref mapHack))
+            if (ui.Checkbox($"启用地图透视（{s.Hotkey}）", ref mapHack))
             {
                 _context.Settings.SetRawValue("mapHack", mapHack);
                 ReloadSettings();
                 SyncServerSubscription(force: false);
             }
 
-            ui.SeparatorText("Overlay Layers");
+            ui.SeparatorText("叠加图层");
             ui.BeginDisabled(!mapHack);
 
             bool reveal = s.Reveal;
-            if (ui.Checkbox("Map Outline Reveal (Marching Squares)", ref reveal))
+            if (ui.Checkbox("显示地图轮廓（行进方格算法）", ref reveal))
             {
                 _context.Settings.SetRawValue("reveal", reveal);
                 ReloadSettings();
             }
 
             bool traceLines = s.TraceLines;
-            if (ui.Checkbox("A* Trace Lines & Target Icons", ref traceLines))
+            if (ui.Checkbox("A* 追踪线和目标图标", ref traceLines))
             {
                 _context.Settings.SetRawValue("traceLines", traceLines);
                 ReloadSettings();
@@ -1270,10 +1324,10 @@ internal static class MapHack
                 ui.Unindent(16f);
             }
 
-            ui.SeparatorText("Monsters & Packs");
+            ui.SeparatorText("怪物与怪群");
 
             bool mobDisplay = s.MobDisplay;
-            if (ui.Checkbox("Hostile Monster Icons (cap 300)", ref mobDisplay))
+            if (ui.Checkbox("敌对怪物图标（上限 300）", ref mobDisplay))
             {
                 _context.Settings.SetRawValue("mobDisplay", mobDisplay);
                 ReloadSettings();
@@ -1281,7 +1335,7 @@ internal static class MapHack
             }
 
             bool mobPacks = s.MobPacks;
-            if (ui.Checkbox("Monster Pack Boxes (30-cell, cap 40)", ref mobPacks))
+            if (ui.Checkbox("怪物群框（30 格范围，上限 40）", ref mobPacks))
             {
                 _context.Settings.SetRawValue("mobPacks", mobPacks);
                 ReloadSettings();
@@ -1290,33 +1344,33 @@ internal static class MapHack
 
             int rarityIdx = Math.Clamp((int)s.MobMinRarity, 0, RarityChoices.Length - 1);
             ui.SetNextItemWidth(160f);
-            if (ui.Combo("Min Rarity", ref rarityIdx, RarityLabels))
+            if (ui.Combo("最低稀有度", ref rarityIdx, RarityLabels))
             {
                 _context.Settings.SetRawValue("mobMinRarity", RarityChoices[rarityIdx]);
                 ReloadSettings();
             }
 
-            ui.SeparatorText("Loot");
+            ui.SeparatorText("战利品");
 
             bool redStarLoot = s.RedStarLoot;
-            if (ui.Checkbox("Red Star Items (from your item filter)", ref redStarLoot))
+            if (ui.Checkbox("红星物品（来自你的物品过滤器）", ref redStarLoot))
             {
                 _context.Settings.SetRawValue("redStarLoot", redStarLoot);
                 ReloadSettings();
             }
 
-            ui.SeparatorText("Large Overlay Map (Tab)");
-            ui.Checkbox("Force Large Map Overlay Mode", ref _forceLargeMap);
+            ui.SeparatorText("大地图叠加（Tab）");
+            ui.Checkbox("强制大地图叠加模式", ref _forceLargeMap);
             ui.SetNextItemWidth(180f);
-            ui.SliderFloat("Large Map Zoom", ref _largeMapZoom, 0.4f, 2.5f, "%.2fx");
+            ui.SliderFloat("大地图缩放", ref _largeMapZoom, 0.4f, 2.5f, "%.2fx");
 
             ui.EndDisabled();
 
-            ui.SeparatorText("Hotkey & Diagnostics");
+            ui.SeparatorText("热键与诊断");
             ui.SetNextItemWidth(110f);
-            OverlayInputTextResult hkRes = ui.InputText("Toggle Key", ref _hotkeyInput, "F9", 16, OverlayInputTextFlags.EnterReturnsTrue);
+            OverlayInputTextResult hkRes = ui.InputText("切换键", ref _hotkeyInput, "F9", 16, OverlayInputTextFlags.EnterReturnsTrue);
             ui.SameLine();
-            if (hkRes.Submitted || ui.SmallButton("Apply"))
+            if (hkRes.Submitted || ui.SmallButton("应用"))
             {
                 ParseVirtualKey(_hotkeyInput, out string normalized);
                 _hotkeyInput = normalized;
@@ -1332,14 +1386,14 @@ internal static class MapHack
                 serverMobCount = _serverSnapshot?.Mobs.Count ?? 0;
             }
 
-            string modeStr = _largeMapOpen ? "Large Map" : "World View";
-            string p2Str = hasServerSnap ? $"active ({serverMobCount} mobs)" : (_serverSubscribed ? "waiting" : "off");
-            ui.TextDisabled($"Area: {(_areaId.Length > 0 ? _areaId : "-")} | Mode: {modeStr} | Phase 2: {p2Str}");
+            string modeStr = _largeMapOpen ? "大地图" : "常规视野";
+            string p2Str = hasServerSnap ? $"运行中（{serverMobCount} 个怪物）" : (_serverSubscribed ? "等待中" : "关闭");
+            ui.TextDisabled($"区域：{(_areaId.Length > 0 ? _areaId : "-")} | 模式：{modeStr} | 第二阶段：{p2Str}");
             ui.TextDisabled(FormattableString.Invariant(
-                $"Render: {_drawMsLast:0.00} ms (avg {_drawMsAvg:0.00} ms, peak {_drawMsPeak:0.00} ms) | FPS: {_lastOverlayFps:0.0}"));
-            ui.TextDisabled($"Contours: {_contours.Length} | Targets: {_targets.Length} | Mobs: {_mobs.Length} | Packs: {_packs.Length}");
-            string starCodes = _redStarCodes is null ? "not calibrated" : string.Join("/", _redStarCodes);
-            ui.TextDisabled($"Red Star loot: {_loot.Length} | filter codes: {starCodes}");
+                $"渲染：{_drawMsLast:0.00} 毫秒（平均 {_drawMsAvg:0.00} 毫秒，峰值 {_drawMsPeak:0.00} 毫秒） | 帧率：{_lastOverlayFps:0.0}"));
+            ui.TextDisabled($"轮廓：{_contours.Length} | 目标：{_targets.Length} | 怪物：{_mobs.Length} | 怪群：{_packs.Length}");
+            string starCodes = _redStarCodes is null ? "尚未校准" : string.Join("/", _redStarCodes);
+            ui.TextDisabled($"红星战利品：{_loot.Length} | 过滤器代码：{starCodes}");
         }
 
         private string HandleStatusAction(string? _)

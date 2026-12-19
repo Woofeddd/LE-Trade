@@ -398,10 +398,10 @@ internal static class MapHackDraw
     {
         Span<char> buf = stackalloc char[48];
         int pos = 0;
-        AppendCount(buf, ref pos, unique, 'U');
-        AppendCount(buf, ref pos, rare, 'R');
-        AppendCount(buf, ref pos, magic, 'M');
-        AppendCount(buf, ref pos, normal, 'N');
+        AppendCount(buf, ref pos, unique, '传');
+        AppendCount(buf, ref pos, rare, '稀');
+        AppendCount(buf, ref pos, magic, '魔');
+        AppendCount(buf, ref pos, normal, '普');
         if (pos > 0 && pos + 3 < buf.Length)
         {
             buf[pos++] = ' ';
@@ -631,7 +631,7 @@ internal static class MapHackDraw
                 float ey = halfH + uy * tEdge;
 
                 DrawArrowHead(ui, ex + ux * 7f, ey + uy * 7f, ux, uy, 11f, 6f, col);
-                float labelX = ex - ux * 18f - t.Label.Length * 3.5f;
+                float labelX = ex - ux * 18f - ui.CalcTextSize(t.Label).X * 0.5f;
                 float labelY = ey - uy * 14f - 6f;
                 labelX = Math.Clamp(labelX, 8f, MathF.Max(8f, proj.ScreenW - 120f));
                 labelY = Math.Clamp(labelY, 8f, MathF.Max(8f, proj.ScreenH - 22f));
@@ -716,9 +716,8 @@ internal static class MapHackDraw
         Span<float> placedY1 = stackalloc float[MaxPacksPerFrame];
         int placed = 0;
 
-        const float boxH = 18f;
+        const float boxH = 36f;
         const float padX = 5f;
-        const float charW = 6.8f;
 
         for (int i = 0; i < count; i++)
         {
@@ -729,7 +728,7 @@ internal static class MapHackDraw
             }
             if (sx < -60f || sx > w + 60f || sy < -30f || sy > h + 30f) continue;
 
-            float boxW = MathF.Max(38f, p.Label.Length * charW + padX * 2f);
+            float boxW = MathF.Max(38f, ui.CalcTextSize(p.Label).X + padX * 2f);
             float x0 = sx - boxW * 0.5f;
             float y0 = sy - boxH - 8f;
 
@@ -820,11 +819,12 @@ internal static class MapHackDraw
     private static void DrawTagPill(IOverlayDraw ui, float x, float y, string text, uint col)
     {
         if (string.IsNullOrEmpty(text)) return;
-        float w = text.Length * 6.8f + 8f;
-        const float h = 16f;
+        OverlayVec2 measured = ui.CalcTextSize(text);
+        float w = measured.X + 8f;
+        float h = measured.Y + 6f;
         ui.DrawRect(x, y, x + w, y + h, ColBadgeBg, filled: true, rounding: 3f);
         ui.DrawRect(x, y, x + w, y + h, col, filled: false, thickness: 1.0f, rounding: 3f);
-        ui.DrawText(x + 4f, y + 1f, col, text);
+        ui.DrawText(x + 4f, y + 3f, col, text);
     }
 
     private static void DrawDiamond(IOverlayDraw ui, float cx, float cy, float r, uint col, bool filled)

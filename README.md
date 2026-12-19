@@ -12,6 +12,10 @@ Thanks to [jienile297-lang](https://github.com/jienile297-lang) for the Chinese 
 
 The Russian game names and mod lines come from [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) (MIT, Alexander Drozdov).
 
+The in-game Simplified Chinese overlay embeds **Noto Sans SC Regular** (weight 400), licensed under the
+[SIL Open Font License 1.1](le-trade/mod/le-trade-client/localization/OFL-NotoSansSC.txt). It is used only for the
+native overlay's text; the game's own fonts and archives are not modified.
+
 | | |
 |---|---|
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
