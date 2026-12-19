@@ -553,6 +553,7 @@ internal static class MapHackDraw
 
             if (!ClipSegment(ref x0, ref y0, ref x1, ref y1, minX, minY, maxX, maxY)) continue;
             ui.DrawLine(x0, y0, x1, y1, col, thickness);
+            MapHackPerf.AddLines(1);
         }
 
         // In Large Map mode, mark the player center cleanly.
@@ -560,6 +561,7 @@ internal static class MapHackDraw
         {
             ui.DrawCircle(px, py, 5.5f, ColMobOutline, filled: true, segments: 12);
             ui.DrawCircle(px, py, 3.8f, ColPlayerDot, filled: true, segments: 12);
+            MapHackPerf.AddShapes(2);
         }
     }
 
@@ -622,6 +624,7 @@ internal static class MapHackDraw
                         float sy1 = y0 + uy * (dist + remain);
                         ui.DrawLine(sx0, sy0, sx1, sy1, ColTraceShadow, thickness + 1.6f);
                         ui.DrawLine(sx0, sy0, sx1, sy1, col, thickness);
+                        MapHackPerf.AddLines(2);
                         dist += remain + gapLen;
                     }
                     else
@@ -725,6 +728,7 @@ internal static class MapHackDraw
             if (sx < -12f || sx > w + 12f || sy < -12f || sy > h + 12f) continue;
 
             drawn++;
+            MapHackPerf.AddShapes(2);
             switch (m.Rarity)
             {
                 case 0: // Normal: white dot
@@ -839,6 +843,8 @@ internal static class MapHackDraw
             ui.DrawRect(x0, y0, x1, y1, bg, filled: true, rounding: 3f);
             ui.DrawRect(x0, y0, x1, y1, border, filled: false, thickness: 1.4f, rounding: 3f);
             ui.DrawText(x0 + padX, y0 + 2f, border, p.Label);
+            MapHackPerf.AddShapes(2);
+            MapHackPerf.AddTexts(1);
         }
     }
 
@@ -850,12 +856,14 @@ internal static class MapHackDraw
                 DrawDiamond(ui, x, y, 9f, ColMobOutline, filled: true);
                 DrawDiamond(ui, x, y, 7.2f, col, filled: true);
                 ui.DrawCircle(x, y, 2.5f, ColMobOutline, filled: true, segments: 8);
+                MapHackPerf.AddShapes(1);
                 break;
 
             case MapTargetKind.Checkpoint:
                 ui.DrawCircle(x, y, 7.5f, ColMobOutline, filled: true, segments: 12);
                 ui.DrawCircle(x, y, 6.0f, col, filled: false, thickness: 2.0f, segments: 12);
                 ui.DrawCircle(x, y, 2.4f, col, filled: true, segments: 8);
+                MapHackPerf.AddShapes(3);
                 break;
 
             case MapTargetKind.Exit:
@@ -863,12 +871,15 @@ internal static class MapHackDraw
                 ui.DrawRect(x - 5.2f, y - 5.2f, x + 5.2f, y + 5.2f, col, filled: false, thickness: 2.0f, rounding: 2f);
                 ui.DrawLine(x - 2.5f, y, x + 2.5f, y, col, 1.8f);
                 ui.DrawLine(x, y - 2.5f, x, y + 2.5f, col, 1.8f);
+                MapHackPerf.AddShapes(2);
+                MapHackPerf.AddLines(2);
                 break;
 
             case MapTargetKind.Boss:
                 DrawDiamond(ui, x, y, 10.5f, ColMobOutline, filled: true);
                 DrawDiamond(ui, x, y, 8.8f, col, filled: true);
                 ui.DrawCircle(x, y, 3.2f, ColTargetCore, filled: true, segments: 8);
+                MapHackPerf.AddShapes(1);
                 break;
 
             case MapTargetKind.Loot:
@@ -880,6 +891,7 @@ internal static class MapHackDraw
                 DrawDiamond(ui, x, y, 7.5f, ColMobOutline, filled: true);
                 DrawDiamond(ui, x, y, 6.0f, col, filled: false);
                 ui.DrawCircle(x, y, 2.4f, col, filled: true, segments: 8);
+                MapHackPerf.AddShapes(1);
                 break;
         }
     }
@@ -887,6 +899,8 @@ internal static class MapHackDraw
     private static void DrawTagPill(IOverlayDraw ui, float x, float y, string text, uint col)
     {
         if (string.IsNullOrEmpty(text)) return;
+        MapHackPerf.AddShapes(2);
+        MapHackPerf.AddTexts(1);
         float w = text.Length * 6.8f + 8f;
         const float h = 16f;
         ui.DrawRect(x, y, x + w, y + h, ColBadgeBg, filled: true, rounding: 3f);
@@ -898,6 +912,7 @@ internal static class MapHackDraw
     {
         Span<float> xs = [cx, cx + r, cx, cx - r];
         Span<float> ys = [cy - r, cy, cy + r, cy];
+        MapHackPerf.AddShapes(1);
         if (filled)
         {
             ui.DrawConvexPolyFilled(xs, ys, col);
@@ -912,6 +927,7 @@ internal static class MapHackDraw
     private static void DrawStar(IOverlayDraw ui, float cx, float cy, float r, uint col)
     {
         const float step = 2f * MathF.PI / 5f;
+        MapHackPerf.AddShapes(6);
         float ri = r * 0.42f;
         Span<float> ixs = stackalloc float[5];
         Span<float> iys = stackalloc float[5];
@@ -936,6 +952,7 @@ internal static class MapHackDraw
         float by = tipY - uy * length;
         float px = -uy * halfWidth;
         float py = ux * halfWidth;
+        MapHackPerf.AddShapes(2);
 
         ui.DrawTriangle(
             tipX + ux * 1.2f, tipY + uy * 1.2f,

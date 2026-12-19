@@ -133,7 +133,7 @@ internal static class MapHackPath
     /// bridge two independent regions across a wall thinner than <c>Step</c>, is dropped. This prevents pathfinding
     /// and trace lines from leaking into a second, unreachable map region on the same layer.
     /// </summary>
-    public static WalkGrid BuildWalkGrid(TerrainGridSnapshot snap)
+    public static WalkGrid BuildWalkGrid(TerrainGridSnapshot snap, CancellationToken cancellationToken = default)
     {
         int fw = snap.Info.Width;
         int fh = snap.Info.Height;
@@ -151,6 +151,7 @@ internal static class MapHackPath
             byte[] fineWalk = new byte[fw * fh];
             for (int fy = 0; fy < fh; fy++)
             {
+                if ((fy & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int rowByte = fy * stride;
                 int rowFine = fy * fw;
                 for (int fx = 0; fx < fw; fx++)
@@ -163,9 +164,10 @@ internal static class MapHackPath
                 }
             }
 
-            int[] fineRegion = LabelRegions(fineWalk, fw, fh, out _);
+            int[] fineRegion = LabelRegions(fineWalk, fw, fh, out _, cancellationToken);
             for (int cy = 0; cy < ch; cy++)
             {
+                if ((cy & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int fy0 = cy * step;
                 int fy1 = Math.Min(fh, fy0 + step);
                 int rowOff = cy * cw;
@@ -201,6 +203,7 @@ internal static class MapHackPath
             byte[] conflict = new byte[walk.Length];
             for (int cy = 0; cy < ch; cy++)
             {
+                if ((cy & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
                 for (int cx = 0; cx < cw; cx++)
                 {
                     int index = cy * cw + cx;
@@ -233,12 +236,12 @@ internal static class MapHackPath
             }
         }
 
-        int[] coarseRegions = LabelRegions(walk, cw, ch, out _);
+        int[] coarseRegions = LabelRegions(walk, cw, ch, out _, cancellationToken);
         return new WalkGrid(snap.AreaId, fw, fh, step, cw, ch, walk, coarseRegions);
     }
 
     /// <summary>4-connected walkable-component labels (1-based; 0 is blocked or outside).</summary>
-    private static int[] LabelRegions(byte[] walk, int width, int height, out int regionCount)
+    private static int[] LabelRegions(byte[] walk, int width, int height, out int regionCount, CancellationToken cancellationToken = default)
     {
         int total = width * height;
         int[] regions = new int[total];
@@ -246,6 +249,7 @@ internal static class MapHackPath
 
         int[] queue = new int[total];
         int next = 0;
+        int visited = 0;
         for (int start = 0; start < total; start++)
         {
             if (walk[start] == 0 || regions[start] != 0) continue;
@@ -256,6 +260,7 @@ internal static class MapHackPath
             queue[tail++] = start;
             while (head < tail)
             {
+                if ((++visited & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int cur = queue[head++];
                 int x = cur % width;
                 int y = cur / width;
@@ -303,7 +308,13 @@ internal static class MapHackPath
     /// merges collinear consecutive segments to cut draw call count 3-5x, and precomputes 3D world coordinates.
     /// Called once per area load (never inside the per-frame renderer).
     /// </summary>
-    public static ContourSegment[] ExtractContours(WalkGrid grid, Func<float, float, float> getHeight)
+    public static ContourSegment[] ExtractContours(WalkGrid grid, CancellationToken cancellationToken = default) =>
+        ExtractContoursCore(grid, null, cancellationToken);
+
+    public static ContourSegment[] ExtractContours(WalkGrid grid, Func<float, float, float> getHeight) =>
+        ExtractContoursCore(grid, getHeight, default);
+
+    private static ContourSegment[] ExtractContoursCore(WalkGrid grid, Func<float, float, float>? getHeight, CancellationToken cancellationToken)
     {
         int w = grid.Width;
         int h = grid.Height;
@@ -315,6 +326,7 @@ internal static class MapHackPath
 
         for (int y = 0; y < h - 1; y++)
         {
+            if ((y & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
             int r0 = y * w;
             int r1 = r0 + w;
             for (int x = 0; x < w - 1; x++)
@@ -349,8 +361,9 @@ internal static class MapHackPath
             float gy0 = (y0 + 1) * halfStep;
             float gx1 = (x1 + 1) * halfStep;
             float gy1 = (y1 + 1) * halfStep;
-            float z0 = getHeight(gx0, gy0);
-            float z1 = getHeight(gx1, gy1);
+            if ((i & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
+            float z0 = getHeight is null ? 0f : getHeight(gx0, gy0);
+            float z1 = getHeight is null ? 0f : getHeight(gx1, gy1);
             result[i] = new ContourSegment(
                 gx0, gy0, gx1, gy1,
                 gx0 * GridToWorld, gy0 * GridToWorld, z0,
@@ -508,8 +521,10 @@ internal static class MapHackPath
             float goalGx,
             float goalGy,
             float goalWz,
-            Func<float, float, float> approxHeight)
+            Func<float, float, float> approxHeight,
+            CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             int w = grid.Width;
             int h = grid.Height;
             int step = grid.Step;
@@ -550,6 +565,7 @@ internal static class MapHackPath
 
             while (_open.Count > 0 && expanded < MaxExpansions)
             {
+                if ((expanded & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int cur = _open.Dequeue();
                 if (_closed[cur] == gen) continue;
                 _closed[cur] = gen;
@@ -603,7 +619,7 @@ internal static class MapHackPath
             coarse.Reverse();
 
             // Line-of-sight shortcut smoothing removes staircase zigzags.
-            List<(int X, int Y)> smooth = SmoothPath(grid, coarse, startRegion);
+            List<(int X, int Y)> smooth = SmoothPath(grid, coarse, startRegion, cancellationToken);
 
             // Convert smoothed waypoints to fine grid + subdivide long spans (<= 22 fine cells) so 3D world projection
             // follows terrain elevation cleanly and avoids near-plane clip distortion on long straight hallways.
@@ -665,18 +681,20 @@ internal static class MapHackPath
             return 10 * (dx + dy) - 6 * Math.Min(dx, dy);
         }
 
-        private static List<(int X, int Y)> SmoothPath(WalkGrid grid, List<(int X, int Y)> path, int region)
+        private static List<(int X, int Y)> SmoothPath(WalkGrid grid, List<(int X, int Y)> path, int region, CancellationToken cancellationToken = default)
         {
             if (path.Count <= 2) return path;
             var smoothed = new List<(int X, int Y)>(Math.Min(path.Count, 32)) { path[0] };
             int anchor = 0;
             while (anchor < path.Count - 1)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 int furthest = anchor + 1;
                 // Walk backwards from the end so we take the longest clear shortcut immediately.
                 for (int probe = path.Count - 1; probe > anchor + 1; probe--)
                 {
-                    if (HasLineOfSight(grid, path[anchor].X, path[anchor].Y, path[probe].X, path[probe].Y, region))
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (HasLineOfSight(grid, path[anchor].X, path[anchor].Y, path[probe].X, path[probe].Y, region, cancellationToken))
                     {
                         furthest = probe;
                         break;
@@ -689,7 +707,7 @@ internal static class MapHackPath
         }
 
         /// <summary>Supercover Bresenham LOS check ensuring the straight ray stays strictly inside walkable cells.</summary>
-        private static bool HasLineOfSight(WalkGrid grid, int x0, int y0, int x1, int y1, int region)
+        private static bool HasLineOfSight(WalkGrid grid, int x0, int y0, int x1, int y1, int region, CancellationToken cancellationToken = default)
         {
             int dx = Math.Abs(x1 - x0);
             int dy = Math.Abs(y1 - y0);
@@ -699,8 +717,10 @@ internal static class MapHackPath
 
             int x = x0;
             int y = y0;
+            int steps = 0;
             while (true)
             {
+                if ((++steps & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                 if (!grid.IsWalkableInRegion(x, y, region)) return false;
                 if (x == x1 && y == y1) return true;
                 int e2 = err * 2;
