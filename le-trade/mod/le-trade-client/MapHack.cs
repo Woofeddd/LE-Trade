@@ -77,6 +77,8 @@ internal static class MapHack
         public bool MobPacks = true;
         public byte MobMinRarity;
         public bool RedStarLoot = true;
+        public bool ForceLargeMap;
+        public float LargeMapZoom = 1.0f;
         public string Hotkey = "F9";
         public ushort HotkeyVk = 0x78; // VK_F9
 
@@ -102,6 +104,8 @@ internal static class MapHack
         private const long ServerSnapshotStaleMs = 3500;
         private const long LootRefreshIntervalMs = 250;
         private const int MaxLootStars = 24;
+        private const float MinLargeMapZoom = 0.4f;
+        private const float MaxLargeMapZoom = 2.5f;
 
         private static readonly string[] RarityChoices = ["normal", "magic", "rare", "unique"];
         private static readonly string[] RarityLabels = ["Normal", "Magic", "Rare", "Unique"];
@@ -341,6 +345,8 @@ internal static class MapHack
                     MobPacks = ReadBool(raw, "mobPacks", defaultValue: true),
                     MobMinRarity = ParseRarity(ReadString(raw, "mobMinRarity", "normal")),
                     RedStarLoot = ReadBool(raw, "redStarLoot", defaultValue: true),
+                    ForceLargeMap = ReadBool(raw, "forceLargeMap", defaultValue: false),
+                    LargeMapZoom = ReadFloat(raw, "largeMapZoom", defaultValue: 1.0f, MinLargeMapZoom, MaxLargeMapZoom),
                     Hotkey = ReadString(raw, "hotkey", "F9"),
                 };
                 next.HotkeyVk = ParseVirtualKey(next.Hotkey, out string normalizedKey);
@@ -349,6 +355,8 @@ internal static class MapHack
                 SettingsSnapshot prev = _settings;
                 _settings = next;
                 _hotkeyInput = next.Hotkey;
+                _forceLargeMap = next.ForceLargeMap;
+                _largeMapZoom = next.LargeMapZoom;
 
                 if (prev.TraceTargetMask != next.TraceTargetMask || (!prev.TraceLines && next.TraceLines))
                 {
@@ -603,6 +611,10 @@ internal static class MapHack
             MapHackPath.ContourSegment[] contours = MapHackPath.ExtractContours(grid, (gx, gy) => SampleHeight(gx, gy, playerWz));
             _walkGrid = grid;
             _contours = contours;
+            // Targets refreshed before the grid was available could not be region-filtered yet; refresh and
+            // re-plan on this frame instead of briefly tracing into an unrelated walkable component.
+            _lastTargetRefreshMs = 0;
+            _lastPathLaunchMs = 0;
         }
 
         private float SampleHeight(float gx, float gy, float fallbackZ)
@@ -866,6 +878,8 @@ internal static class MapHack
                 }
             }
 
+            FilterTargetsToPlayerRegion(found, playerGx, playerGy);
+
             if (found.Count == 0)
             {
                 _targets = [];
@@ -888,6 +902,26 @@ internal static class MapHack
             var trimmed = new MapTarget[take];
             for (int i = 0; i < take; i++) trimmed[i] = found[i];
             _targets = trimmed;
+        }
+
+        /// <summary>
+        /// Keeps only key nodes reachable by walking from the player's own connected ground region. Some area
+        /// layers contain a second, independent walkable region; trace lines must never target its nodes.
+        /// </summary>
+        private void FilterTargetsToPlayerRegion(List<MapTarget> found, float playerGx, float playerGy)
+        {
+            MapHackPath.WalkGrid? grid = _walkGrid;
+            if (grid is null) return;
+
+            bool havePlayerRegion = grid.TryGetRegionAt(playerGx, playerGy, 8, out int playerRegion, out _, out _);
+            for (int i = found.Count - 1; i >= 0; i--)
+            {
+                MapTarget target = found[i];
+                bool sameRegion = havePlayerRegion
+                    && grid.TryGetRegionAt(target.Gx, target.Gy, 10, out int targetRegion, out _, out _)
+                    && targetRegion == playerRegion;
+                if (!sameRegion) found.RemoveAt(i);
+            }
         }
 
         private void RefreshRedStarLoot(float playerGx, float playerGy, float playerWz, long now)
@@ -1306,9 +1340,21 @@ internal static class MapHack
             }
 
             ui.SeparatorText("Large Overlay Map (Tab)");
-            ui.Checkbox("Force Large Map Overlay Mode", ref _forceLargeMap);
+            bool forceLargeMap = s.ForceLargeMap;
+            if (ui.Checkbox("Force Large Map Overlay Mode", ref forceLargeMap))
+            {
+                _context.Settings.SetRawValue("forceLargeMap", forceLargeMap);
+                ReloadSettings();
+            }
             ui.SetNextItemWidth(180f);
-            ui.SliderFloat("Large Map Zoom", ref _largeMapZoom, 0.4f, 2.5f, "%.2fx");
+            float largeMapZoom = s.LargeMapZoom;
+            if (ui.SliderFloat("Large Map Zoom", ref largeMapZoom, MinLargeMapZoom, MaxLargeMapZoom, "%.2fx"))
+            {
+                largeMapZoom = Math.Clamp(largeMapZoom, MinLargeMapZoom, MaxLargeMapZoom);
+                _largeMapZoom = largeMapZoom;
+                _context.Settings.SetRawValue("largeMapZoom", largeMapZoom);
+                ReloadSettings();
+            }
 
             ui.EndDisabled();
 
@@ -1361,6 +1407,8 @@ internal static class MapHack
                 w.WriteString("areaId", _areaId);
                 w.WriteNumber("tileHash", _areaTileHash);
                 w.WriteString("mode", _largeMapOpen ? "large_map" : "world");
+                w.WriteBoolean("forceLargeMap", s.ForceLargeMap);
+                w.WriteNumber("largeMapZoom", Math.Round(s.LargeMapZoom, 2));
                 w.WriteString("hotkey", s.Hotkey);
                 w.WriteNumber("contours", _contours.Length);
                 w.WriteNumber("targets", _targets.Length);
@@ -1396,6 +1444,9 @@ internal static class MapHack
             MobDisplay = src.MobDisplay,
             MobPacks = src.MobPacks,
             MobMinRarity = src.MobMinRarity,
+            RedStarLoot = src.RedStarLoot,
+            ForceLargeMap = src.ForceLargeMap,
+            LargeMapZoom = src.LargeMapZoom,
             Hotkey = src.Hotkey,
             HotkeyVk = src.HotkeyVk,
         };
@@ -1423,6 +1474,46 @@ internal static class MapHack
                 JsonElement je when je.ValueKind == JsonValueKind.String => je.GetString()?.Trim() ?? defaultValue,
                 _ => val.ToString()?.Trim() ?? defaultValue,
             };
+        }
+
+        private static float ReadFloat(
+            IReadOnlyDictionary<string, object?> raw,
+            string key,
+            float defaultValue,
+            float min,
+            float max)
+        {
+            if (!TryGetCaseInsensitive(raw, key, out object? val) || val is null) return defaultValue;
+
+            double parsed;
+            if (val is JsonElement je)
+            {
+                if (je.ValueKind == JsonValueKind.Number && je.TryGetDouble(out double number)) parsed = number;
+                else if (je.ValueKind == JsonValueKind.String
+                    && double.TryParse(je.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double textNumber))
+                {
+                    parsed = textNumber;
+                }
+                else return defaultValue;
+            }
+            else
+            {
+                parsed = val switch
+                {
+                    float f => f,
+                    double d => d,
+                    decimal m => (double)m,
+                    int i => i,
+                    long l => l,
+                    short s => s,
+                    byte b => b,
+                    string str when double.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out double textNumber) => textNumber,
+                    _ => double.NaN,
+                };
+            }
+
+            float value = (float)parsed;
+            return float.IsFinite(value) ? Math.Clamp(value, min, max) : defaultValue;
         }
 
         private static byte ReadTargetMask(IReadOnlyDictionary<string, object?> raw, string key)

@@ -38,8 +38,11 @@ internal static class MapHackPath
         public int Width { get; }
         public int Height { get; }
         public byte[] Walkable { get; }
+        /// <summary>Connected walkable region per coarse cell (0 = blocked); two regions never share a path.</summary>
+        public int[] Regions { get; }
+        public int RegionCount { get; }
 
-        public WalkGrid(string areaId, int fineWidth, int fineHeight, int step, int width, int height, byte[] walkable)
+        public WalkGrid(string areaId, int fineWidth, int fineHeight, int step, int width, int height, byte[] walkable, int[]? regions = null)
         {
             AreaId = areaId;
             FineWidth = fineWidth;
@@ -48,22 +51,58 @@ internal static class MapHackPath
             Width = width;
             Height = height;
             Walkable = walkable;
+            Regions = regions is not null && regions.Length == walkable.Length
+                ? regions
+                : LabelRegions(walkable, width, height, out _);
+            int maxRegion = 0;
+            for (int i = 0; i < Regions.Length; i++)
+            {
+                if (Regions[i] > maxRegion) maxRegion = Regions[i];
+            }
+            RegionCount = maxRegion;
         }
 
         public bool IsWalkable(int cx, int cy) =>
             (uint)cx < (uint)Width && (uint)cy < (uint)Height && Walkable[cy * Width + cx] != 0;
 
-        public bool TryFindNearestWalkable(int cx, int cy, int maxRadius, out int outX, out int outY)
+        public bool IsWalkableInRegion(int cx, int cy, int region) =>
+            (uint)cx < (uint)Width && (uint)cy < (uint)Height
+            && Walkable[cy * Width + cx] != 0
+            && Regions[cy * Width + cx] == region;
+
+        /// <summary>
+        /// Returns the connected region that owns a point, snapping within <paramref name="maxSnapRadius"/> coarse cells
+        /// when the point itself is blocked. Points outside the grid never snap onto an unrelated edge region.
+        /// </summary>
+        public bool TryGetRegionAt(float gx, float gy, int maxSnapRadius, out int region, out int outX, out int outY)
+        {
+            int cx = (int)MathF.Floor(gx / Step);
+            int cy = (int)MathF.Floor(gy / Step);
+            outX = 0;
+            outY = 0;
+            if ((uint)cx >= (uint)Width || (uint)cy >= (uint)Height
+                || !TryFindNearestWalkableCore(cx, cy, maxSnapRadius, 0, out outX, out outY))
+            {
+                region = 0;
+                return false;
+            }
+            region = Regions[outY * Width + outX];
+            return region != 0;
+        }
+
+        public bool TryFindNearestWalkable(int cx, int cy, int maxRadius, out int outX, out int outY) =>
+            TryFindNearestWalkableCore(cx, cy, maxRadius, 0, out outX, out outY);
+
+        private bool TryFindNearestWalkableCore(int cx, int cy, int maxRadius, int region, out int outX, out int outY)
         {
             cx = Math.Clamp(cx, 0, Math.Max(0, Width - 1));
             cy = Math.Clamp(cy, 0, Math.Max(0, Height - 1));
-            if (IsWalkable(cx, cy))
+            if (IsWalkable(cx, cy) && (region == 0 || Regions[cy * Width + cx] == region))
             {
                 outX = cx;
                 outY = cy;
                 return true;
             }
-
             for (int r = 1; r <= maxRadius; r++)
             {
                 int minX = Math.Max(0, cx - r);
@@ -72,13 +111,13 @@ internal static class MapHackPath
                 int maxY = Math.Min(Height - 1, cy + r);
                 for (int x = minX; x <= maxX; x++)
                 {
-                    if (IsWalkable(x, minY)) { outX = x; outY = minY; return true; }
-                    if (IsWalkable(x, maxY)) { outX = x; outY = maxY; return true; }
+                    if (IsWalkable(x, minY) && (region == 0 || Regions[minY * Width + x] == region)) { outX = x; outY = minY; return true; }
+                    if (IsWalkable(x, maxY) && (region == 0 || Regions[maxY * Width + x] == region)) { outX = x; outY = maxY; return true; }
                 }
                 for (int y = minY + 1; y < maxY; y++)
                 {
-                    if (IsWalkable(minX, y)) { outX = minX; outY = y; return true; }
-                    if (IsWalkable(maxX, y)) { outX = maxX; outY = y; return true; }
+                    if (IsWalkable(minX, y) && (region == 0 || Regions[y * Width + minX] == region)) { outX = minX; outY = y; return true; }
+                    if (IsWalkable(maxX, y) && (region == 0 || Regions[y * Width + maxX] == region)) { outX = maxX; outY = y; return true; }
                 }
             }
 
@@ -88,7 +127,12 @@ internal static class MapHackPath
         }
     }
 
-    /// <summary>Builds a 2x2 (or 4x4 for huge areas) downsampled walkability grid once per area.</summary>
+    /// <summary>
+    /// Builds a 2x2 (or 4x4 for huge areas) downsampled walkability grid once per area.
+    /// Connectivity is labelled on the fine ground grid first: a coarse cell that mixes fine regions, or that would
+    /// bridge two independent regions across a wall thinner than <c>Step</c>, is dropped. This prevents pathfinding
+    /// and trace lines from leaking into a second, unreachable map region on the same layer.
+    /// </summary>
     public static WalkGrid BuildWalkGrid(TerrainGridSnapshot snap)
     {
         int fw = snap.Info.Width;
@@ -97,11 +141,29 @@ internal static class MapHackPath
         int cw = Math.Max(1, (fw + step - 1) / step);
         int ch = Math.Max(1, (fh + step - 1) / step);
         byte[] walk = new byte[cw * ch];
+        int[] coarseRegion = new int[cw * ch];
 
         byte[] data = snap.Layer0WalkabilityBytes;
         int stride = snap.Info.RowStrideBytes;
         if (data.Length > 0 && stride > 0)
         {
+            // Fine-cell connectivity is the source of truth for what the player can actually walk between.
+            byte[] fineWalk = new byte[fw * fh];
+            for (int fy = 0; fy < fh; fy++)
+            {
+                int rowByte = fy * stride;
+                int rowFine = fy * fw;
+                for (int fx = 0; fx < fw; fx++)
+                {
+                    int bi = rowByte + (fx >> 1);
+                    if ((uint)bi >= (uint)data.Length) continue;
+                    byte packed = data[bi];
+                    byte nibble = (byte)((fx & 1) == 0 ? (packed & 0x0F) : ((packed >> 4) & 0x0F));
+                    if (nibble > 0) fineWalk[rowFine + fx] = 1;
+                }
+            }
+
+            int[] fineRegion = LabelRegions(fineWalk, fw, fh, out _);
             for (int cy = 0; cy < ch; cy++)
             {
                 int fy0 = cy * step;
@@ -111,25 +173,107 @@ internal static class MapHackPath
                 {
                     int fx0 = cx * step;
                     int fx1 = Math.Min(fw, fx0 + step);
-                    byte any = 0;
-                    for (int fy = fy0; fy < fy1 && any == 0; fy++)
+                    int onlyRegion = 0;
+                    bool mixed = false;
+                    for (int fy = fy0; fy < fy1 && !mixed; fy++)
                     {
-                        int rowByte = fy * stride;
+                        int rowFine = fy * fw;
                         for (int fx = fx0; fx < fx1; fx++)
                         {
-                            int bi = rowByte + (fx >> 1);
-                            if ((uint)bi >= (uint)data.Length) continue;
-                            byte packed = data[bi];
-                            byte nibble = (byte)((fx & 1) == 0 ? (packed & 0x0F) : ((packed >> 4) & 0x0F));
-                            if (nibble > 0) { any = 1; break; }
+                            int region = fineRegion[rowFine + fx];
+                            if (region == 0) continue;
+                            if (onlyRegion == 0) onlyRegion = region;
+                            else if (onlyRegion != region) { mixed = true; break; }
                         }
                     }
-                    walk[rowOff + cx] = any;
+                    if (onlyRegion != 0 && !mixed)
+                    {
+                        int index = rowOff + cx;
+                        walk[index] = 1;
+                        coarseRegion[index] = onlyRegion;
+                    }
                 }
+            }
+
+            // Two coarse cells from different fine regions must not touch (not even diagonally): A*'s smoothing and
+            // the marching-squares outline both use this binary grid too. Dropping the contact cells widens the wall
+            // by at most one coarse cell and keeps every surviving edge inside one fine region.
+            byte[] conflict = new byte[walk.Length];
+            for (int cy = 0; cy < ch; cy++)
+            {
+                for (int cx = 0; cx < cw; cx++)
+                {
+                    int index = cy * cw + cx;
+                    int region = coarseRegion[index];
+                    if (region == 0) continue;
+                    for (int dy = -1; dy <= 1 && conflict[index] == 0; dy++)
+                    {
+                        int ny = cy + dy;
+                        if ((uint)ny >= (uint)ch) continue;
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (dx == 0 && dy == 0) continue;
+                            int nx = cx + dx;
+                            if ((uint)nx >= (uint)cw) continue;
+                            int other = coarseRegion[ny * cw + nx];
+                            if (other != 0 && other != region)
+                            {
+                                conflict[index] = 1;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            for (int i = 0; i < walk.Length; i++)
+            {
+                if (conflict[i] == 0) continue;
+                walk[i] = 0;
+                coarseRegion[i] = 0;
             }
         }
 
-        return new WalkGrid(snap.AreaId, fw, fh, step, cw, ch, walk);
+        int[] coarseRegions = LabelRegions(walk, cw, ch, out _);
+        return new WalkGrid(snap.AreaId, fw, fh, step, cw, ch, walk, coarseRegions);
+    }
+
+    /// <summary>4-connected walkable-component labels (1-based; 0 is blocked or outside).</summary>
+    private static int[] LabelRegions(byte[] walk, int width, int height, out int regionCount)
+    {
+        int total = width * height;
+        int[] regions = new int[total];
+        if (total == 0) { regionCount = 0; return regions; }
+
+        int[] queue = new int[total];
+        int next = 0;
+        for (int start = 0; start < total; start++)
+        {
+            if (walk[start] == 0 || regions[start] != 0) continue;
+            next++;
+            regions[start] = next;
+            int head = 0;
+            int tail = 0;
+            queue[tail++] = start;
+            while (head < tail)
+            {
+                int cur = queue[head++];
+                int x = cur % width;
+                int y = cur / width;
+                if (x > 0) TryVisit(cur - 1);
+                if (x + 1 < width) TryVisit(cur + 1);
+                if (y > 0) TryVisit(cur - width);
+                if (y + 1 < height) TryVisit(cur + width);
+
+                void TryVisit(int nextIndex)
+                {
+                    if (walk[nextIndex] == 0 || regions[nextIndex] != 0) return;
+                    regions[nextIndex] = next;
+                    queue[tail++] = nextIndex;
+                }
+            }
+        }
+        regionCount = next;
+        return regions;
     }
 
     // Marching Squares edge pairs per 4-bit corner mask (bit0=TL, bit1=TR, bit2=BR, bit3=BL).
@@ -370,15 +514,13 @@ internal static class MapHackPath
             int h = grid.Height;
             int step = grid.Step;
 
-            int rawSx = (int)(startGx / step);
-            int rawSy = (int)(startGy / step);
-            int rawGx = (int)(goalGx / step);
-            int rawGy = (int)(goalGy / step);
-
-            if (!grid.TryFindNearestWalkable(rawSx, rawSy, 8, out int sx, out int sy) ||
-                !grid.TryFindNearestWalkable(rawGx, rawGy, 10, out int gx, out int gy))
+            // Resolve both endpoints to their own connected walkable region. A goal that belongs to a different
+            // region is not reachable by walking at all, so emit no trace instead of drawing a cross-wall fallback.
+            if (!grid.TryGetRegionAt(startGx, startGy, 8, out int startRegion, out int sx, out int sy) ||
+                !grid.TryGetRegionAt(goalGx, goalGy, 10, out int goalRegion, out int gx, out int gy) ||
+                goalRegion != startRegion)
             {
-                return StraightFallback(kind, label, startGx, startGy, startWz, goalGx, goalGy, goalWz);
+                return Unreachable(kind, label, goalGx, goalGy, goalWz);
             }
 
             if (sx == gx && sy == gy)
@@ -394,6 +536,7 @@ internal static class MapHackPath
             EnsureCapacity(total);
             int gen = _gen;
             byte[] walk = grid.Walkable;
+            int[] regions = grid.Regions;
 
             int startIdx = sy * w + sx;
             int goalIdx = gy * w + gx;
@@ -424,12 +567,15 @@ internal static class MapHackPath
                     int ny = cy + dy;
                     if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
                     int nIdx = ny * w + nx;
-                    if (walk[nIdx] == 0) continue;
+                    if (walk[nIdx] == 0 || regions[nIdx] != startRegion) continue;
 
                     // Prevent diagonal corner cutting through blocked orthogonal walls.
                     if (dx != 0 && dy != 0)
                     {
-                        if (walk[cy * w + nx] == 0 || walk[ny * w + cx] == 0) continue;
+                        int sideX = cy * w + nx;
+                        int sideY = ny * w + cx;
+                        if (walk[sideX] == 0 || walk[sideY] == 0
+                            || regions[sideX] != startRegion || regions[sideY] != startRegion) continue;
                     }
 
                     int tentativeG = curG + cost;
@@ -457,7 +603,7 @@ internal static class MapHackPath
             coarse.Reverse();
 
             // Line-of-sight shortcut smoothing removes staircase zigzags.
-            List<(int X, int Y)> smooth = SmoothPath(grid, coarse);
+            List<(int X, int Y)> smooth = SmoothPath(grid, coarse, startRegion);
 
             // Convert smoothed waypoints to fine grid + subdivide long spans (<= 22 fine cells) so 3D world projection
             // follows terrain elevation cleanly and avoids near-plane clip distortion on long straight hallways.
@@ -509,6 +655,9 @@ internal static class MapHackPath
                 new PathPoint(gx, gy, gx * GridToWorld, gy * GridToWorld, gz),
             ]);
 
+        private static TracePath Unreachable(MapTargetKind kind, string label, float gx, float gy, float gz) =>
+            new(kind, label, gx, gy, gz, Found: false, []);
+
         private static int Heuristic(int x0, int y0, int x1, int y1)
         {
             int dx = Math.Abs(x1 - x0);
@@ -516,7 +665,7 @@ internal static class MapHackPath
             return 10 * (dx + dy) - 6 * Math.Min(dx, dy);
         }
 
-        private static List<(int X, int Y)> SmoothPath(WalkGrid grid, List<(int X, int Y)> path)
+        private static List<(int X, int Y)> SmoothPath(WalkGrid grid, List<(int X, int Y)> path, int region)
         {
             if (path.Count <= 2) return path;
             var smoothed = new List<(int X, int Y)>(Math.Min(path.Count, 32)) { path[0] };
@@ -527,7 +676,7 @@ internal static class MapHackPath
                 // Walk backwards from the end so we take the longest clear shortcut immediately.
                 for (int probe = path.Count - 1; probe > anchor + 1; probe--)
                 {
-                    if (HasLineOfSight(grid, path[anchor].X, path[anchor].Y, path[probe].X, path[probe].Y))
+                    if (HasLineOfSight(grid, path[anchor].X, path[anchor].Y, path[probe].X, path[probe].Y, region))
                     {
                         furthest = probe;
                         break;
@@ -540,7 +689,7 @@ internal static class MapHackPath
         }
 
         /// <summary>Supercover Bresenham LOS check ensuring the straight ray stays strictly inside walkable cells.</summary>
-        private static bool HasLineOfSight(WalkGrid grid, int x0, int y0, int x1, int y1)
+        private static bool HasLineOfSight(WalkGrid grid, int x0, int y0, int x1, int y1, int region)
         {
             int dx = Math.Abs(x1 - x0);
             int dy = Math.Abs(y1 - y0);
@@ -552,7 +701,7 @@ internal static class MapHackPath
             int y = y0;
             while (true)
             {
-                if (!grid.IsWalkable(x, y)) return false;
+                if (!grid.IsWalkableInRegion(x, y, region)) return false;
                 if (x == x1 && y == y1) return true;
                 int e2 = err * 2;
                 int nextX = x;
@@ -562,7 +711,8 @@ internal static class MapHackPath
                 // Supercover guard when stepping diagonally.
                 if (nextX != x && nextY != y)
                 {
-                    if (!grid.IsWalkable(nextX, y) || !grid.IsWalkable(x, nextY)) return false;
+                    if (!grid.IsWalkableInRegion(nextX, y, region)
+                        || !grid.IsWalkableInRegion(x, nextY, region)) return false;
                 }
                 x = nextX;
                 y = nextY;
