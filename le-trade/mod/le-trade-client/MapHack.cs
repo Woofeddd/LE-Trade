@@ -77,6 +77,10 @@ internal static class MapHack
         public bool MobPacks = true;
         public byte MobMinRarity;
         public bool RedStarLoot = true;
+        public bool HideOnNativeUi = true;
+        public float MapOpacity = 100f;
+        public bool ForceLargeMap;
+        public float LargeMapZoom = 1.0f;
         public string Hotkey = "F9";
         public ushort HotkeyVk = 0x78; // VK_F9
 
@@ -101,10 +105,48 @@ internal static class MapHack
         private const long SettingsPollIntervalMs = 1000;
         private const long ServerSnapshotStaleMs = 3500;
         private const long LootRefreshIntervalMs = 250;
+        private const long NativeUiProbeIntervalMs = 100;
+        private const long NativeUiResumeDelayMs = 100;
+        private const float MinMapOpacity = 10f;
         private const int MaxLootStars = 24;
+        private const float MinLargeMapZoom = 0.4f;
+        private const float MaxLargeMapZoom = 2.5f;
+        private const double TerrainSliceBudgetMs = 0.35;
+        private const int MaxHeightCacheEntries = 32768;
+
+        // Native panels which cover the game world. The Tab world map (Minimap), HUD and chat are intentionally absent:
+        // MapHack is meant to draw alongside those. Other overlays (LE.trade price check/menu/settings) are not game panels.
+        private static readonly GamePanel[] NativeUiPanels =
+        [
+            GamePanel.PassiveTree,
+            GamePanel.AtlasPassiveTree,
+            GamePanel.Inventory,
+            GamePanel.Stash,
+            GamePanel.MapStash,
+            GamePanel.BlightStash,
+            GamePanel.GuildStash,
+            GamePanel.TradeStash,
+            GamePanel.CharacterSheet,
+            GamePanel.Vendor,
+            GamePanel.VendorBuy,
+            GamePanel.VendorSell,
+            GamePanel.NpcDialogue,
+            GamePanel.PlayerTrade,
+            GamePanel.TradeMarket,
+            GamePanel.CurrencyExchange,
+            GamePanel.MapDevice,
+            GamePanel.CraftingBench,
+            GamePanel.DynamicCraftingBench,
+            GamePanel.MapReceptacle,
+            GamePanel.EscapeMenu,
+            GamePanel.Cosmetics,
+            GamePanel.MercenaryEncounter,
+            GamePanel.DeathScreen,
+        ];
 
         private static readonly string[] RarityChoices = ["normal", "magic", "rare", "unique"];
         private static readonly string[] RarityLabels = ["Normal", "Magic", "Rare", "Unique"];
+        private static readonly Comparison<MapHackDraw.MobPoint> CompareMobById = static (a, b) => a.EntityId.CompareTo(b.EntityId);
         private static readonly (MapTargetKind Kind, string Key, string Label)[] TargetOptions =
         [
             (MapTargetKind.Waypoint, "waypoint", "Waypoint (yellow)"),
@@ -130,27 +172,56 @@ internal static class MapHack
         private MapHackPath.WalkGrid? _walkGrid;
         private MapHackPath.ContourSegment[] _contours = [];
         private long _nextTerrainRetryMs;
+        // First-time map geometry is built on a worker thread; only the native snapshot fetch and the
+        // per-segment height lookups (small time-budgeted slices) stay on the render thread.
+        private volatile TerrainBuildResult? _terrainBuildResult;
+        private CancellationTokenSource? _terrainJobCts;
+        private int _terrainJobRunning;
+        private int _terrainGeneration;
+        private MapHackPath.WalkGrid? _heightFillGrid;
+        private MapHackPath.ContourSegment[]? _heightFillContours;
+        private int _heightFillCursor;
+        private float _heightFillFallbackZ;
+
+        private sealed record TerrainBuildResult(int Generation, string AreaId, MapHackPath.WalkGrid Grid, MapHackPath.ContourSegment[] Contours);
 
         // Per-area caches to avoid repeated native queries.
         private readonly Dictionary<uint, bool> _hostileCache = [];
         private readonly Dictionary<uint, string> _displayNameCache = [];
         private readonly HashSet<uint> _deployedIds = [];
+        private readonly Dictionary<(float Gx, float Gy), float> _heightCache = [];
 
         // Targets & background A* paths.
         private MapTarget[] _targets = [];
         private volatile MapHackPath.TracePath[] _tracePaths = [];
         private readonly MapHackPath.AStarWorkspace _astar = new();
         private int _pathJobRunning;
+        private CancellationTokenSource? _pathJobCts;
+        private int _pathGeneration;
+        private bool _pathDirty = true;
         private float _lastPathPlayerGx = float.NaN;
         private float _lastPathPlayerGy = float.NaN;
         private long _lastPathLaunchMs;
         private long _lastTargetRefreshMs;
+
+        // Native UI occlusion: ScreenChanged only flags a re-probe; the renderer owns the debounced state below.
+        private volatile bool _nativeUiDirty = true;
+        private volatile bool _nativeUiHidden;
+        private GamePanel _nativeUiBlockingPanel;
+        private long _lastNativeUiProbeMs;
+        private long _nativeUiClearSinceMs;
 
         // Mobs & packs (refreshed every 100 ms, never clustered per frame).
         private readonly Dictionary<uint, MapHackDraw.MobPoint> _mobScratch = new(256);
         private readonly List<(MapHackDraw.MobPoint Mob, float DistSq)> _mobSortScratch = new(256);
         private MapHackDraw.MobPoint[] _mobs = [];
         private MapHackDraw.MobPack[] _packs = [];
+        private MapHackDraw.MobPoint[] _mobInput = [];
+        private MapHackDraw.MobPoint[] _mobInputScratch = [];
+        private int _mobInputCount;
+        private bool _lastMobBuildPacks;
+        private float _lastMobPlayerGx = float.NaN;
+        private float _lastMobPlayerGy = float.NaN;
         private long _lastMobRefreshMs;
 
         // Red Star loot: the filter's minimap-icon codes for "MinimapIcon 0|1|2 Red Star", asked from the game's own
@@ -194,6 +265,7 @@ internal static class MapHack
 
             _context.Settings.Changed += OnSettingsChanged;
             _overlay.PassthroughHotkeyPressed += OnHotkeyPressed;
+            _context.Game.Screens.ScreenChanged += OnScreenChanged;
             _context.Game.Lifecycle.AreaEntered += OnAreaEntered;
             _context.Game.Lifecycle.AreaLeft += OnAreaLeft;
             _context.Net.HandshakeCompleted += OnHandshakeCompleted;
@@ -203,6 +275,7 @@ internal static class MapHack
             _disposables.Add(_overlay.RegisterRenderer("le-trade-maphack", DrawOverlay, priority: 15, drawWhenHidden: true));
             _disposables.Add(_overlay.RegisterRenderer("le-trade.maphack.menu", DrawSettingsWindow, priority: 49, drawWhenHidden: false));
             _disposables.Add(_overlay.RegisterControlAction("le-trade-bridge", "maphack_status", HandleStatusAction));
+            _disposables.Add(_overlay.RegisterControlAction("le-trade-bridge", "maphack_perf", HandlePerfAction));
 
             SyncServerSubscription(force: false);
         }
@@ -218,6 +291,7 @@ internal static class MapHack
 
             _context.Settings.Changed -= OnSettingsChanged;
             _overlay.PassthroughHotkeyPressed -= OnHotkeyPressed;
+            _context.Game.Screens.ScreenChanged -= OnScreenChanged;
             _context.Game.Lifecycle.AreaEntered -= OnAreaEntered;
             _context.Game.Lifecycle.AreaLeft -= OnAreaLeft;
             _context.Net.HandshakeCompleted -= OnHandshakeCompleted;
@@ -232,6 +306,104 @@ internal static class MapHack
         }
 
         private void OnSettingsChanged() => ReloadSettings();
+        private void OnScreenChanged(ScreenChangedEventArgs _) => _nativeUiDirty = true;
+
+        private bool IsNativeUiCoveringMap()
+        {
+            var screens = _context.Game.Screens;
+            for (int i = 0; i < NativeUiPanels.Length; i++)
+            {
+                try
+                {
+                    if (screens.IsPanelOpen(NativeUiPanels[i]))
+                    {
+                        _nativeUiBlockingPanel = NativeUiPanels[i];
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // Ignore a transient UI teardown while changing areas or panels.
+                }
+            }
+            _nativeUiBlockingPanel = GamePanel.None;
+            return false;
+        }
+
+        /// <summary>
+        /// Hides MapHack while a listed native panel is open, then waits briefly after the last panel closes so
+        /// switching between inventory and stash does not flash stale targets. Hotkeys/settings still run above this.
+        /// </summary>
+        private bool ShouldHideForNativeUi(SettingsSnapshot s, long now)
+        {
+            if (!s.HideOnNativeUi)
+            {
+                if (_nativeUiHidden) ResumeAfterNativeUi();
+                _nativeUiDirty = true;
+                return false;
+            }
+
+            if (_nativeUiDirty || now - _lastNativeUiProbeMs >= NativeUiProbeIntervalMs)
+            {
+                _nativeUiDirty = false;
+                _lastNativeUiProbeMs = now;
+                if (IsNativeUiCoveringMap())
+                {
+                    _nativeUiClearSinceMs = 0;
+                    if (!_nativeUiHidden)
+                    {
+                        _nativeUiHidden = true;
+                        SyncServerSubscription(force: false);
+                    }
+                }
+                else if (_nativeUiHidden && _nativeUiClearSinceMs == 0)
+                {
+                    _nativeUiClearSinceMs = now;
+                }
+            }
+
+            if (!_nativeUiHidden) return false;
+            if (_nativeUiClearSinceMs != 0 && now - _nativeUiClearSinceMs >= NativeUiResumeDelayMs)
+            {
+                ResumeAfterNativeUi();
+                return false;
+            }
+            return true;
+        }
+
+        private void ResumeAfterNativeUi()
+        {
+            if (!_nativeUiHidden) return;
+            _nativeUiHidden = false;
+            _nativeUiClearSinceMs = 0;
+            _nativeUiDirty = true;
+            Interlocked.Increment(ref _pathGeneration);
+            try { _pathJobCts?.Cancel(); } catch { }
+
+            // Data collected before hiding may be stale. Force a fresh sample, and ignore any in-flight old path job.
+            _tracePaths = [];
+            _pathDirty = true;
+            _lastMobRefreshMs = 0;
+            _lastTargetRefreshMs = 0;
+            _lastLootRefreshMs = 0;
+            _lastPathLaunchMs = 0;
+            _lastPathPlayerGx = float.NaN;
+            _lastPathPlayerGy = float.NaN;
+            lock (_serverGate)
+            {
+                _serverSnapshot = null;
+                _serverSnapshotAtMs = 0;
+            }
+            SyncServerSubscription(force: false);
+        }
+
+        private void CancelInFlightPathJob()
+        {
+            if (Volatile.Read(ref _pathJobRunning) == 0) return;
+            Interlocked.Increment(ref _pathGeneration);
+            try { _pathJobCts?.Cancel(); } catch { }
+            MapHackPerf.CountPathJobCancelled();
+        }
 
         private void OnHotkeyPressed(ushort vk)
         {
@@ -251,12 +423,15 @@ internal static class MapHack
             if (!next)
             {
                 _tracePaths = [];
+                Interlocked.Increment(ref _pathGeneration);
+                try { _pathJobCts?.Cancel(); } catch { }
             }
             else
             {
                 _lastPathLaunchMs = 0;
                 _lastMobRefreshMs = 0;
                 _lastTargetRefreshMs = 0;
+                _pathDirty = true;
             }
 
             SyncServerSubscription(force: false);
@@ -284,11 +459,13 @@ internal static class MapHack
         private void OnServerMobsSnapshot(MapMobsSnapshot snapshot)
         {
             if (snapshot is null || string.IsNullOrEmpty(snapshot.AreaId)) return;
+            long t0 = Stopwatch.GetTimestamp();
             lock (_serverGate)
             {
                 _serverSnapshot = snapshot;
                 _serverSnapshotAtMs = Environment.TickCount64;
             }
+            MapHackPerf.Record(MapHackPerfStage.SnapshotIngest, t0);
         }
 
         private void InvalidateAreaState(string? keepAreaId = null)
@@ -299,12 +476,23 @@ internal static class MapHack
             _heightSign = 1f;
             _walkGrid = null;
             _contours = [];
+            Interlocked.Increment(ref _terrainGeneration);
+            try { _terrainJobCts?.Cancel(); } catch { }
+            _terrainBuildResult = null;
+            _heightFillGrid = null;
+            _heightFillContours = null;
+            _heightFillCursor = 0;
             _targets = [];
             _tracePaths = [];
+            Interlocked.Increment(ref _pathGeneration);
+            try { _pathJobCts?.Cancel(); } catch { }
+            _pathDirty = true;
             _mobs = [];
             _packs = [];
+            _mobInputCount = 0;
             _hostileCache.Clear();
             _displayNameCache.Clear();
+            _heightCache.Clear();
             _redStarCache.Clear();
             _loot = [];
             _lastLootRefreshMs = 0;
@@ -314,6 +502,7 @@ internal static class MapHack
             _lastTargetRefreshMs = 0;
             _lastMobRefreshMs = 0;
             _nextTerrainRetryMs = 0;
+            _nativeUiDirty = true;
             lock (_serverGate)
             {
                 if (keepAreaId is null
@@ -341,6 +530,10 @@ internal static class MapHack
                     MobPacks = ReadBool(raw, "mobPacks", defaultValue: true),
                     MobMinRarity = ParseRarity(ReadString(raw, "mobMinRarity", "normal")),
                     RedStarLoot = ReadBool(raw, "redStarLoot", defaultValue: true),
+                    HideOnNativeUi = ReadBool(raw, "hideOnNativeUi", defaultValue: true),
+                    MapOpacity = ReadFloat(raw, "mapOpacity", defaultValue: 100f, MinMapOpacity, 100f),
+                    ForceLargeMap = ReadBool(raw, "forceLargeMap", defaultValue: false),
+                    LargeMapZoom = ReadFloat(raw, "largeMapZoom", defaultValue: 1.0f, MinLargeMapZoom, MaxLargeMapZoom),
                     Hotkey = ReadString(raw, "hotkey", "F9"),
                 };
                 next.HotkeyVk = ParseVirtualKey(next.Hotkey, out string normalizedKey);
@@ -349,16 +542,26 @@ internal static class MapHack
                 SettingsSnapshot prev = _settings;
                 _settings = next;
                 _hotkeyInput = next.Hotkey;
+                _forceLargeMap = next.ForceLargeMap;
+                _largeMapZoom = next.LargeMapZoom;
 
                 if (prev.TraceTargetMask != next.TraceTargetMask || (!prev.TraceLines && next.TraceLines))
                 {
                     _lastTargetRefreshMs = 0;
                     _lastPathLaunchMs = 0;
+                    _pathDirty = true;
+                    if (prev.TraceTargetMask != next.TraceTargetMask) CancelInFlightPathJob();
+                }
+                if (prev.TraceLines && !next.TraceLines)
+                {
+                    _tracePaths = [];
+                    CancelInFlightPathJob();
                 }
                 if (prev.MobMinRarity != next.MobMinRarity || prev.MobPacks != next.MobPacks || prev.MobDisplay != next.MobDisplay)
                 {
                     _lastMobRefreshMs = 0;
                 }
+                if (prev.HideOnNativeUi != next.HideOnNativeUi) _nativeUiDirty = true;
                 if (prev.MapHack != next.MapHack || prev.MobDisplay != next.MobDisplay || prev.MobPacks != next.MobPacks)
                 {
                     SyncServerSubscription(force: false);
@@ -375,6 +578,7 @@ internal static class MapHack
             SettingsSnapshot s = _settings;
             bool want = !_disposed
                 && s.MapHack
+                && (!s.HideOnNativeUi || !_nativeUiHidden)
                 && (s.MobDisplay || s.MobPacks || (s.TraceLines && s.IsTargetEnabled(MapTargetKind.Boss)));
 
             if (!force && want == _serverSubscribed) return;
@@ -408,6 +612,7 @@ internal static class MapHack
         private void DrawOverlay(IOverlayDraw ui)
         {
             if (_disposed) return;
+            MapHackPerf.BeginFrame();
 
             SettingsSnapshot s = _settings;
             // Always register our toggle hotkey so F9 works even while MapHack is off.
@@ -429,6 +634,16 @@ internal static class MapHack
             }
 
             if (!_context.Game.Screens.IsInGame) return;
+
+            long uiDetectTs = Stopwatch.GetTimestamp();
+            try
+            {
+                if (ShouldHideForNativeUi(s, now)) return;
+            }
+            finally
+            {
+                MapHackPerf.Record(MapHackPerfStage.UiDetect, uiDetectTs);
+            }
 
             string currentArea = _context.Game.World.CurrentAreaId;
             if (string.IsNullOrEmpty(currentArea)) return;
@@ -459,10 +674,99 @@ internal static class MapHack
                 playerWy = playerGy * MapHackPath.GridToWorld;
             }
 
-            // Load terrain & extract contours ONCE per area (never per frame).
-            if (_walkGrid is null && now >= _nextTerrainRetryMs)
+            // First-time geometry: collect the native snapshot, then let the worker build the walk grid and
+            // extract contours; native height lookups are filled in small time-budgeted slices below.
+            PumpTerrainWork(currentArea, playerWz);
+
+            bool needMobs = s.MobDisplay || s.MobPacks || (s.TraceLines && s.IsTargetEnabled(MapTargetKind.Boss));
+            bool needTargets = s.TraceLines && s.TraceTargetMask != 0;
+            bool pathWanted = needTargets && _walkGrid is not null && _targets.Length > 0;
+
+            // Re-plan only for a valid move beyond the threshold, or after a target/terrain change (which sets _pathDirty).
+            if (pathWanted && !_pathDirty)
             {
+                float dpx = playerGx - _lastPathPlayerGx;
+                float dpy = playerGy - _lastPathPlayerGy;
+                bool movedFar = float.IsNaN(_lastPathPlayerGx)
+                    || (dpx * dpx + dpy * dpy >= PathRecomputeMoveCells * PathRecomputeMoveCells);
+                if (movedFar && float.IsFinite(playerGx) && float.IsFinite(playerGy)
+                    && _walkGrid!.TryGetRegionAt(playerGx, playerGy, 8, out _, out _, out _))
+                {
+                    _pathDirty = true;
+                }
+            }
+
+            // Unified scheduler: at most ONE heavy task runs per frame (the earliest overdue one), so the
+            // independent mobs / targets / loot / A* timers cannot pile onto the same draw frame.
+            int picked = 0;
+            long bestDue = long.MaxValue;
+            if (_walkGrid is null && _heightFillContours is null && _terrainBuildResult is null
+                && Volatile.Read(ref _terrainJobRunning) == 0 && now >= _nextTerrainRetryMs)
+            {
+                picked = 1;
+                bestDue = long.MinValue;
+            }
+            if (needMobs && now - _lastMobRefreshMs >= MobRefreshIntervalMs)
+            {
+                long due = _lastMobRefreshMs + MobRefreshIntervalMs;
+                if (due < bestDue) { picked = 2; bestDue = due; }
+            }
+            if (needTargets && now - _lastTargetRefreshMs >= TargetRefreshIntervalMs)
+            {
+                long due = _lastTargetRefreshMs + TargetRefreshIntervalMs;
+                if (due < bestDue) { picked = 3; bestDue = due; }
+            }
+            if (s.RedStarLoot && now - _lastLootRefreshMs >= LootRefreshIntervalMs)
+            {
+                long due = _lastLootRefreshMs + LootRefreshIntervalMs;
+                if (due < bestDue) { picked = 4; bestDue = due; }
+            }
+            if (pathWanted && _pathDirty && Volatile.Read(ref _pathJobRunning) == 0)
+            {
+                long due = now;
+                if (due < bestDue) { picked = 5; bestDue = due; }
+            }
+
+            if (picked != 0) MapHackPerf.MarkHeavyTask();
+            if (picked == 1)
+            {
+                long terrainTs = Stopwatch.GetTimestamp();
                 TryBuildAreaTerrain(currentArea, playerGx, playerGy, playerWz, now);
+                MapHackPerf.Record(MapHackPerfStage.TerrainParse, terrainTs);
+            }
+            else if (picked == 2)
+            {
+                _lastMobRefreshMs = now;
+                long mobTs = Stopwatch.GetTimestamp();
+                RefreshMobsAndPacks(currentArea, playerGx, playerGy, playerWz, s.MobMinRarity, s.MobPacks, now);
+                MapHackPerf.Record(MapHackPerfStage.Mobs, mobTs);
+            }
+            else if (picked == 3)
+            {
+                _lastTargetRefreshMs = now;
+                long targetTs = Stopwatch.GetTimestamp();
+                RefreshTargets(s.TraceTargetMask, playerGx, playerGy, playerWz);
+                MapHackPerf.Record(MapHackPerfStage.Targets, targetTs);
+            }
+            else if (picked == 4)
+            {
+                _lastLootRefreshMs = now;
+                long lootTs = Stopwatch.GetTimestamp();
+                RefreshRedStarLoot(playerGx, playerGy, playerWz, now);
+                MapHackPerf.Record(MapHackPerfStage.Loot, lootTs);
+            }
+            else if (picked == 5)
+            {
+                if (Interlocked.CompareExchange(ref _pathJobRunning, 1, 0) == 0)
+                {
+                    _pathDirty = false;
+                    _lastPathPlayerGx = playerGx;
+                    _lastPathPlayerGy = playerGy;
+                    _lastPathLaunchMs = now;
+                    long pathTs = Stopwatch.GetTimestamp();
+                    LaunchPathfindingTask(_walkGrid!, _targets, playerGx, playerGy, playerWz);
+                    MapHackPerf.Record(MapHackPerfStage.PathDispatch, pathTs);
+                }
             }
 
             // Probe Tab Large Map open state every 200 ms.
@@ -470,43 +774,6 @@ internal static class MapHack
             {
                 _lastLargeMapProbeMs = now;
                 _largeMapOpen = DetectLargeMapOpen();
-            }
-
-            // Refresh hostile mobs & pack clusters every 100 ms.
-            bool needMobs = s.MobDisplay || s.MobPacks || (s.TraceLines && s.IsTargetEnabled(MapTargetKind.Boss));
-            if (needMobs && now - _lastMobRefreshMs >= MobRefreshIntervalMs)
-            {
-                _lastMobRefreshMs = now;
-                RefreshMobsAndPacks(currentArea, playerGx, playerGy, playerWz, s.MobMinRarity, s.MobPacks, now);
-            }
-
-            // Refresh map targets every 500 ms.
-            if (s.TraceLines && s.TraceTargetMask != 0 && now - _lastTargetRefreshMs >= TargetRefreshIntervalMs)
-            {
-                _lastTargetRefreshMs = now;
-                RefreshTargets(s.TraceTargetMask, playerGx, playerGy, playerWz);
-            }
-
-            if (s.RedStarLoot && now - _lastLootRefreshMs >= LootRefreshIntervalMs)
-            {
-                _lastLootRefreshMs = now;
-                RefreshRedStarLoot(playerGx, playerGy, playerWz, now);
-            }
-
-            // Recompute A* trace lines on a background Task only when moved > 10 cells or >= 500 ms elapsed.
-            if (s.TraceLines && s.TraceTargetMask != 0 && _walkGrid is not null && _targets.Length > 0)
-            {
-                float dpx = playerGx - _lastPathPlayerGx;
-                float dpy = playerGy - _lastPathPlayerGy;
-                bool movedFar = float.IsNaN(_lastPathPlayerGx) || (dpx * dpx + dpy * dpy >= PathRecomputeMoveCells * PathRecomputeMoveCells);
-                bool timerDue = now - _lastPathLaunchMs >= PathRefreshIntervalMs;
-                if ((movedFar || timerDue) && Interlocked.CompareExchange(ref _pathJobRunning, 1, 0) == 0)
-                {
-                    _lastPathPlayerGx = playerGx;
-                    _lastPathPlayerGy = playerGy;
-                    _lastPathLaunchMs = now;
-                    LaunchPathfindingTask(_walkGrid, _targets, playerGx, playerGy, playerWz);
-                }
             }
 
             // Measure pure per-frame render work (target < 1 ms).
@@ -528,6 +795,7 @@ internal static class MapHack
 
             if (!proj.Valid) return;
 
+            MapHackDraw.SetOpacity(s.MapOpacity / 100f);
             ui.BeginScreenDraw(OverlayDrawLayer.Background);
             try
             {
@@ -570,11 +838,76 @@ internal static class MapHack
             }
 
             double ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            MapHackPerf.RecordMs(MapHackPerfStage.Draw, ms);
             _drawMsLast = ms;
             _drawMsAvg = _framesMeasured == 0 ? ms : (_drawMsAvg * 0.94 + ms * 0.06);
             if (ms > _drawMsPeak) _drawMsPeak = ms;
             _lastOverlayFps = ovState.Fps;
             _framesMeasured++;
+        }
+
+        /// <summary>
+        /// Picks up a finished background terrain build and fills contour endpoint heights in small fixed-budget
+        /// slices on the render thread (TryGetHeight is a native call that must stay on this thread).
+        /// </summary>
+        private void PumpTerrainWork(string areaId, float playerWz)
+        {
+            TerrainBuildResult? built = _terrainBuildResult;
+            if (built is not null)
+            {
+                _terrainBuildResult = null;
+                if (built.Generation == _terrainGeneration
+                    && string.Equals(built.AreaId, areaId, StringComparison.Ordinal)
+                    && _walkGrid is null && _heightFillContours is null)
+                {
+                    _heightFillGrid = built.Grid;
+                    _heightFillContours = built.Contours;
+                    _heightFillCursor = 0;
+                    _heightFillFallbackZ = playerWz;
+                }
+            }
+
+            if (_heightFillContours is { } contours && _heightFillGrid is { } grid)
+            {
+                long sliceTs = Stopwatch.GetTimestamp();
+                int cursor = _heightFillCursor;
+                int total = contours.Length * 2;
+                while (cursor < total)
+                {
+                    int index = cursor >> 1;
+                    if ((cursor & 1) == 0)
+                    {
+                        contours[index] = contours[index] with
+                        {
+                            Wz0 = SampleHeight(contours[index].Gx0, contours[index].Gy0, _heightFillFallbackZ),
+                        };
+                    }
+                    else
+                    {
+                        contours[index] = contours[index] with
+                        {
+                            Wz1 = SampleHeight(contours[index].Gx1, contours[index].Gy1, _heightFillFallbackZ),
+                        };
+                    }
+                    cursor++;
+                    if ((cursor & 63) == 0 && Stopwatch.GetElapsedTime(sliceTs).TotalMilliseconds >= TerrainSliceBudgetMs) break;
+                }
+                _heightFillCursor = cursor;
+                MapHackPerf.Record(MapHackPerfStage.TerrainSlice, sliceTs);
+                if (cursor >= total)
+                {
+                    _walkGrid = grid;
+                    _contours = contours;
+                    _heightFillGrid = null;
+                    _heightFillContours = null;
+                    _heightFillCursor = 0;
+                    // Targets refreshed before the grid was available could not be region-filtered yet; refresh and
+                    // re-plan instead of briefly tracing into an unrelated walkable component.
+                    _lastTargetRefreshMs = 0;
+                    _lastPathLaunchMs = 0;
+                    _pathDirty = true;
+                }
+            }
         }
 
         private void TryBuildAreaTerrain(string areaId, float playerGx, float playerGy, float playerWz, long now)
@@ -599,17 +932,55 @@ internal static class MapHack
             }
 
             _areaTileHash = snap.Info.TileHash;
-            MapHackPath.WalkGrid grid = MapHackPath.BuildWalkGrid(snap);
-            MapHackPath.ContourSegment[] contours = MapHackPath.ExtractContours(grid, (gx, gy) => SampleHeight(gx, gy, playerWz));
-            _walkGrid = grid;
-            _contours = contours;
+
+            // The snapshot owns copies of the walkability bytes; grid/contour computation is pure managed code
+            // and runs on a worker. Only the native snapshot read and the height lookups stay on the render thread.
+            int generation = _terrainGeneration;
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            _terrainJobCts = cts;
+            Volatile.Write(ref _terrainJobRunning, 1);
+            long backgroundTs = Stopwatch.GetTimestamp();
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    CancellationToken ct = cts.Token;
+                    ct.ThrowIfCancellationRequested();
+                    MapHackPath.WalkGrid grid = MapHackPath.BuildWalkGrid(snap, ct);
+                    ct.ThrowIfCancellationRequested();
+                    MapHackPath.ContourSegment[] contours = MapHackPath.ExtractContours(grid, ct);
+                    ct.ThrowIfCancellationRequested();
+                    _terrainBuildResult = new TerrainBuildResult(generation, areaId, grid, contours);
+                }
+                catch
+                {
+                    // Cancelled by an area change/unload. The renderer retries/rebuilds when the area is still current.
+                }
+                finally
+                {
+                    MapHackPerf.Record(MapHackPerfStage.TerrainBackground, backgroundTs);
+                    Volatile.Write(ref _terrainJobRunning, 0);
+                    cts.Dispose();
+                }
+            });
         }
 
         private float SampleHeight(float gx, float gy, float fallbackZ)
         {
+            if (_heightSignCalibrated && _heightCache.TryGetValue((gx, gy), out float cached))
+            {
+                MapHackPerf.CountHeightCacheHit();
+                return cached;
+            }
             if (_context.Game.Terrain.TryGetHeight(gx, gy, out float h, isGridCoords: true) && float.IsFinite(h))
             {
-                return h * _heightSign;
+                float z = h * _heightSign;
+                if (_heightSignCalibrated)
+                {
+                    if (_heightCache.Count >= MaxHeightCacheEntries) _heightCache.Clear();
+                    _heightCache[(gx, gy)] = z;
+                }
+                return z;
             }
             return fallbackZ;
         }
@@ -723,12 +1094,41 @@ internal static class MapHack
                 }
             }
 
-            if (_mobScratch.Count == 0)
+            int mobCount = _mobScratch.Count;
+            if (mobCount == 0)
             {
                 _mobs = [];
                 _packs = [];
+                _mobInputCount = 0;
+                _lastMobPlayerGx = playerGx;
+                _lastMobPlayerGy = playerGy;
                 return;
             }
+
+            // Reuse the previous sorted list and pack clusters when the (canonicalized) mob data, the pack
+            // switch and the player position are unchanged. This keeps the 100 ms refresh cheap while idle.
+            if (_mobInputScratch.Length < mobCount) _mobInputScratch = new MapHackDraw.MobPoint[mobCount];
+            int at = 0;
+            foreach (MapHackDraw.MobPoint m in _mobScratch.Values) _mobInputScratch[at++] = m;
+            _mobInputScratch.AsSpan(0, mobCount).Sort(CompareMobById);
+
+            bool same = mobCount == _mobInputCount
+                && buildPacks == _lastMobBuildPacks
+                && playerGx == _lastMobPlayerGx
+                && playerGy == _lastMobPlayerGy
+                && _mobInputScratch.AsSpan(0, mobCount).SequenceEqual(_mobInput.AsSpan(0, _mobInputCount));
+            if (same)
+            {
+                MapHackPerf.CountMobReuseHit();
+                return;
+            }
+
+            if (_mobInput.Length < mobCount) _mobInput = new MapHackDraw.MobPoint[mobCount];
+            _mobInputScratch.AsSpan(0, mobCount).CopyTo(_mobInput);
+            _mobInputCount = mobCount;
+            _lastMobBuildPacks = buildPacks;
+            _lastMobPlayerGx = playerGx;
+            _lastMobPlayerGy = playerGy;
 
             // Sort once on the 100 ms refresh: higher rarity first, then closest to player.
             _mobSortScratch.Clear();
@@ -866,10 +1266,17 @@ internal static class MapHack
                 }
             }
 
+            FilterTargetsToPlayerRegion(found, playerGx, playerGy);
+
             if (found.Count == 0)
             {
-                _targets = [];
-                _tracePaths = [];
+                if (_targets.Length != 0)
+                {
+                    _targets = [];
+                    _tracePaths = [];
+                    _pathDirty = true;
+                    CancelInFlightPathJob();
+                }
                 return;
             }
 
@@ -887,7 +1294,45 @@ internal static class MapHack
             int take = Math.Min(found.Count, MaxTraceTargets);
             var trimmed = new MapTarget[take];
             for (int i = 0; i < take; i++) trimmed[i] = found[i];
+            MapTarget[] previous = _targets;
             _targets = trimmed;
+            if (!TargetsEqual(previous, trimmed))
+            {
+                _pathDirty = true;
+                // The old plan was computed for a different target set: stop it instead of letting it overwrite
+                // the fresh plan's trace lines when it happens to finish later.
+                CancelInFlightPathJob();
+            }
+        }
+
+        private static bool TargetsEqual(MapTarget[] a, MapTarget[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (!a[i].Equals(b[i])) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Keeps only key nodes reachable by walking from the player's own connected ground region. Some area
+        /// layers contain a second, independent walkable region; trace lines must never target its nodes.
+        /// </summary>
+        private void FilterTargetsToPlayerRegion(List<MapTarget> found, float playerGx, float playerGy)
+        {
+            MapHackPath.WalkGrid? grid = _walkGrid;
+            if (grid is null) return;
+
+            bool havePlayerRegion = grid.TryGetRegionAt(playerGx, playerGy, 8, out int playerRegion, out _, out _);
+            for (int i = found.Count - 1; i >= 0; i--)
+            {
+                MapTarget target = found[i];
+                bool sameRegion = havePlayerRegion
+                    && grid.TryGetRegionAt(target.Gx, target.Gy, 10, out int targetRegion, out _, out _)
+                    && targetRegion == playerRegion;
+                if (!sameRegion) found.RemoveAt(i);
+            }
         }
 
         private void RefreshRedStarLoot(float playerGx, float playerGy, float playerWz, long now)
@@ -1150,9 +1595,15 @@ internal static class MapHack
             float playerGy,
             float playerWz)
         {
-            CancellationToken ct = _cts.Token;
+            CancellationTokenSource jobCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            _pathJobCts = jobCts;
+            CancellationToken ct = jobCts.Token;
             string expectedArea = grid.AreaId;
+            int expectedGeneration = _pathGeneration;
 
+            long jobStart = Stopwatch.GetTimestamp();
+            // No token on Task.Run: a job cancelled before it starts must still reach the finally block that
+            // clears _pathJobRunning; the body below observes the token at every expensive step instead.
             _ = Task.Run(() =>
             {
                 try
@@ -1180,10 +1631,13 @@ internal static class MapHack
                                 float d = MathF.Sqrt((x - startGx) * (x - startGx) + (y - startGy) * (y - startGy));
                                 float frac = Math.Clamp(d / totalDist, 0f, 1f);
                                 return startZ + (goalZ - startZ) * frac;
-                            });
+                            },
+                            ct);
                     }
 
-                    if (!ct.IsCancellationRequested && string.Equals(_areaId, expectedArea, StringComparison.Ordinal))
+                    if (!ct.IsCancellationRequested
+                        && Volatile.Read(ref _pathGeneration) == expectedGeneration
+                        && string.Equals(_areaId, expectedArea, StringComparison.Ordinal))
                     {
                         _tracePaths = results;
                     }
@@ -1194,9 +1648,12 @@ internal static class MapHack
                 }
                 finally
                 {
+                    MapHackPerf.Record(MapHackPerfStage.PathTask, jobStart);
+                    if (ReferenceEquals(_pathJobCts, jobCts)) _pathJobCts = null;
+                    jobCts.Dispose();
                     Volatile.Write(ref _pathJobRunning, 0);
                 }
-            }, ct);
+            });
         }
 
         private void DrawSettingsWindow(IOverlayDraw ui)
@@ -1224,6 +1681,22 @@ internal static class MapHack
 
             ui.SeparatorText("Overlay Layers");
             ui.BeginDisabled(!mapHack);
+
+            bool hideOnNativeUi = s.HideOnNativeUi;
+            if (ui.Checkbox("Hide While Native UI Is Open", ref hideOnNativeUi))
+            {
+                _context.Settings.SetRawValue("hideOnNativeUi", hideOnNativeUi);
+                ReloadSettings();
+                SyncServerSubscription(force: false);
+            }
+
+            float mapOpacity = s.MapOpacity;
+            if (ui.SliderFloat("Map Opacity", ref mapOpacity, MinMapOpacity, 100f, "%.0f%%"))
+            {
+                mapOpacity = Math.Clamp(mapOpacity, MinMapOpacity, 100f);
+                _context.Settings.SetRawValue("mapOpacity", mapOpacity);
+                ReloadSettings();
+            }
 
             bool reveal = s.Reveal;
             if (ui.Checkbox("Map Outline Reveal (Marching Squares)", ref reveal))
@@ -1306,9 +1779,21 @@ internal static class MapHack
             }
 
             ui.SeparatorText("Large Overlay Map (Tab)");
-            ui.Checkbox("Force Large Map Overlay Mode", ref _forceLargeMap);
+            bool forceLargeMap = s.ForceLargeMap;
+            if (ui.Checkbox("Force Large Map Overlay Mode", ref forceLargeMap))
+            {
+                _context.Settings.SetRawValue("forceLargeMap", forceLargeMap);
+                ReloadSettings();
+            }
             ui.SetNextItemWidth(180f);
-            ui.SliderFloat("Large Map Zoom", ref _largeMapZoom, 0.4f, 2.5f, "%.2fx");
+            float largeMapZoom = s.LargeMapZoom;
+            if (ui.SliderFloat("Large Map Zoom", ref largeMapZoom, MinLargeMapZoom, MaxLargeMapZoom, "%.2fx"))
+            {
+                largeMapZoom = Math.Clamp(largeMapZoom, MinLargeMapZoom, MaxLargeMapZoom);
+                _largeMapZoom = largeMapZoom;
+                _context.Settings.SetRawValue("largeMapZoom", largeMapZoom);
+                ReloadSettings();
+            }
 
             ui.EndDisabled();
 
@@ -1361,6 +1846,8 @@ internal static class MapHack
                 w.WriteString("areaId", _areaId);
                 w.WriteNumber("tileHash", _areaTileHash);
                 w.WriteString("mode", _largeMapOpen ? "large_map" : "world");
+                w.WriteBoolean("forceLargeMap", s.ForceLargeMap);
+                w.WriteNumber("largeMapZoom", Math.Round(s.LargeMapZoom, 2));
                 w.WriteString("hotkey", s.Hotkey);
                 w.WriteNumber("contours", _contours.Length);
                 w.WriteNumber("targets", _targets.Length);
@@ -1373,7 +1860,53 @@ internal static class MapHack
                 w.WriteNumber("drawMsLast", Math.Round(_drawMsLast, 3));
                 w.WriteNumber("drawMsAvg", Math.Round(_drawMsAvg, 3));
                 w.WriteNumber("drawMsPeak", Math.Round(_drawMsPeak, 3));
-                w.WriteNumber("fps", Math.Round(_lastOverlayFps, 1));
+            w.WriteNumber("fps", Math.Round(_lastOverlayFps, 1));
+            w.WriteBoolean("hiddenByNativeUi", _nativeUiHidden);
+            w.WriteString("nativeUiPanel", _nativeUiBlockingPanel.ToString());
+            w.WriteBoolean("hideOnNativeUi", s.HideOnNativeUi);
+            w.WriteNumber("mapOpacity", Math.Round(s.MapOpacity, 1));
+            w.WriteBoolean("serverSubscribed", _serverSubscribed);
+            w.WriteBoolean("pathJobRunning", Volatile.Read(ref _pathJobRunning) != 0);
+            w.WriteBoolean("pathDirty", _pathDirty);
+            w.WriteNumber("pathGeneration", Volatile.Read(ref _pathGeneration));
+            w.WriteBoolean("terrainReady", _walkGrid is not null);
+            w.WriteBoolean("terrainBuildRunning", Volatile.Read(ref _terrainJobRunning) != 0);
+            w.WriteBoolean("terrainHeightPending", _heightFillContours is not null);
+            w.WriteNumber("heightCache", _heightCache.Count);
+            w.WriteEndObject();
+            }
+            return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
+        }
+
+        private string HandlePerfAction(string? requestJson)
+        {
+            string cmd = (requestJson ?? string.Empty).Trim();
+            if (cmd.StartsWith("{", StringComparison.Ordinal))
+            {
+                try
+                {
+                    using JsonDocument doc = JsonDocument.Parse(cmd);
+                    if (doc.RootElement.TryGetProperty("cmd", out JsonElement el) && el.ValueKind == JsonValueKind.String)
+                    {
+                        cmd = el.GetString() ?? string.Empty;
+                    }
+                }
+                catch { }
+            }
+
+            if (string.Equals(cmd, "reset", StringComparison.OrdinalIgnoreCase))
+            {
+                MapHackPerf.Reset();
+                return "{\"ok\":true}";
+            }
+
+            using var ms = new MemoryStream(4096);
+            using (var w = new Utf8JsonWriter(ms))
+            {
+                w.WriteStartObject();
+                w.WriteString("action", "maphack_perf");
+                w.WritePropertyName("report");
+                MapHackPerf.WriteReport(w);
                 w.WriteEndObject();
             }
             return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
@@ -1396,6 +1929,11 @@ internal static class MapHack
             MobDisplay = src.MobDisplay,
             MobPacks = src.MobPacks,
             MobMinRarity = src.MobMinRarity,
+            RedStarLoot = src.RedStarLoot,
+            HideOnNativeUi = src.HideOnNativeUi,
+            MapOpacity = src.MapOpacity,
+            ForceLargeMap = src.ForceLargeMap,
+            LargeMapZoom = src.LargeMapZoom,
             Hotkey = src.Hotkey,
             HotkeyVk = src.HotkeyVk,
         };
@@ -1423,6 +1961,46 @@ internal static class MapHack
                 JsonElement je when je.ValueKind == JsonValueKind.String => je.GetString()?.Trim() ?? defaultValue,
                 _ => val.ToString()?.Trim() ?? defaultValue,
             };
+        }
+
+        private static float ReadFloat(
+            IReadOnlyDictionary<string, object?> raw,
+            string key,
+            float defaultValue,
+            float min,
+            float max)
+        {
+            if (!TryGetCaseInsensitive(raw, key, out object? val) || val is null) return defaultValue;
+
+            double parsed;
+            if (val is JsonElement je)
+            {
+                if (je.ValueKind == JsonValueKind.Number && je.TryGetDouble(out double number)) parsed = number;
+                else if (je.ValueKind == JsonValueKind.String
+                    && double.TryParse(je.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double textNumber))
+                {
+                    parsed = textNumber;
+                }
+                else return defaultValue;
+            }
+            else
+            {
+                parsed = val switch
+                {
+                    float f => f,
+                    double d => d,
+                    decimal m => (double)m,
+                    int i => i,
+                    long l => l,
+                    short s => s,
+                    byte b => b,
+                    string str when double.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out double textNumber) => textNumber,
+                    _ => double.NaN,
+                };
+            }
+
+            float value = (float)parsed;
+            return float.IsFinite(value) ? Math.Clamp(value, min, max) : defaultValue;
         }
 
         private static byte ReadTargetMask(IReadOnlyDictionary<string, object?> raw, string key)

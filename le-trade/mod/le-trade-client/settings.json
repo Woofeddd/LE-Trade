@@ -133,6 +133,56 @@
       },
       "applies": "live"
     },
+    "hideOnNativeUi": {
+      "type": "bool",
+      "default": true,
+      "label": "Hide While Native UI Is Open",
+      "description": "Temporarily hides the MapHack overlay while passive trees, inventory, stash, vendor and other native game panels cover the game. Restores it automatically when the last panel closes.",
+      "category": "General",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "mapOpacity": {
+      "type": "number",
+      "default": 100,
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "label": "Map Opacity",
+      "description": "Opacity of all MapHack map layers, from 10% (faint) to 100% (current appearance). Does not affect the settings window or other overlays.",
+      "category": "Map",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "forceLargeMap": {
+      "type": "bool",
+      "default": false,
+      "label": "Force Large Map Overlay Mode",
+      "description": "Always draw MapHack in the large overlay map layout, even when the large map is not open.",
+      "category": "Map",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
+    "largeMapZoom": {
+      "type": "number",
+      "default": 1.0,
+      "min": 0.4,
+      "max": 2.5,
+      "step": 0.05,
+      "label": "Large Map Zoom",
+      "description": "Scale of the large overlay map (0.40x to 2.50x).",
+      "category": "Map",
+      "when": {
+        "mapHack": true
+      },
+      "applies": "live"
+    },
     "hotkey": {
       "type": "string",
       "default": "F9",
