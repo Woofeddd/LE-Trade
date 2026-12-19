@@ -15,39 +15,106 @@ internal static class MapHackDraw
     public const int MaxPacksPerFrame = 40;
     public const float PackClusterRadiusCells = 30f;
 
-    // Color palette (Dear ImGui ABGR via OverlayColors.Rgba).
-    private static readonly uint ColContourWorld = OverlayColors.Rgba(110, 175, 235, 115);
-    private static readonly uint ColContourLarge = OverlayColors.Rgba(130, 185, 240, 175);
+    // Base palette (Dear ImGui ABGR via OverlayColors.Rgba). Map opacity scales only the alpha byte; RGB and the
+    // per-element relative transparency stay unchanged, so 100% reproduces the original appearance exactly.
+    private static readonly uint BaseContourWorld = OverlayColors.Rgba(110, 175, 235, 115);
+    private static readonly uint BaseContourLarge = OverlayColors.Rgba(130, 185, 240, 175);
+    private static readonly uint BaseTraceYellow = OverlayColors.Rgba(255, 224, 64, 240);
+    private static readonly uint BaseTraceYellowFallback = OverlayColors.Rgba(255, 224, 64, 175);
+    private static readonly uint BaseTracePurple = OverlayColors.Rgba(205, 115, 255, 240);
+    private static readonly uint BaseTracePurpleFallback = OverlayColors.Rgba(205, 115, 255, 175);
+    private static readonly uint BaseTraceShadow = OverlayColors.Rgba(10, 10, 14, 165);
+    private static readonly uint BaseTargetYellow = OverlayColors.Rgba(255, 226, 72, 255);
+    private static readonly uint BaseTargetPurple = OverlayColors.Rgba(212, 120, 255, 255);
+    private static readonly uint BaseTargetBoss = OverlayColors.Rgba(255, 92, 185, 255);
+    private static readonly uint BaseTargetRed = OverlayColors.Rgba(255, 60, 60, 255);
+    private static readonly uint BaseTargetCore = OverlayColors.Rgba(255, 246, 210, 255);
+    private static readonly uint BaseBadgeBg = OverlayColors.Rgba(14, 16, 22, 205);
+    private static readonly uint BaseMobNormal = OverlayColors.Rgba(242, 244, 248, 225);
+    private static readonly uint BaseMobMagic = OverlayColors.Rgba(96, 174, 255, 242);
+    private static readonly uint BaseMobRare = OverlayColors.Rgba(255, 224, 64, 250);
+    private static readonly uint BaseMobUnique = OverlayColors.Rgba(255, 132, 34, 255);
+    private static readonly uint BaseMobOutline = OverlayColors.Rgba(8, 10, 14, 210);
+    private static readonly uint BasePackNormalBorder = OverlayColors.Rgba(78, 210, 102, 235);
+    private static readonly uint BasePackNormalBg = OverlayColors.Rgba(16, 42, 20, 195);
+    private static readonly uint BasePackMagicBorder = OverlayColors.Rgba(94, 172, 255, 240);
+    private static readonly uint BasePackMagicBg = OverlayColors.Rgba(16, 30, 56, 200);
+    private static readonly uint BasePackRareBorder = OverlayColors.Rgba(255, 218, 64, 245);
+    private static readonly uint BasePackRareBg = OverlayColors.Rgba(48, 38, 10, 205);
+    private static readonly uint BasePackUniqueBorder = OverlayColors.Rgba(255, 96, 48, 250);
+    private static readonly uint BasePackUniqueBg = OverlayColors.Rgba(58, 18, 12, 215);
+    private static readonly uint BasePlayerDot = OverlayColors.Rgba(100, 255, 160, 250);
 
-    private static readonly uint ColTraceYellow = OverlayColors.Rgba(255, 224, 64, 240);
-    private static readonly uint ColTraceYellowFallback = OverlayColors.Rgba(255, 224, 64, 175);
-    private static readonly uint ColTracePurple = OverlayColors.Rgba(205, 115, 255, 240);
-    private static readonly uint ColTracePurpleFallback = OverlayColors.Rgba(205, 115, 255, 175);
-    private static readonly uint ColTraceShadow = OverlayColors.Rgba(10, 10, 14, 165);
+    private static float _opacity = 1f;
+    private static uint ColContourWorld = BaseContourWorld;
+    private static uint ColContourLarge = BaseContourLarge;
+    private static uint ColTraceYellow = BaseTraceYellow;
+    private static uint ColTraceYellowFallback = BaseTraceYellowFallback;
+    private static uint ColTracePurple = BaseTracePurple;
+    private static uint ColTracePurpleFallback = BaseTracePurpleFallback;
+    private static uint ColTraceShadow = BaseTraceShadow;
+    private static uint ColTargetYellow = BaseTargetYellow;
+    private static uint ColTargetPurple = BaseTargetPurple;
+    private static uint ColTargetBoss = BaseTargetBoss;
+    private static uint ColTargetRed = BaseTargetRed;
+    private static uint ColTargetCore = BaseTargetCore;
+    private static uint ColBadgeBg = BaseBadgeBg;
+    private static uint ColMobNormal = BaseMobNormal;
+    private static uint ColMobMagic = BaseMobMagic;
+    private static uint ColMobRare = BaseMobRare;
+    private static uint ColMobUnique = BaseMobUnique;
+    private static uint ColMobOutline = BaseMobOutline;
+    private static uint ColPackNormalBorder = BasePackNormalBorder;
+    private static uint ColPackNormalBg = BasePackNormalBg;
+    private static uint ColPackMagicBorder = BasePackMagicBorder;
+    private static uint ColPackMagicBg = BasePackMagicBg;
+    private static uint ColPackRareBorder = BasePackRareBorder;
+    private static uint ColPackRareBg = BasePackRareBg;
+    private static uint ColPackUniqueBorder = BasePackUniqueBorder;
+    private static uint ColPackUniqueBg = BasePackUniqueBg;
+    private static uint ColPlayerDot = BasePlayerDot;
 
-    private static readonly uint ColTargetYellow = OverlayColors.Rgba(255, 226, 72, 255);
-    private static readonly uint ColTargetPurple = OverlayColors.Rgba(212, 120, 255, 255);
-    private static readonly uint ColTargetBoss = OverlayColors.Rgba(255, 92, 185, 255);
-    private static readonly uint ColTargetRed = OverlayColors.Rgba(255, 60, 60, 255);
-    private static readonly uint ColTargetCore = OverlayColors.Rgba(255, 246, 210, 255);
-    private static readonly uint ColBadgeBg = OverlayColors.Rgba(14, 16, 22, 205);
+    /// <summary>Applies one map-wide opacity (0.1..1.0) to every MapHack screen-draw palette entry.</summary>
+    public static void SetOpacity(float opacity)
+    {
+        if (!float.IsFinite(opacity)) opacity = 1f;
+        opacity = Math.Clamp(opacity, 0.1f, 1f);
+        if (MathF.Abs(opacity - _opacity) < 0.0001f) return;
+        _opacity = opacity;
+        ColContourWorld = Fade(BaseContourWorld, opacity);
+        ColContourLarge = Fade(BaseContourLarge, opacity);
+        ColTraceYellow = Fade(BaseTraceYellow, opacity);
+        ColTraceYellowFallback = Fade(BaseTraceYellowFallback, opacity);
+        ColTracePurple = Fade(BaseTracePurple, opacity);
+        ColTracePurpleFallback = Fade(BaseTracePurpleFallback, opacity);
+        ColTraceShadow = Fade(BaseTraceShadow, opacity);
+        ColTargetYellow = Fade(BaseTargetYellow, opacity);
+        ColTargetPurple = Fade(BaseTargetPurple, opacity);
+        ColTargetBoss = Fade(BaseTargetBoss, opacity);
+        ColTargetRed = Fade(BaseTargetRed, opacity);
+        ColTargetCore = Fade(BaseTargetCore, opacity);
+        ColBadgeBg = Fade(BaseBadgeBg, opacity);
+        ColMobNormal = Fade(BaseMobNormal, opacity);
+        ColMobMagic = Fade(BaseMobMagic, opacity);
+        ColMobRare = Fade(BaseMobRare, opacity);
+        ColMobUnique = Fade(BaseMobUnique, opacity);
+        ColMobOutline = Fade(BaseMobOutline, opacity);
+        ColPackNormalBorder = Fade(BasePackNormalBorder, opacity);
+        ColPackNormalBg = Fade(BasePackNormalBg, opacity);
+        ColPackMagicBorder = Fade(BasePackMagicBorder, opacity);
+        ColPackMagicBg = Fade(BasePackMagicBg, opacity);
+        ColPackRareBorder = Fade(BasePackRareBorder, opacity);
+        ColPackRareBg = Fade(BasePackRareBg, opacity);
+        ColPackUniqueBorder = Fade(BasePackUniqueBorder, opacity);
+        ColPackUniqueBg = Fade(BasePackUniqueBg, opacity);
+        ColPlayerDot = Fade(BasePlayerDot, opacity);
+    }
 
-    private static readonly uint ColMobNormal = OverlayColors.Rgba(242, 244, 248, 225);
-    private static readonly uint ColMobMagic = OverlayColors.Rgba(96, 174, 255, 242);
-    private static readonly uint ColMobRare = OverlayColors.Rgba(255, 224, 64, 250);
-    private static readonly uint ColMobUnique = OverlayColors.Rgba(255, 132, 34, 255);
-    private static readonly uint ColMobOutline = OverlayColors.Rgba(8, 10, 14, 210);
-
-    private static readonly uint ColPackNormalBorder = OverlayColors.Rgba(78, 210, 102, 235);
-    private static readonly uint ColPackNormalBg = OverlayColors.Rgba(16, 42, 20, 195);
-    private static readonly uint ColPackMagicBorder = OverlayColors.Rgba(94, 172, 255, 240);
-    private static readonly uint ColPackMagicBg = OverlayColors.Rgba(16, 30, 56, 200);
-    private static readonly uint ColPackRareBorder = OverlayColors.Rgba(255, 218, 64, 245);
-    private static readonly uint ColPackRareBg = OverlayColors.Rgba(48, 38, 10, 205);
-    private static readonly uint ColPackUniqueBorder = OverlayColors.Rgba(255, 96, 48, 250);
-    private static readonly uint ColPackUniqueBg = OverlayColors.Rgba(58, 18, 12, 215);
-
-    private static readonly uint ColPlayerDot = OverlayColors.Rgba(100, 255, 160, 250);
+    private static uint Fade(uint color, float opacity)
+    {
+        float alpha = ((color >> 24) & 0xFFu) * opacity + 0.5f;
+        return (color & 0x00FFFFFFu) | ((uint)Math.Min(alpha, 255f) << 24);
+    }
 
     public readonly record struct MobPoint(
         uint EntityId,

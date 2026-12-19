@@ -77,6 +77,8 @@ internal static class MapHack
         public bool MobPacks = true;
         public byte MobMinRarity;
         public bool RedStarLoot = true;
+        public bool HideOnNativeUi = true;
+        public float MapOpacity = 100f;
         public bool ForceLargeMap;
         public float LargeMapZoom = 1.0f;
         public string Hotkey = "F9";
@@ -103,9 +105,42 @@ internal static class MapHack
         private const long SettingsPollIntervalMs = 1000;
         private const long ServerSnapshotStaleMs = 3500;
         private const long LootRefreshIntervalMs = 250;
+        private const long NativeUiProbeIntervalMs = 100;
+        private const long NativeUiResumeDelayMs = 100;
+        private const float MinMapOpacity = 10f;
         private const int MaxLootStars = 24;
         private const float MinLargeMapZoom = 0.4f;
         private const float MaxLargeMapZoom = 2.5f;
+
+        // Native panels which cover the game world. The Tab world map (Minimap), HUD and chat are intentionally absent:
+        // MapHack is meant to draw alongside those. Other overlays (LE.trade price check/menu/settings) are not game panels.
+        private static readonly GamePanel[] NativeUiPanels =
+        [
+            GamePanel.PassiveTree,
+            GamePanel.AtlasPassiveTree,
+            GamePanel.Inventory,
+            GamePanel.Stash,
+            GamePanel.MapStash,
+            GamePanel.BlightStash,
+            GamePanel.GuildStash,
+            GamePanel.TradeStash,
+            GamePanel.CharacterSheet,
+            GamePanel.Vendor,
+            GamePanel.VendorBuy,
+            GamePanel.VendorSell,
+            GamePanel.NpcDialogue,
+            GamePanel.PlayerTrade,
+            GamePanel.TradeMarket,
+            GamePanel.CurrencyExchange,
+            GamePanel.MapDevice,
+            GamePanel.CraftingBench,
+            GamePanel.DynamicCraftingBench,
+            GamePanel.MapReceptacle,
+            GamePanel.EscapeMenu,
+            GamePanel.Cosmetics,
+            GamePanel.MercenaryEncounter,
+            GamePanel.DeathScreen,
+        ];
 
         private static readonly string[] RarityChoices = ["normal", "magic", "rare", "unique"];
         private static readonly string[] RarityLabels = ["Normal", "Magic", "Rare", "Unique"];
@@ -145,10 +180,18 @@ internal static class MapHack
         private volatile MapHackPath.TracePath[] _tracePaths = [];
         private readonly MapHackPath.AStarWorkspace _astar = new();
         private int _pathJobRunning;
+        private int _pathGeneration;
         private float _lastPathPlayerGx = float.NaN;
         private float _lastPathPlayerGy = float.NaN;
         private long _lastPathLaunchMs;
         private long _lastTargetRefreshMs;
+
+        // Native UI occlusion: ScreenChanged only flags a re-probe; the renderer owns the debounced state below.
+        private volatile bool _nativeUiDirty = true;
+        private volatile bool _nativeUiHidden;
+        private GamePanel _nativeUiBlockingPanel;
+        private long _lastNativeUiProbeMs;
+        private long _nativeUiClearSinceMs;
 
         // Mobs & packs (refreshed every 100 ms, never clustered per frame).
         private readonly Dictionary<uint, MapHackDraw.MobPoint> _mobScratch = new(256);
@@ -198,6 +241,7 @@ internal static class MapHack
 
             _context.Settings.Changed += OnSettingsChanged;
             _overlay.PassthroughHotkeyPressed += OnHotkeyPressed;
+            _context.Game.Screens.ScreenChanged += OnScreenChanged;
             _context.Game.Lifecycle.AreaEntered += OnAreaEntered;
             _context.Game.Lifecycle.AreaLeft += OnAreaLeft;
             _context.Net.HandshakeCompleted += OnHandshakeCompleted;
@@ -222,6 +266,7 @@ internal static class MapHack
 
             _context.Settings.Changed -= OnSettingsChanged;
             _overlay.PassthroughHotkeyPressed -= OnHotkeyPressed;
+            _context.Game.Screens.ScreenChanged -= OnScreenChanged;
             _context.Game.Lifecycle.AreaEntered -= OnAreaEntered;
             _context.Game.Lifecycle.AreaLeft -= OnAreaLeft;
             _context.Net.HandshakeCompleted -= OnHandshakeCompleted;
@@ -236,6 +281,94 @@ internal static class MapHack
         }
 
         private void OnSettingsChanged() => ReloadSettings();
+        private void OnScreenChanged(ScreenChangedEventArgs _) => _nativeUiDirty = true;
+
+        private bool IsNativeUiCoveringMap()
+        {
+            var screens = _context.Game.Screens;
+            for (int i = 0; i < NativeUiPanels.Length; i++)
+            {
+                try
+                {
+                    if (screens.IsPanelOpen(NativeUiPanels[i]))
+                    {
+                        _nativeUiBlockingPanel = NativeUiPanels[i];
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // Ignore a transient UI teardown while changing areas or panels.
+                }
+            }
+            _nativeUiBlockingPanel = GamePanel.None;
+            return false;
+        }
+
+        /// <summary>
+        /// Hides MapHack while a listed native panel is open, then waits briefly after the last panel closes so
+        /// switching between inventory and stash does not flash stale targets. Hotkeys/settings still run above this.
+        /// </summary>
+        private bool ShouldHideForNativeUi(SettingsSnapshot s, long now)
+        {
+            if (!s.HideOnNativeUi)
+            {
+                if (_nativeUiHidden) ResumeAfterNativeUi();
+                _nativeUiDirty = true;
+                return false;
+            }
+
+            if (_nativeUiDirty || now - _lastNativeUiProbeMs >= NativeUiProbeIntervalMs)
+            {
+                _nativeUiDirty = false;
+                _lastNativeUiProbeMs = now;
+                if (IsNativeUiCoveringMap())
+                {
+                    _nativeUiClearSinceMs = 0;
+                    if (!_nativeUiHidden)
+                    {
+                        _nativeUiHidden = true;
+                        SyncServerSubscription(force: false);
+                    }
+                }
+                else if (_nativeUiHidden && _nativeUiClearSinceMs == 0)
+                {
+                    _nativeUiClearSinceMs = now;
+                }
+            }
+
+            if (!_nativeUiHidden) return false;
+            if (_nativeUiClearSinceMs != 0 && now - _nativeUiClearSinceMs >= NativeUiResumeDelayMs)
+            {
+                ResumeAfterNativeUi();
+                return false;
+            }
+            return true;
+        }
+
+        private void ResumeAfterNativeUi()
+        {
+            if (!_nativeUiHidden) return;
+            _nativeUiHidden = false;
+            _nativeUiClearSinceMs = 0;
+            _nativeUiDirty = true;
+            Interlocked.Increment(ref _pathGeneration);
+
+            // Data collected before hiding may be stale. Force a fresh sample, and ignore any in-flight old path job.
+            _tracePaths = [];
+            _lastMobRefreshMs = 0;
+            _lastTargetRefreshMs = 0;
+            _lastLootRefreshMs = 0;
+            _lastPathLaunchMs = 0;
+            _lastPathPlayerGx = float.NaN;
+            _lastPathPlayerGy = float.NaN;
+            lock (_serverGate)
+            {
+                _serverSnapshot = null;
+                _serverSnapshotAtMs = 0;
+            }
+            SyncServerSubscription(force: false);
+        }
 
         private void OnHotkeyPressed(ushort vk)
         {
@@ -305,6 +438,7 @@ internal static class MapHack
             _contours = [];
             _targets = [];
             _tracePaths = [];
+            Interlocked.Increment(ref _pathGeneration);
             _mobs = [];
             _packs = [];
             _hostileCache.Clear();
@@ -318,6 +452,7 @@ internal static class MapHack
             _lastTargetRefreshMs = 0;
             _lastMobRefreshMs = 0;
             _nextTerrainRetryMs = 0;
+            _nativeUiDirty = true;
             lock (_serverGate)
             {
                 if (keepAreaId is null
@@ -345,6 +480,8 @@ internal static class MapHack
                     MobPacks = ReadBool(raw, "mobPacks", defaultValue: true),
                     MobMinRarity = ParseRarity(ReadString(raw, "mobMinRarity", "normal")),
                     RedStarLoot = ReadBool(raw, "redStarLoot", defaultValue: true),
+                    HideOnNativeUi = ReadBool(raw, "hideOnNativeUi", defaultValue: true),
+                    MapOpacity = ReadFloat(raw, "mapOpacity", defaultValue: 100f, MinMapOpacity, 100f),
                     ForceLargeMap = ReadBool(raw, "forceLargeMap", defaultValue: false),
                     LargeMapZoom = ReadFloat(raw, "largeMapZoom", defaultValue: 1.0f, MinLargeMapZoom, MaxLargeMapZoom),
                     Hotkey = ReadString(raw, "hotkey", "F9"),
@@ -367,6 +504,7 @@ internal static class MapHack
                 {
                     _lastMobRefreshMs = 0;
                 }
+                if (prev.HideOnNativeUi != next.HideOnNativeUi) _nativeUiDirty = true;
                 if (prev.MapHack != next.MapHack || prev.MobDisplay != next.MobDisplay || prev.MobPacks != next.MobPacks)
                 {
                     SyncServerSubscription(force: false);
@@ -383,6 +521,7 @@ internal static class MapHack
             SettingsSnapshot s = _settings;
             bool want = !_disposed
                 && s.MapHack
+                && (!s.HideOnNativeUi || !_nativeUiHidden)
                 && (s.MobDisplay || s.MobPacks || (s.TraceLines && s.IsTargetEnabled(MapTargetKind.Boss)));
 
             if (!force && want == _serverSubscribed) return;
@@ -437,6 +576,8 @@ internal static class MapHack
             }
 
             if (!_context.Game.Screens.IsInGame) return;
+
+            if (ShouldHideForNativeUi(s, now)) return;
 
             string currentArea = _context.Game.World.CurrentAreaId;
             if (string.IsNullOrEmpty(currentArea)) return;
@@ -536,6 +677,7 @@ internal static class MapHack
 
             if (!proj.Valid) return;
 
+            MapHackDraw.SetOpacity(s.MapOpacity / 100f);
             ui.BeginScreenDraw(OverlayDrawLayer.Background);
             try
             {
@@ -1186,6 +1328,7 @@ internal static class MapHack
         {
             CancellationToken ct = _cts.Token;
             string expectedArea = grid.AreaId;
+            int expectedGeneration = _pathGeneration;
 
             _ = Task.Run(() =>
             {
@@ -1217,7 +1360,9 @@ internal static class MapHack
                             });
                     }
 
-                    if (!ct.IsCancellationRequested && string.Equals(_areaId, expectedArea, StringComparison.Ordinal))
+                    if (!ct.IsCancellationRequested
+                        && Volatile.Read(ref _pathGeneration) == expectedGeneration
+                        && string.Equals(_areaId, expectedArea, StringComparison.Ordinal))
                     {
                         _tracePaths = results;
                     }
@@ -1258,6 +1403,22 @@ internal static class MapHack
 
             ui.SeparatorText("Overlay Layers");
             ui.BeginDisabled(!mapHack);
+
+            bool hideOnNativeUi = s.HideOnNativeUi;
+            if (ui.Checkbox("Hide While Native UI Is Open", ref hideOnNativeUi))
+            {
+                _context.Settings.SetRawValue("hideOnNativeUi", hideOnNativeUi);
+                ReloadSettings();
+                SyncServerSubscription(force: false);
+            }
+
+            float mapOpacity = s.MapOpacity;
+            if (ui.SliderFloat("Map Opacity", ref mapOpacity, MinMapOpacity, 100f, "%.0f%%"))
+            {
+                mapOpacity = Math.Clamp(mapOpacity, MinMapOpacity, 100f);
+                _context.Settings.SetRawValue("mapOpacity", mapOpacity);
+                ReloadSettings();
+            }
 
             bool reveal = s.Reveal;
             if (ui.Checkbox("Map Outline Reveal (Marching Squares)", ref reveal))
@@ -1421,8 +1582,12 @@ internal static class MapHack
                 w.WriteNumber("drawMsLast", Math.Round(_drawMsLast, 3));
                 w.WriteNumber("drawMsAvg", Math.Round(_drawMsAvg, 3));
                 w.WriteNumber("drawMsPeak", Math.Round(_drawMsPeak, 3));
-                w.WriteNumber("fps", Math.Round(_lastOverlayFps, 1));
-                w.WriteEndObject();
+            w.WriteNumber("fps", Math.Round(_lastOverlayFps, 1));
+            w.WriteBoolean("hiddenByNativeUi", _nativeUiHidden);
+            w.WriteString("nativeUiPanel", _nativeUiBlockingPanel.ToString());
+            w.WriteBoolean("hideOnNativeUi", s.HideOnNativeUi);
+            w.WriteNumber("mapOpacity", Math.Round(s.MapOpacity, 1));
+            w.WriteEndObject();
             }
             return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
         }
@@ -1445,6 +1610,8 @@ internal static class MapHack
             MobPacks = src.MobPacks,
             MobMinRarity = src.MobMinRarity,
             RedStarLoot = src.RedStarLoot,
+            HideOnNativeUi = src.HideOnNativeUi,
+            MapOpacity = src.MapOpacity,
             ForceLargeMap = src.ForceLargeMap,
             LargeMapZoom = src.LargeMapZoom,
             Hotkey = src.Hotkey,
