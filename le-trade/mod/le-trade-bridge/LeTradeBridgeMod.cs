@@ -17,24 +17,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     /// <summary>The version of the request, reply and event files; LE.trade reads it from <c>loaded.json</c>.</summary>
     const int Protocol = 1;
 
-    /// <summary>The LECE client half reads its switches (the MapHack's) from Client\Mods\le-trade-bridge\settings.json, which a
-    /// Waypoint install does not write: the release carries it as client-settings.json here, copied over before the client
-    /// starts (the client folder is replaced on each install).</summary>
-    static void CopyClientSettings(IModContext mod)
-    {
-        string source = Path.Combine(mod.Folder, "client-settings.json");
-        string clientMod = Path.Combine(GameServer.Core.ServerConfig.ClientFolder, "Mods", mod.Manifest.Id);
-        if (!File.Exists(source) || !Directory.Exists(clientMod)) return;
-        string target = Path.Combine(clientMod, "settings.json");
-        try
-        {
-            if (File.Exists(target) && File.ReadAllText(target) == File.ReadAllText(source)) return;
-            File.Copy(source, target, true);
-            mod.Log($"client settings copied to {target}");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"client settings not copied: {e.Message}"); }
-    }
-
     static readonly string[] Actions = ["ping", "sold", "travel", "handin", "bossjobs", "aurabot", "stashtab"];
 
     static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
@@ -59,7 +41,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     ServiceDesk _desk = null!;
     StashShop _shop = null!;
     AuraBots _bots = null!;
-    MapMobs? _mapMobs;
     bool _disposed;
     bool _serverEnsured;
 
@@ -133,7 +114,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"writing {Loaded} failed: {e.Message}"); }
         // The client's own Trade Market rate limit (Client\Game.patched.exe, before the client starts).
         mod.Log(ClientRateLimit.Apply(_choices.ClientRateLimitOff));
-        CopyClientSettings(mod);
         string id = mod.Manifest.Id;
         // Not "/trade": the client keeps that one for itself (it never reaches the server).
         GameEvents.Command(id, "letrade", "/letrade (opens LE.trade); /letrade time, day <n> [fresh], speed <x>, pause, resume, time reset, rebuild, reset confirm", OpenTrade);
@@ -168,8 +148,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         GameEvents.EnterMessages.Add(id, _bots.OnEnter);
         GameEvents.AreaPopulated.Add(id, _bots.OnAreaPopulated);
         GameEvents.Drops.Add(id, _bots.OnDrops);
-        // Phase 2 MapHack: broadcasts whole-area hostile monster positions over LECE 0x02C9/0x02CA slot 0xA0 only when subscribed.
-        _mapMobs = new MapMobs(mod);
         // Faustus's Currency Exchange at LE.trade's 3.29 economy (needs the LE.trade server, so only with autostart).
         if (_choices.FaustusExchange && _choices.Autostart) _exchange = new FaustusExchange(mod, () => _choices.Port);
         _scan = new Timer(_ => Scan(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(250));
@@ -288,7 +266,6 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
     {
         lock (_scanning) _disposed = true;
         _exchange?.Dispose();
-        _mapMobs?.Dispose();
         _bots?.Dispose();
         using (var stopped = new ManualResetEvent(false))
             if (_scan?.Dispose(stopped) == true) stopped.WaitOne(TimeSpan.FromSeconds(2));

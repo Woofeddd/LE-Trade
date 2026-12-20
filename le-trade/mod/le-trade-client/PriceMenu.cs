@@ -45,7 +45,6 @@ public sealed class PriceMenu : IClientMod
         _overlay.PassthroughHotkeyPressed += OnHotkey;
         context.TrackDisposable(_overlay.RegisterRenderer("le-trade.prices", Window, priority: 50, drawWhenHidden: true));
         _priceCheck = new PriceCheckWindow(context);
-        MapHack.Load(context);
         Autoprice.Load(context);
         _ = Reload();
     }
@@ -53,7 +52,6 @@ public sealed class PriceMenu : IClientMod
     public void Unload()
     {
         _priceCheck?.Dispose();
-        MapHack.Unload();
         if (_overlay is not null) _overlay.PassthroughHotkeyPressed -= OnHotkey;
         _http.Dispose();
         _rebuildHttp.Dispose();
