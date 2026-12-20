@@ -40,12 +40,10 @@ try {
 finally { Pop-Location }
 
 # The LECE client half as Waypoint installs it (mod.json nativeClient): le-trade-bridge.Client.dll at the zip's root goes
-# to Client\Mods\le-trade-bridge\ (a client\ folder would be the default payloadDir, where a DLL fails validation);
-# client-settings.json stays beside the bridge, which copies it to the client. No game tables in the zip: the client
-# half builds Autoprice's from the player's own client at game start (Autoprice.cs); a shipped table crashed 0.4.2.
+# to Client\Mods\le-trade-bridge\ (a client\ folder would be the default payloadDir, where a DLL fails validation).
+# No game tables in the zip: the client half builds Autoprice's from the player's own client at game start (Autoprice.cs); a shipped table crashed 0.4.2.
 if (Test-Path (Join-Path $modOut 'client\le-trade-bridge.Client.dll')) {
     Copy-Item (Join-Path $modOut 'client\le-trade-bridge.Client.dll') $modOut
-    Copy-Item (Join-Path $modOut 'client\settings.json') (Join-Path $modOut 'client-settings.json')
 }
 
 $modZip = Join-Path $Out "le-trade-bridge-$($mod.version).zip"
@@ -54,7 +52,7 @@ Step 'compressing ...'
 # Windows' own tar (bsdtar) writes standard zip paths (/); PowerShell 5.1's Compress-Archive writes "\", which only
 # Explorer unpacks as folders.
 # The LECE client half only when it was built (the LECE SDK was there).
-$client = @(if (Test-Path (Join-Path $modOut 'le-trade-bridge.Client.dll')) { 'le-trade-bridge.Client.dll', 'client-settings.json' })
+$client = @(if (Test-Path (Join-Path $modOut 'le-trade-bridge.Client.dll')) { 'le-trade-bridge.Client.dll' })
 & "$env:SystemRoot\System32\tar.exe" -a -c -f $modZip -C $modOut --exclude '*.map' le-trade-bridge.dll mod.json settings.json server @client
 Check 'mod zip'
 $modSha = (Get-FileHash $modZip -Algorithm SHA256).Hash.ToLowerInvariant()

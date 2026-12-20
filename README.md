@@ -17,7 +17,7 @@ The Russian game names and mod lines come from [Awakened PoE Trade](https://gith
 | **Mod** | `le-trade-bridge` (LE.trade Bridge) |
 | **Release** | 0.4.9 (public test) |
 | **Needs** | LocalExile `0.9.1-beta` (`4069a1d2c`), game client 3.29.3c or 3.29.3d |
-| **Optional** | LECE (LocalExile Client Extender, built against 1.8.1) for the price check (Ctrl+D), the price menu (F8) and the map overlay (F9) |
+| **Optional** | LECE (LocalExile Client Extender, built against 1.8.1) for the price check (Ctrl+D) and the price menu (F8) |
 | **Internet** | none at runtime: everything runs locally |
 
 > **Back up your LocalExile folder before installing**, and please report what you run into.
@@ -32,7 +32,7 @@ The Russian game names and mod lines come from [Awakened PoE Trade](https://gith
    offers new versions when they are released.
 4. Start the game. LE.trade starts with it; open `http://localhost:3100/` or type `/letrade` in game chat.
 
-For the in-game features (F8, F9) turn LECE on in **Waypoint -> Settings -> LECE** first, then install or
+For the in-game features (Ctrl+D, F8) turn LECE on in **Waypoint -> Settings -> LECE** first, then install or
 update LE.trade Bridge.
 
 ### By hand
@@ -82,9 +82,6 @@ setting "Client rate limit off" off and start the game once. Market data stays i
 
 - **Price check (Ctrl+D)** over an item: Fair Value, mods as filters, cheapest offers, price trend, in a window beside the
   mouse. Esc or moving the mouse away closes it, Ctrl+Alt+D keeps it open. Both keys can be changed in LECE.
-- **Map overlay (F9):** map outline, dotted trace lines to waypoints, checkpoints, exits, objectives and bosses,
-  monsters by rarity and packs with their size, and a red star on every ground item your item filter marks with a
-  Red Star minimap icon. Off by default; switches in LECE's mod menu.
 - **Autoprice** as the first entry of Set Item Price: LE.trade prices the item for you (see Known limitations).
 - **Price menu (F8):** price factors per item class or item, with the average listing price now and with the factor,
   and a Rebuild market button.
@@ -118,7 +115,6 @@ What changed in each version: the notes of the [releases](../../releases).
 - **Performance:** Low end / Normal / High end / Maximum / Custom. Low end for weak CPUs or little RAM, Maximum for 200,000 items plus maps.
 - **Faustus Currency Exchange** (on), **Reachable on the LAN** (off), **Port** (3100).
 - **Client rate limit off** (on): see [the client patch](CLIENT-PATCH.md).
-- Map overlay switches: LECE's mod menu in game.
 
 ## Known limitations
 
@@ -126,7 +122,7 @@ What changed in each version: the notes of the [releases](../../releases).
   are not.
 - **One client patch:** "Client rate limit off" changes 5 bytes of LocalExile's own client copy
   `Client\Game.patched.exe` to turn off the client's Trade Market rate limit ([details](CLIENT-PATCH.md)).
-- **LECE features** (Ctrl+D, F8, F9) need LECE and a Waypoint install.
+- **LECE features** (Ctrl+D, F8) need LECE and a Waypoint install.
 - **Autoprice needs a second game start:** the client half (LECE) writes the "Autoprice" entry of Set Item Price into
   `Client\Mods\le-trade-bridge\files\data\` at game start, built from the client's own tables (no new rows, so no
   start crash as in 0.4.2). The game reads its tables before mods load, so the entry shows from the next start on, and
