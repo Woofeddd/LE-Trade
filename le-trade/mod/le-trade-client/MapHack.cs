@@ -106,6 +106,11 @@ internal static class MapHack
         private const long SettingsPollIntervalMs = 1000;
         private const long ServerSnapshotStaleMs = 3500;
         private const long LootRefreshIntervalMs = 250;
+        private const long MaxMobRefreshIntervalMs = 4000;
+        private const long MaxTargetRefreshIntervalMs = 6000;
+        private const long MaxLootRefreshIntervalMs = 3000;
+        private const double SlowRefreshThresholdMs = 8.0;
+        private const double SlowRefreshBackoffFactor = 32.0;
         private const long NativeUiProbeIntervalMs = 100;
         private const long NativeUiResumeDelayMs = 100;
         private const float MinMapOpacity = 10f;
@@ -206,6 +211,9 @@ internal static class MapHack
         private float _lastPathPlayerGy = float.NaN;
         private long _lastPathLaunchMs;
         private long _lastTargetRefreshMs;
+        private long _mobRefreshIntervalMs = MobRefreshIntervalMs;
+        private long _targetRefreshIntervalMs = TargetRefreshIntervalMs;
+        private long _lootRefreshIntervalMs = LootRefreshIntervalMs;
 
         // Native UI occlusion: ScreenChanged only flags a re-probe; the renderer owns the debounced state below.
         private volatile bool _nativeUiDirty = true;
@@ -389,6 +397,7 @@ internal static class MapHack
             _lastMobRefreshMs = 0;
             _lastTargetRefreshMs = 0;
             _lastLootRefreshMs = 0;
+            ResetAdaptiveRefreshIntervals();
             _lastPathLaunchMs = 0;
             _lastPathPlayerGx = float.NaN;
             _lastPathPlayerGy = float.NaN;
@@ -434,6 +443,7 @@ internal static class MapHack
                 _lastPathLaunchMs = 0;
                 _lastMobRefreshMs = 0;
                 _lastTargetRefreshMs = 0;
+                ResetAdaptiveRefreshIntervals();
                 _pathDirty = true;
             }
 
@@ -506,6 +516,7 @@ internal static class MapHack
             _lastPathLaunchMs = 0;
             _lastTargetRefreshMs = 0;
             _lastMobRefreshMs = 0;
+            ResetAdaptiveRefreshIntervals();
             _nextTerrainRetryMs = 0;
             _nativeUiDirty = true;
             lock (_serverGate)
@@ -553,6 +564,7 @@ internal static class MapHack
                 if (prev.TraceTargetMask != next.TraceTargetMask || (!prev.TraceLines && next.TraceLines))
                 {
                     _lastTargetRefreshMs = 0;
+                    _targetRefreshIntervalMs = TargetRefreshIntervalMs;
                     _lastPathLaunchMs = 0;
                     _pathDirty = true;
                     if (prev.TraceTargetMask != next.TraceTargetMask) CancelInFlightPathJob();
@@ -565,8 +577,11 @@ internal static class MapHack
                 if (prev.MobMinRarity != next.MobMinRarity || prev.MobPacks != next.MobPacks || prev.MobDisplay != next.MobDisplay)
                 {
                     _lastMobRefreshMs = 0;
+                    _mobRefreshIntervalMs = MobRefreshIntervalMs;
                 }
+                if (prev.RedStarLoot != next.RedStarLoot) _lootRefreshIntervalMs = LootRefreshIntervalMs;
                 if (prev.HideOnNativeUi != next.HideOnNativeUi) _nativeUiDirty = true;
+                if (prev.MapHack != next.MapHack) ResetAdaptiveRefreshIntervals();
                 if (prev.MapHack != next.MapHack || prev.MobDisplay != next.MobDisplay || prev.MobPacks != next.MobPacks)
                 {
                     SyncServerSubscription(force: false);
@@ -711,19 +726,19 @@ internal static class MapHack
                 picked = 1;
                 bestDue = long.MinValue;
             }
-            if (needMobs && now - _lastMobRefreshMs >= MobRefreshIntervalMs)
+            if (needMobs && now - _lastMobRefreshMs >= _mobRefreshIntervalMs)
             {
-                long due = _lastMobRefreshMs + MobRefreshIntervalMs;
+                long due = _lastMobRefreshMs + _mobRefreshIntervalMs;
                 if (due < bestDue) { picked = 2; bestDue = due; }
             }
-            if (needTargets && now - _lastTargetRefreshMs >= TargetRefreshIntervalMs)
+            if (needTargets && now - _lastTargetRefreshMs >= _targetRefreshIntervalMs)
             {
-                long due = _lastTargetRefreshMs + TargetRefreshIntervalMs;
+                long due = _lastTargetRefreshMs + _targetRefreshIntervalMs;
                 if (due < bestDue) { picked = 3; bestDue = due; }
             }
-            if (s.RedStarLoot && now - _lastLootRefreshMs >= LootRefreshIntervalMs)
+            if (s.RedStarLoot && now - _lastLootRefreshMs >= _lootRefreshIntervalMs)
             {
-                long due = _lastLootRefreshMs + LootRefreshIntervalMs;
+                long due = _lastLootRefreshMs + _lootRefreshIntervalMs;
                 if (due < bestDue) { picked = 4; bestDue = due; }
             }
             if (pathWanted && _pathDirty && Volatile.Read(ref _pathJobRunning) == 0)
@@ -745,6 +760,8 @@ internal static class MapHack
                 long mobTs = Stopwatch.GetTimestamp();
                 RefreshMobsAndPacks(currentArea, playerGx, playerGy, playerWz, s.MobMinRarity, s.MobPacks, now);
                 MapHackPerf.Record(MapHackPerfStage.Mobs, mobTs);
+                AdaptRefreshInterval(ref _mobRefreshIntervalMs, MobRefreshIntervalMs, MaxMobRefreshIntervalMs,
+                    Stopwatch.GetElapsedTime(mobTs).TotalMilliseconds);
             }
             else if (picked == 3)
             {
@@ -752,6 +769,8 @@ internal static class MapHack
                 long targetTs = Stopwatch.GetTimestamp();
                 RefreshTargets(s.TraceTargetMask, playerGx, playerGy, playerWz);
                 MapHackPerf.Record(MapHackPerfStage.Targets, targetTs);
+                AdaptRefreshInterval(ref _targetRefreshIntervalMs, TargetRefreshIntervalMs, MaxTargetRefreshIntervalMs,
+                    Stopwatch.GetElapsedTime(targetTs).TotalMilliseconds);
             }
             else if (picked == 4)
             {
@@ -759,6 +778,8 @@ internal static class MapHack
                 long lootTs = Stopwatch.GetTimestamp();
                 RefreshRedStarLoot(playerGx, playerGy, playerWz, now);
                 MapHackPerf.Record(MapHackPerfStage.Loot, lootTs);
+                AdaptRefreshInterval(ref _lootRefreshIntervalMs, LootRefreshIntervalMs, MaxLootRefreshIntervalMs,
+                    Stopwatch.GetElapsedTime(lootTs).TotalMilliseconds);
             }
             else if (picked == 5)
             {
@@ -849,6 +870,33 @@ internal static class MapHack
             if (ms > _drawMsPeak) _drawMsPeak = ms;
             _lastOverlayFps = ovState.Fps;
             _framesMeasured++;
+        }
+
+        private void ResetAdaptiveRefreshIntervals()
+        {
+            _mobRefreshIntervalMs = MobRefreshIntervalMs;
+            _targetRefreshIntervalMs = TargetRefreshIntervalMs;
+            _lootRefreshIntervalMs = LootRefreshIntervalMs;
+        }
+
+        // A native query that runs long enough to miss frames is retried less often. Keep the backoff while
+        // work is still expensive and halve it after a genuinely fast call, so a single cheap sample does not
+        // immediately put the overlay back into a frame-by-frame query storm.
+        private static void AdaptRefreshInterval(
+            ref long intervalMs,
+            long baseIntervalMs,
+            long maxIntervalMs,
+            double elapsedMs)
+        {
+            if (elapsedMs >= SlowRefreshThresholdMs)
+            {
+                long neededMs = (long)Math.Ceiling(elapsedMs * SlowRefreshBackoffFactor);
+                intervalMs = Math.Max(intervalMs, Math.Clamp(neededMs, baseIntervalMs, maxIntervalMs));
+            }
+            else if (intervalMs > baseIntervalMs)
+            {
+                intervalMs = Math.Max(baseIntervalMs, baseIntervalMs + (intervalMs - baseIntervalMs) / 2);
+            }
         }
 
         /// <summary>
@@ -1314,6 +1362,7 @@ internal static class MapHack
             try { _pathJobCts?.Cancel(); } catch { }
             _pathDirty = true;
             _lastTargetRefreshMs = 0;
+            _targetRefreshIntervalMs = TargetRefreshIntervalMs;
             _lastPathLaunchMs = 0;
             _lastPathPlayerGx = float.NaN;
             _lastPathPlayerGy = float.NaN;
@@ -1995,6 +2044,9 @@ internal static class MapHack
             w.WriteBoolean("pathJobRunning", Volatile.Read(ref _pathJobRunning) != 0);
             w.WriteBoolean("pathDirty", _pathDirty);
             w.WriteNumber("pathGeneration", Volatile.Read(ref _pathGeneration));
+            w.WriteNumber("mobRefreshMs", _mobRefreshIntervalMs);
+            w.WriteNumber("targetRefreshMs", _targetRefreshIntervalMs);
+            w.WriteNumber("lootRefreshMs", _lootRefreshIntervalMs);
             w.WriteBoolean("terrainReady", _walkGrid is not null);
             w.WriteBoolean("terrainBuildRunning", Volatile.Read(ref _terrainJobRunning) != 0);
             w.WriteBoolean("terrainHeightPending", _heightFillContours is not null);
