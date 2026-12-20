@@ -127,7 +127,9 @@ sealed partial class MerchantShops(IModContext mod, PriceNotes notes, MerchantSa
         catch (InvalidOperationException) { return; } // SSF, refused by the stash itself
         KeepNotes(player, trade);
         // Sales LE.trade carried out since the last look (phase B): tell this client before reading the tab again.
-        await sales.Deliver(player, trade, key);
+        // Only in town or a hideout: the same push in a map crashed the client (0xC0000005, player report 2026-12-20).
+        // The notices stay queued on disk until then; the sale itself is already done.
+        if (InTown(player) || HideoutCatalog.ByArea(player.Layout.Hash) is not null) await sales.Deliver(player, trade, key);
         var catalog = ItemsFor(player);
         await AutoPrice(player, trade, key, catalog);
         var items = new JsonArray();

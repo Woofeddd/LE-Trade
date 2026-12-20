@@ -63,6 +63,19 @@ test('advanced Ctrl+Alt+C: headers with names and tiers, roll ranges stripped', 
   assert.equal(r.kind, 'item'); assert.ok(r.fairValueChaos! > 0); assert.equal(r.approximate, false)
 })
 
+test('advanced text without "(implicit)": Eldritch implicits stay implicit, influence flags are no mods', () => {
+  const text = ['Item Class: Body Armours', 'Rarity: Rare', 'Armageddon Cloak', 'Twilight Regalia'].join('\n') + SEP + 'Item Level: 84' + SEP +
+    ['{ Searing Exarch Implicit Modifier (Grand) — Caster, Curse }', '9% increased Effect of your Curses',
+      '{ Eater of Worlds Implicit Modifier (Grand) — Physical, Chaos }', '11% of Physical Damage from Hits taken as Chaos Damage'].join('\n') + SEP +
+    ['{ Prefix Modifier "Indomitable" (Tier: 3) — Defences, Energy Shield }', '85(80-91)% increased Energy Shield',
+      '{ Master Crafted Suffix Modifier "of Craft" (Rank: 2) — Physical }', '3% additional Physical Damage Reduction',
+      'Searing Exarch Item', 'Eater of Worlds Item'].join('\n')
+  const p = parseItemText(text)!
+  assert.deepEqual(p.groups.map(g => g.section), ['implicit', 'implicit', 'explicit', 'explicit'])
+  assert.deepEqual(p.groups.at(-1)!.lines, ['3% additional Physical Damage Reduction'])
+  assert.ok(!p.modLines.includes('Searing Exarch Item'))
+})
+
 test('generated rares survive the advanced text round trip (>= 90 % exact)', () => {
   const rng = new Rng(11)
   const phase = { ...(phaseTable.phases as Phase[])[3], qualityBias: 0 }

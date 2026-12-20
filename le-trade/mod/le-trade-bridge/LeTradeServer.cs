@@ -116,6 +116,8 @@ sealed class LeTradeServer
         var tuned = _choices.Effective;
         // Server memory limit (Performance profile or Custom): Node's heap cap, before the script.
         if (tuned.MemoryLimitMb > 0) info.ArgumentList.Add(FormattableString.Invariant($"--max-old-space-size={tuned.MemoryLimitMb}"));
+        // node:sqlite is behind this flag before Node 22.13 (players with Node 22.12 got ERR_UNKNOWN_BUILTIN_MODULE); newer Node ignores it.
+        info.ArgumentList.Add("--experimental-sqlite");
         info.ArgumentList.Add(_bundle);
         string here = Path.GetFullPath(".");
         info.Environment["LE_BRIDGE"] = "localexile";

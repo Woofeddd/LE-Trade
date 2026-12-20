@@ -57,6 +57,18 @@ function header(line: string): Omit<TextGroup, 'lines' | 'section'> & { section?
   }
 }
 
+const isFlag = (l: string) => l === 'Corrupted' || l === 'Mirrored' || l === 'Split' || l === 'Unidentified' || l === 'Fractured Item'
+  || l === 'Synthesised Item' || l in INFLUENCE_FLAG || l === 'Searing Exarch Item' || l === 'Eater of Worlds Item' || l === 'Unmodifiable'
+function setFlag(out: ParsedText, l: string) {
+  if (l === 'Corrupted') out.corrupted = true
+  else if (l === 'Mirrored') out.mirrored = true
+  else if (l === 'Split') out.split = true
+  else if (l === 'Unidentified') out.identified = false
+  else if (l === 'Fractured Item') out.fractured = true
+  else if (l === 'Synthesised Item') out.synthesised = true
+  else if (INFLUENCE_FLAG[l]) out.influences.push(INFLUENCE_FLAG[l])
+}
+
 export function parseItemText(raw: string): ParsedText | null {
   const lines = raw.replace(/\r/g, '').split('\n').map(l => l.trim())
   const blocks: string[][] = [[]]
@@ -82,19 +94,7 @@ export function parseItemText(raw: string): ParsedText | null {
     if (first.startsWith('Note: ')) { out.note = first.slice(6); continue }
     if (first.startsWith('Stack Size: ')) { const [s, m] = first.slice(12).replace(/[,.\s]/g, '').split('/').map(Number); out.stack = { size: s || 1, max: m || 1 }; continue }
     // Single-line flags at the end of the text.
-    if (b.every(l => l === 'Corrupted' || l === 'Mirrored' || l === 'Split' || l === 'Unidentified' || l === 'Fractured Item' || l === 'Synthesised Item'
-      || l in INFLUENCE_FLAG || l === 'Searing Exarch Item' || l === 'Eater of Worlds Item' || l === 'Unmodifiable')) {
-      for (const l of b) {
-        if (l === 'Corrupted') out.corrupted = true
-        else if (l === 'Mirrored') out.mirrored = true
-        else if (l === 'Split') out.split = true
-        else if (l === 'Unidentified') out.identified = false
-        else if (l === 'Fractured Item') out.fractured = true
-        else if (l === 'Synthesised Item') out.synthesised = true
-        else if (INFLUENCE_FLAG[l]) out.influences.push(INFLUENCE_FLAG[l])
-      }
-      continue
-    }
+    if (b.every(isFlag)) { for (const l of b) setFlag(out, l); continue }
     // Properties (before the item level): quality, gem level, map tier.
     if (!afterIlvl || b.every(l => /^[A-Z][A-Za-z ]+: /.test(l) && !MARK.test(l))) {
       for (const l of b) {
@@ -110,10 +110,13 @@ export function parseItemText(raw: string): ParsedText | null {
       const h = header(l)
       if (h) { out.advanced = true; cur = { section: h.section ?? 'explicit', ...h, lines: [] }; out.groups.push(cur); continue }
       if (/^\(.*\)$/.test(l)) continue // reminder text
+      // Flags can share the last mod block (the game puts "Searing Exarch Item" right under the mods).
+      if (isFlag(l)) { setFlag(out, l); continue }
       const mark = MARK.exec(l)?.[1]
       const text = stripRanges(l.replace(MARK, ''))
       out.modLines.push(text)
-      const section: Section = mark === 'implicit' ? 'implicit' : mark === 'enchant' ? 'enchant' : 'explicit'
+      // An unmarked line under an advanced header belongs to the header's section: some copies drop " (implicit)".
+      const section: Section = mark === 'implicit' ? 'implicit' : mark === 'enchant' ? 'enchant' : !mark && cur && out.advanced ? cur.section : 'explicit'
       if (cur && cur.section === section && (out.advanced || !!cur.crafted === (mark === 'crafted') && !!cur.fractured === (mark === 'fractured'))) { cur.lines.push(text); continue }
       // Plain text: consecutive lines of one section and mark form one group (a hybrid mod's lines can be in it).
       cur = { section, lines: [text], ...(mark === 'crafted' ? { crafted: true } : {}), ...(mark === 'fractured' ? { fractured: true } : {}) }

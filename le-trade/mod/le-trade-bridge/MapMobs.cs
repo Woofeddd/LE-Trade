@@ -126,13 +126,16 @@ sealed class MapMobs : IDisposable
 
         // Collect all alive hostile monsters across BOTH awake (Area.Monsters) and dormant/distant (Area.DormantMonsters).
         double simNow = player.Clock.Elapsed.TotalSeconds;
+        // Through MonsterEmerge.Buried, not the field: LocalExile main changed the field's type (DormantMonsterTable), so
+        // a direct read fails to load there (MissingFieldException); Buried has the same signature on 0.9.1-beta and main.
+        var dormant = MonsterEmerge.Buried(player);
         var mobs = new List<(uint Id, int X, int Y, byte Rarity, string? VarietyId)>(
-            player.Area.Monsters.Count + player.Area.DormantMonsters.Count);
+            player.Area.Monsters.Count + dormant.Count);
 
         CollectHostileMonsters(player.Area.Monsters.Values, simNow, mobs);
-        if (player.Area.DormantMonsters.Count > 0)
+        if (dormant.Count > 0)
         {
-            CollectHostileMonsters(player.Area.DormantMonsters.Values, simNow, mobs);
+            CollectHostileMonsters(dormant.Values, simNow, mobs);
         }
 
         // Skip redundant empty snapshots in towns/hideouts/cleared maps after sending one empty clear snapshot.
