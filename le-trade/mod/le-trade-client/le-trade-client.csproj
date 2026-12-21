@@ -13,6 +13,7 @@
     <Reference Include="LocalExile.Client.Sdk" HintPath="$(LeceSdk)" Private="false" />
     <None Remove="mod.json" />
     <EmbeddedResource Include="autoprice-icon.dds" LogicalName="autoprice-icon.dds" />
+    <EmbeddedResource Include="localization/NotoSansSC-Regular.ttf" LogicalName="le-trade-zh.NotoSansSC-Regular.ttf" />
   </ItemGroup>
   <!-- The client half as LECE loads it: <output>\client\ holds the DLL and the bridge's mod.json without its server dependencies (the client loader would refuse them). A build
        into a LocalExile folder (no ModOutput) also puts it into <LocalExile>\Client\Mods\le-trade-bridge\. -->

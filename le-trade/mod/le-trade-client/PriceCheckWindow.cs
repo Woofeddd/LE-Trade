@@ -45,9 +45,9 @@ sealed class PriceCheckWindow : IDisposable
         _overlay = context.Game.Overlay;
         var input = context.Game.Input;
         // Also while a text field has the focus: the stash search keeps it after a search, and Ctrl+D types nothing.
-        context.TrackDisposable(input.Keybinds.Register("le-trade.price-check", "LE.trade price check", KeyChord.FromKey('D', KeyModifiers.Control),
+        context.TrackDisposable(input.Keybinds.Register("le-trade.price-check", "LE.trade 价格查询", KeyChord.FromKey('D', KeyModifiers.Control),
             () => Copy(pin: false), allowWhenTextInputFocused: true, suppressGameInput: true));
-        context.TrackDisposable(input.Keybinds.Register("le-trade.price-check-pinned", "LE.trade price check, stays open",
+        context.TrackDisposable(input.Keybinds.Register("le-trade.price-check-pinned", "LE.trade 价格查询（保持打开）",
             KeyChord.FromKey('D', KeyModifiers.Control | KeyModifiers.Alt), () => Copy(pin: true), allowWhenTextInputFocused: true, suppressGameInput: true));
         context.TrackDisposable(input.OnKey(OnKey, allowWhenTextInputFocused: true));
         _overlay.ShortcutPressed += OnShortcut;
@@ -112,7 +112,7 @@ sealed class PriceCheckWindow : IDisposable
         _entered = false;
         _placedUntil = long.MaxValue;
         if (item) _ = Check(text!, ++_checkSeq);
-        else _error = "No item under the mouse.";
+        else _error = "鼠标下没有物品。";
     }
 
     void RestoreClipboard()
@@ -139,7 +139,7 @@ sealed class PriceCheckWindow : IDisposable
             var card = PriceCheckCard.Parse(doc.RootElement);
             if (seq == _checkSeq) { _card = card; _placedUntil = Environment.TickCount64 + 250; }
         }
-        catch (Exception e) { if (seq == _checkSeq) _error = e is HttpRequestException { StatusCode: null } or TaskCanceledException ? "LE.trade is not reachable (is the market running?)" : e.Message; }
+        catch (Exception e) { if (seq == _checkSeq) _error = e is HttpRequestException { StatusCode: null } or TaskCanceledException ? "无法连接 LE.trade（市场服务是否正在运行？）" : e.Message; }
     }
 
     async Task Search(PriceCheckCard card, string body, int seq)
@@ -149,7 +149,7 @@ sealed class PriceCheckWindow : IDisposable
             using var doc = await Post("/api/le/price-check/listings", body).ConfigureAwait(false);
             if (seq == _searchSeq) { card.Listings = PriceCheckCard.ReadListings(doc.RootElement, DateTimeOffset.UtcNow); _error = null; }
         }
-        catch (Exception e) { if (seq == _searchSeq && _card == card) _error = "search failed: " + e.Message; }
+        catch (Exception e) { if (seq == _searchSeq && _card == card) _error = "搜索失败：" + e.Message; }
     }
 
     async Task<JsonDocument> Post(string path, string json)
@@ -166,7 +166,7 @@ sealed class PriceCheckWindow : IDisposable
             if (doc.RootElement.TryGetProperty("error", out var e)) why = e.ValueKind == JsonValueKind.Object && e.TryGetProperty("message", out var m) ? m.GetString() : e.ToString();
         }
         catch (JsonException) { }
-        throw new HttpRequestException(why ?? $"LE.trade answered {(int)res.StatusCode}", null, res.StatusCode);
+        throw new HttpRequestException(why ?? $"LE.trade 返回错误码 {(int)res.StatusCode}", null, res.StatusCode);
     }
 
     void OpenOnSite(string searchId)
@@ -175,7 +175,7 @@ sealed class PriceCheckWindow : IDisposable
         _ = Task.Run(() =>
         {
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
-            catch (Exception e) { _error = "The browser did not open: " + e.Message; }
+            catch (Exception e) { _error = "无法打开浏览器：" + e.Message; }
         });
     }
 
@@ -199,13 +199,21 @@ sealed class PriceCheckWindow : IDisposable
             _ = Search(card, card.EditedSearch(), ++_searchSeq);
         }
 
-        Place(ui);
-        bool open = true;
-        if (ui.BeginWindow("LE.trade price check###le-trade.price-check", ref open,
-            OverlayWindowFlags.AlwaysAutoResize | OverlayWindowFlags.NoSavedSettings | OverlayWindowFlags.NoFocusOnAppearing | OverlayWindowFlags.NoCollapse))
-            Draw(ui, card);
-        ui.EndWindow();
-        if (!open) Close();
+        bool cjkFontPushed = OverlayCjkFont.Push(ui);
+        try
+        {
+            Place(ui);
+            bool open = true;
+            if (ui.BeginWindow("LE.trade 价格查询###le-trade.price-check", ref open,
+                OverlayWindowFlags.AlwaysAutoResize | OverlayWindowFlags.NoSavedSettings | OverlayWindowFlags.NoFocusOnAppearing | OverlayWindowFlags.NoCollapse))
+                Draw(ui, card);
+            ui.EndWindow();
+            if (!open) Close();
+        }
+        finally
+        {
+            OverlayCjkFont.Pop(ui, cjkFontPushed);
+        }
     }
 
     /// <summary>The mouse went into the card and out again, or well away from where the key was pressed.</summary>
@@ -232,9 +240,9 @@ sealed class PriceCheckWindow : IDisposable
 
     void Draw(IOverlayDraw ui, PriceCheckCard? card)
     {
-        ui.Checkbox("Keep open", ref _pinned);
+        ui.Checkbox("保持窗口打开", ref _pinned);
         if (_error is { } error) ui.TextWrapped(error, Red);
-        if (card is null) { if (_error is null) ui.TextDisabled("Checking ..."); return; }
+        if (card is null) { if (_error is null) ui.TextDisabled("查询中……"); return; }
 
         ui.TextWrapped(card.Title, card.Kind == "currency" ? Rarity[5] : card.FrameType >= 0 && card.FrameType < Rarity.Length ? Rarity[card.FrameType] : White);
         ui.Separator();
@@ -242,32 +250,32 @@ sealed class PriceCheckWindow : IDisposable
         if (card.Trend is { } trend) Trend(ui, card, trend);
         if (card.Craft is { } craft) Craft(ui, card, craft);
         foreach (var (text, deadly) in card.Warnings) ui.TextWrapped(text, deadly ? Red : Orange);
-        if (card.Kind == "map" && card.Warnings.Count == 0) ui.TextColored(Green, "No dangerous map mods.");
+        if (card.Kind == "map" && card.Warnings.Count == 0) ui.TextColored(Green, "没有危险的地图词缀。");
         if (card.Filters.Count > 0) Filters(ui, card);
-        if (card.Relaxed.Count > 0) ui.TextWrapped("No offers as copied, so: " + string.Join("; ", card.Relaxed), Orange);
+        if (card.Relaxed.Count > 0) ui.TextWrapped("没有可复制的报价，因此：" + string.Join("; ", card.Relaxed), Orange);
         if (card.Listings is { } listings) Listings(ui, listings);
         foreach (string line in card.Unmatched) ui.TextWrapped("? " + line, Dim);
 
         ui.Separator();
         if (card.Listings is { SearchId.Length: > 0 } l)
         {
-            if (ui.Button("Open on LE.trade")) OpenOnSite(l.SearchId);
+            if (ui.Button("在 LE.trade 上打开")) OpenOnSite(l.SearchId);
             ui.SameLine();
         }
-        ui.TextDisabled(FormattableString.Invariant($"league day {card.LeagueDay:0.0}"));
+        ui.TextDisabled(FormattableString.Invariant($"赛季第 {card.LeagueDay:0.0} 天"));
     }
 
     static void Price(IOverlayDraw ui, PriceCheckCard card)
     {
         if (card.Kind != "map" || card.FairChaos is not null)
         {
-            ui.Text("LE.trade Fair Value");
+            ui.Text("LE.trade 公允估值");
             ui.SameLine();
             ui.TextColored(Gold, card.Money(card.FairChaos));
-            if (card.FairChaos is { } chaos && chaos >= Math.Max(card.Divine, 1)) { ui.SameLine(); ui.TextDisabled(FormattableString.Invariant($"{chaos:0} c")); }
+            if (card.FairChaos is { } chaos && chaos >= Math.Max(card.Divine, 1)) { ui.SameLine(); ui.TextDisabled(FormattableString.Invariant($"{chaos:0} 混沌石")); }
         }
         if (card.Stack is { } stack) ui.TextDisabled(stack);
-        else if (card.Listings is { } l) ui.Text($"Cheapest listed: {card.Money(l.CheapestChaos)}, {l.Total} on the market");
+        else if (card.Listings is { } l) ui.Text($"最低挂单：{card.Money(l.CheapestChaos)}，市场共 {l.Total} 件");
         if (card.Message is { } message && card.Kind != "map") ui.TextWrapped(message, Dim);
     }
 
@@ -281,21 +289,21 @@ sealed class PriceCheckWindow : IDisposable
         ui.EndCanvas();
         ui.SameLine();
         ui.BeginGroup();
-        ui.Text($"{t.Label}: {card.Money(t.Last)}");
-        ui.TextColored(t.Change > 0 ? Green : t.Change < 0 ? Red : Dim, FormattableString.Invariant($"{t.Change:+0;-0;0} % in {t.Days}d"));
+        ui.Text($"价格走势 · {t.Label}：{card.Money(t.Last)}");
+        ui.TextColored(t.Change > 0 ? Green : t.Change < 0 ? Red : Dim, FormattableString.Invariant($"{t.Change:+0;-0;0}%（{t.Days} 天内）"));
         ui.EndGroup();
     }
 
     static void Craft(IOverlayDraw ui, PriceCheckCard card, CardCraft craft)
     {
         ui.Text(craft.Summary);
-        if (craft.Dead > 0) { ui.SameLine(); ui.TextColored(Red, $"{craft.Dead} dead"); }
-        if (card.Approximate) { ui.SameLine(); ui.TextColored(Orange, "approximate"); }
-        if (craft.Path is { } path) ui.TextWrapped("Cheapest craft: " + path, Dim);
-        if (craft.NotInLocalExile is { } missing) ui.TextWrapped("Not in LocalExile yet: " + missing, Orange);
+        if (craft.Dead > 0) { ui.SameLine(); ui.TextColored(Red, $"无效词缀 {craft.Dead} 条"); }
+        if (card.Approximate) { ui.SameLine(); ui.TextColored(Orange, "近似值"); }
+        if (craft.Path is { } path) ui.TextWrapped("最便宜的制作：" + path, Dim);
+        if (craft.NotInLocalExile is { } missing) ui.TextWrapped("LocalExile 尚未支持：" + missing, Orange);
         if (craft.Formula.Count == 0) return;
         // The content always goes out: LECE skips a closed header's natively.
-        ui.BeginCollapsingHeader("Price formula");
+        ui.BeginCollapsingHeader("价格计算公式");
         foreach (string line in craft.Formula) ui.TextWrapped(line, Dim);
         ui.EndCollapsingHeader();
     }
@@ -305,9 +313,9 @@ sealed class PriceCheckWindow : IDisposable
         float s = ui.Scale;
         bool changed = false;
         ui.BeginTable("filters", 3, OverlayTableFlags.None);
-        ui.TableSetupColumn("use", OverlayTableColumnFlags.WidthFixed, 62 * s);
-        ui.TableSetupColumn("mod", OverlayTableColumnFlags.WidthStretch, 1f);
-        ui.TableSetupColumn("min", OverlayTableColumnFlags.WidthFixed, 64 * s);
+        ui.TableSetupColumn("使用", OverlayTableColumnFlags.WidthFixed, 62 * s);
+        ui.TableSetupColumn("模组", OverlayTableColumnFlags.WidthStretch, 1f);
+        ui.TableSetupColumn("分钟", OverlayTableColumnFlags.WidthFixed, 64 * s);
         for (int i = 0; i < card.Filters.Count; i++)
         {
             var f = card.Filters[i];
@@ -334,13 +342,13 @@ sealed class PriceCheckWindow : IDisposable
     static void Listings(IOverlayDraw ui, CardListings listings)
     {
         ui.Separator();
-        if (listings.Rows.Count == 0) { ui.TextWrapped("No comparable offers. Untick filters or lower minimums.", Dim); return; }
+        if (listings.Rows.Count == 0) { ui.TextWrapped("没有可比较的报价。请取消勾选筛选项或降低最低值。", Dim); return; }
         float s = ui.Scale;
         ui.BeginTable("listings", 4, OverlayTableFlags.None);
-        ui.TableSetupColumn("price", OverlayTableColumnFlags.WidthFixed, 72 * s);
-        ui.TableSetupColumn("item", OverlayTableColumnFlags.WidthStretch, 1f);
-        ui.TableSetupColumn("seller", OverlayTableColumnFlags.WidthFixed, 120 * s);
-        ui.TableSetupColumn("age", OverlayTableColumnFlags.WidthFixed, 34 * s);
+        ui.TableSetupColumn("价格", OverlayTableColumnFlags.WidthFixed, 72 * s);
+        ui.TableSetupColumn("物品", OverlayTableColumnFlags.WidthStretch, 1f);
+        ui.TableSetupColumn("卖家", OverlayTableColumnFlags.WidthFixed, 120 * s);
+        ui.TableSetupColumn("时长", OverlayTableColumnFlags.WidthFixed, 34 * s);
         foreach (var row in listings.Rows)
         {
             ui.TableNextRow();

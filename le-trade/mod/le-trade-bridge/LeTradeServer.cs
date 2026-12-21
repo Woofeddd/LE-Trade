@@ -49,7 +49,7 @@ sealed record Tuned(int MaxOffers, int MarketSize, int TickSeconds, int RevalueM
 /// a running server of the same bundle and settings (<c>data/mods/le-trade-bridge/server.json</c>), so the market does not restart on
 /// every build.
 /// </summary>
-sealed class LeTradeServer
+sealed partial class LeTradeServer
 {
     static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
     static readonly string StateFile = Path.Combine(Root, "server.json");
@@ -147,6 +147,8 @@ sealed class LeTradeServer
         info.Environment["LE_REVALUE_MINUTES"] = tuned.RevalueMinutes.ToString(CultureInfo.InvariantCulture);
         // The cap on new listings a minute (market.ts). Normal/Magic/Rare items are priced by Cost-to-Recreate only.
         info.Environment["LE_MAX_RESTOCK"] = Math.Max(0, _choices.MaxRestock).ToString(CultureInfo.InvariantCulture);
+        // Localized reliability overlay: only the supervisor sets this after a saved-stock startup stalls.
+        if (_freshStockOnce) info.Environment["LE_FRESH_STOCK"] = "1";
         // The rates liveeconomy publishes to the Gateway (ExchangeRateStore.File); without them LE.trade uses poe.ninja's.
         string rates = Path.GetFullPath(Path.Combine("data", "currency-exchange-rates.json"));
         if (File.Exists(rates)) info.Environment["LE_RATES_FILE"] = rates;

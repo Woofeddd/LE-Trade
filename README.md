@@ -152,3 +152,11 @@ internet services at runtime are out of scope.
 Each release is tagged `le-trade-bridge-v<version>` and carries `le-trade-bridge-<version>.zip` (with its `.sha256`):
 the folder that goes into `Mods/Binaries/le-trade-bridge/`, plus the LECE client half Waypoint installs. Waypoint
 only offers full releases: pre-releases are test builds it does not show.
+
+## 简体中文界面（本地化分支）
+
+本分支在 LE.trade 0.4.11 的桥接与 LECE 客户端上提供简体中文显示：F8 价格菜单、Ctrl+D 询价卡与报价悬浮信息。原 F9 地图透视已拆分到独立的 [filthy-cheater-mod](https://github.com/Woofeddd/filthy-cheater-mod)，本分支不再包含该功能。
+
+- 客户端内嵌 Noto Sans SC Regular（SIL OFL 1.1，许可证随源码保留），在价格菜单和询价卡的窗口及屏幕文字上成对切换字体；Autoprice 的运行时菜单名称为“自动定价”。
+- 游戏内市集仅本地化显示文字：筛选组标题、筛选项及选项标签、物品/统计分组标签和按稳定词条 ID 对齐的属性词缀说明。筛选/选项/词条 ID、类型、数值范围、搜索键和协议字段保持原样。
+- 桥接会等待 LE.trade 就绪后再回复市集初始化数据，监视并重启异常的本地服务；缺失游戏物品载荷的报价会重试取回，仍无法构建的条目不发送空图标/空提示行。

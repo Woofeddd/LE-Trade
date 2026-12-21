@@ -22,7 +22,7 @@ public sealed class PriceMenu : IClientMod
     bool _open;
 
     // Written by the HTTP tasks, read on the game thread: each replaced whole, never changed in place.
-    volatile State _state = new([], new Dictionary<string, float>(), new Dictionary<string, float>(), "loading ...");
+    volatile State _state = new([], new Dictionary<string, float>(), new Dictionary<string, float>(), "正在加载……");
     volatile IReadOnlyList<(string Name, string Kind)> _hits = [];
     // Previews by query: both tabs' content runs every frame, so one slot would make them fetch in turn without end.
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, Preview> _previews = new();
@@ -42,6 +42,7 @@ public sealed class PriceMenu : IClientMod
         // install does not have). drawWhenHidden: the renderer runs without LECE's overlay, so F8 is seen at all times.
         ServerAddress.Load(context.ModDirectory);
         _overlay = context.Game.Overlay;
+        OverlayCjkFont.Load(context);
         _overlay.PassthroughHotkeyPressed += OnHotkey;
         context.TrackDisposable(_overlay.RegisterRenderer("le-trade.prices", Window, priority: 50, drawWhenHidden: true));
         _priceCheck = new PriceCheckWindow(context);
@@ -52,6 +53,7 @@ public sealed class PriceMenu : IClientMod
     public void Unload()
     {
         _priceCheck?.Dispose();
+        OverlayCjkFont.Unload();
         if (_overlay is not null) _overlay.PassthroughHotkeyPressed -= OnHotkey;
         _http.Dispose();
         _rebuildHttp.Dispose();
@@ -68,16 +70,24 @@ public sealed class PriceMenu : IClientMod
     {
         ui.SetPassthroughHotkeys([F8]);
         if (!_open) return;
-        ui.SetNextWindowSize(680f, 640f);
-        if (ui.BeginWindow("LE.trade prices (F8)", ref _open)) Draw(ui);
-        ui.EndWindow();
+        bool cjkFontPushed = OverlayCjkFont.Push(ui);
+        try
+        {
+            ui.SetNextWindowSize(680f, 640f);
+            if (ui.BeginWindow("LE.trade 价格（F8）", ref _open)) Draw(ui);
+            ui.EndWindow();
+        }
+        finally
+        {
+            OverlayCjkFont.Pop(ui, cjkFontPushed);
+        }
     }
 
     void Draw(IOverlayDraw ui)
     {
         var s = _state;
-        ui.TextWrapped("A factor multiplies the LE.trade Fair Value: 2 = twice as dear. An item's own factor (else its base's) times its class's. New listings and repricing follow.");
-        if (ui.Button("Reload")) _ = Reload();
+        ui.TextWrapped("倍率会乘以 LE.trade 公允估值：2 表示价格翻倍。物品自身的倍率（没有时用其基底倍率）再乘以其类别倍率。新挂单和重新定价会遵循新倍率。");
+        if (ui.Button("重新加载")) _ = Reload();
         ui.SameLine();
         ui.Text(s.Status);
         ui.Separator();
@@ -85,10 +95,10 @@ public sealed class PriceMenu : IClientMod
         // Each tab's content always goes out: LECE skips an inactive tab's commands natively (BeginTabItem reserves the
         // skip), and its return value stayed false here, so gating on it showed empty tabs.
         ui.BeginTabBar("tabs");
-        ui.BeginTabItem("Item classes");
+        ui.BeginTabItem("物品类别");
         ClassesTab(ui, s);
         ui.EndTabItem();
-        ui.BeginTabItem("Items");
+        ui.BeginTabItem("物品");
         ItemsTab(ui, s);
         ui.EndTabItem();
         ui.EndTabBar();
@@ -96,27 +106,27 @@ public sealed class PriceMenu : IClientMod
         // The market built again at today's league day with the factors (= /letrade rebuild); a second click confirms,
         // because it replaces the generated listings.
         ui.Separator();
-        if (ui.Button(_confirmRebuild ? "Click again: rebuild the market now" : "Rebuild market"))
+        if (ui.Button(_confirmRebuild ? "再次点击：立即重建市场" : "重建市场"))
         {
             if (_confirmRebuild) { _confirmRebuild = false; _ = Rebuild(); } else _confirmRebuild = true;
         }
-        if (_confirmRebuild) { ui.SameLine(); if (ui.Button("Cancel")) _confirmRebuild = false; }
+        if (_confirmRebuild) { ui.SameLine(); if (ui.Button("取消")) _confirmRebuild = false; }
     }
 
     bool _confirmRebuild;
 
     async Task Rebuild()
     {
-        _state = _state with { Status = "rebuilding the market ..." };
+        _state = _state with { Status = "正在重建市场……" };
         try
         {
             using var body = new StringContent("{\"rebuild\":true}", Encoding.UTF8);
             body.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             using var res = await _rebuildHttp.PutAsync(Api.Replace("/api/price-adjust", "/api/le/time"), body).ConfigureAwait(false);
-            _state = _state with { Status = res.IsSuccessStatusCode ? "market rebuilt" : $"rebuild failed: {(int)res.StatusCode}" };
+            _state = _state with { Status = res.IsSuccessStatusCode ? "市场已重建" : $"重建失败：{(int)res.StatusCode}" };
             _previews.Clear();
         }
-        catch (Exception e) { _state = _state with { Status = "rebuild failed: " + e.Message }; }
+        catch (Exception e) { _state = _state with { Status = "重建失败：" + e.Message }; }
     }
 
     // A rebuild of a big market takes longer than the menu's 5 s requests.
@@ -127,7 +137,7 @@ public sealed class PriceMenu : IClientMod
         ui.BeginChild("classes", 0f, 220f, OverlayChildFlags.Borders);
         foreach (var (id, text) in s.Classes)
         {
-            string label = s.Groups.TryGetValue(id, out float f) ? $"{text}  x{f:0.00}" : text;
+            string label = s.Groups.TryGetValue(id, out float f) ? $"{text}  倍率 {f:0.00}" : text;
             if (ui.Selectable($"{label}##{id}", _class == id))
             {
                 _class = id;
@@ -142,7 +152,7 @@ public sealed class PriceMenu : IClientMod
     void ItemsTab(IOverlayDraw ui, State s)
     {
         ui.SetNextItemWidth(-1f);
-        ui.InputText("##search", ref _search, "Search: unique, gem, base or misc item (2+ letters)", 120);
+        ui.InputText("##search", ref _search, "搜索：传奇物品、技能石、基底或杂项物品（至少 2 个字母）", 120);
         if (_search != _searched)
         {
             _searched = _search;
@@ -151,7 +161,7 @@ public sealed class PriceMenu : IClientMod
         ui.BeginChild("items", 0f, 220f, OverlayChildFlags.Borders);
         foreach (var (name, kind) in _hits)
         {
-            string label = s.Items.TryGetValue(name, out float f) ? $"{name}  ({kind})  x{f:0.00}" : $"{name}  ({kind})";
+            string label = s.Items.TryGetValue(name, out float f) ? $"{name}（{kind}）  倍率 {f:0.00}" : $"{name}（类别：{kind}）";
             if (ui.Selectable($"{label}##{name}", _item == name))
             {
                 _item = name;
@@ -171,17 +181,17 @@ public sealed class PriceMenu : IClientMod
         ui.SetNextItemWidth(260f);
         ui.SliderFloat("##factor", ref factor, 0.1f, 5f, "x%.2f");
         ui.SameLine();
-        if (ui.Button("Set")) Change(s, groups, key, factor);
+        if (ui.Button("设定")) Change(s, groups, key, factor);
         ui.SameLine();
-        if (ui.Button("x1")) factor = 1f;
+        if (ui.Button("恢复 1 倍")) factor = 1f;
 
         string wanted = (groups ? "group=" : "item=") + Uri.EscapeDataString(key) + "&factor="
             + MathF.Round(factor, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
         // One request at a time; the next frame asks again if the player moved the slider meanwhile.
         if (!_previews.TryGetValue(wanted, out var p) && _previewRunning is null) _ = Fetch(wanted);
-        if (p is null) ui.Text("average listing price: ...");
-        else if (p.Count == 0) ui.Text("average listing price: none on the market right now");
-        else ui.Text($"average listing price: now {p.Current}c  ->  new {p.Next}c   ({p.Count} listings)");
+        if (p is null) ui.Text("平均挂单价：……");
+        else if (p.Count == 0) ui.Text("平均挂单价：当前市场没有挂单");
+        else ui.Text($"平均挂单价：当前 {p.Current} 混沌石 → 调整后 {p.Next} 混沌石（{p.Count} 条挂单）");
     }
 
     void Active(IOverlayDraw ui, State s, bool groups)
@@ -189,14 +199,14 @@ public sealed class PriceMenu : IClientMod
         var table = groups ? s.Groups : s.Items;
         if (table.Count == 0) return;
         ui.Separator();
-        ui.Text("Set factors");
+        ui.Text("已设置的倍率");
         foreach (var (name, f) in table.OrderBy(e => e.Key, StringComparer.Ordinal))
         {
             ui.PushId((groups ? "g:" : "i:") + name);
-            if (ui.Button("Reset")) Change(s, groups, name, 1f);
+            if (ui.Button("重置")) Change(s, groups, name, 1f);
             ui.SameLine();
             string text = groups ? s.Classes.FirstOrDefault(x => x.Id == name).Text ?? name : name;
-            ui.Text($"{text}  x{f:0.00}");
+            ui.Text($"{text}  倍率 {f:0.00}");
             ui.PopId();
         }
     }
@@ -218,9 +228,9 @@ public sealed class PriceMenu : IClientMod
             using var doc = JsonDocument.Parse(await _http.GetStringAsync(Api).ConfigureAwait(false));
             var root = doc.RootElement;
             var classes = root.GetProperty("classes").EnumerateArray().Select(e => (e.GetProperty("id").GetString() ?? "", e.GetProperty("text").GetString() ?? "")).ToList();
-            _state = new State(classes, Read(root.GetProperty("groups")), Read(root.GetProperty("items")), "loaded");
+            _state = new State(classes, Read(root.GetProperty("groups")), Read(root.GetProperty("items")), "已加载");
         }
-        catch (Exception e) { _state = _state with { Status = "LE.trade not reachable: " + e.Message }; }
+        catch (Exception e) { _state = _state with { Status = "无法连接 LE.trade：" + e.Message }; }
     }
 
     async Task Search(string text)
@@ -231,7 +241,7 @@ public sealed class PriceMenu : IClientMod
             var hits = doc.RootElement.EnumerateArray().Select(e => (e.GetProperty("name").GetString() ?? "", e.GetProperty("kind").GetString() ?? "")).ToList();
             if (text == _searched) _hits = hits; // an older answer arriving late does not replace a newer one
         }
-        catch (Exception e) { _state = _state with { Status = "search failed: " + e.Message }; }
+        catch (Exception e) { _state = _state with { Status = "搜索失败：" + e.Message }; }
     }
 
     async Task Fetch(string query)
@@ -245,7 +255,7 @@ public sealed class PriceMenu : IClientMod
             if (_previews.Count > 500) _previews.Clear();
             _previews[query] = new Preview(query, r.GetProperty("count").GetInt32(), Num("current"), Num("next"));
         }
-        catch (Exception e) { _previews[query] = new Preview(query, 0, null, null); _state = _state with { Status = "preview failed: " + e.Message }; }
+        catch (Exception e) { _previews[query] = new Preview(query, 0, null, null); _state = _state with { Status = "预览失败：" + e.Message }; }
         finally { _previewRunning = null; }
     }
 
@@ -256,11 +266,11 @@ public sealed class PriceMenu : IClientMod
             using var body = new StringContent(Write(groups, items), Encoding.UTF8);
             body.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             using var res = await _http.PutAsync(Api, body).ConfigureAwait(false);
-            if (!res.IsSuccessStatusCode) { _state = s with { Status = $"not saved: {(int)res.StatusCode} {await res.Content.ReadAsStringAsync().ConfigureAwait(false)}" }; return; }
-            _state = s with { Groups = groups, Items = items, Status = "saved" };
+            if (!res.IsSuccessStatusCode) { _state = s with { Status = $"未保存：{(int)res.StatusCode} {await res.Content.ReadAsStringAsync().ConfigureAwait(false)}" }; return; }
+            _state = s with { Groups = groups, Items = items, Status = "已保存" };
             _previews.Clear(); // the averages now start from the new factors
         }
-        catch (Exception e) { _state = s with { Status = "not saved: " + e.Message }; }
+        catch (Exception e) { _state = s with { Status = "未保存：" + e.Message }; }
     }
 
     static Dictionary<string, float> Read(JsonElement o)

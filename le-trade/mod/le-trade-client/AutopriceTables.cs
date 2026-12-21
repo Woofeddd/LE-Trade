@@ -11,7 +11,7 @@ namespace LeTrade.Client;
 /// </summary>
 public static class AutopriceTables
 {
-    public const string Code = "autoprice", Name = "Autoprice";
+    public const string Code = "autoprice", Name = "自动定价";
     const int NoteRow = 38, NoteRowSize = 26;
     // shortcut: BaseItemTypes.Name sits at byte 32 of the row in 3.29 (Id 8, ItemClassesKey 16, Width 4, Height 4);
     // the stock name is checked before it is changed, re-check on a client patch.
