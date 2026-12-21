@@ -37,6 +37,8 @@ export interface MarketState {
   reservations?: [string, string, number][]
   /** Saved during a background fill: the listings it still has to make (on restart it goes on). */
   filling?: number
+  /** Saved while the background fill is still listing the uniques: next catalogUniques index to make. */
+  uniqueCursor?: number
 }
 
 let key: string | undefined

@@ -98,6 +98,10 @@ export class Market {
   private merchants: MerchantPool
   /** A background fill's progress (listings made of the fill's total); null when the market is filled. */
   filling: { done: number; total: number } | null = null
+  /** True only while the first background slice is still listing unique copies. */
+  private uniqueFilling = false
+  /** Next catalogUniques index while uniqueFilling; this is what makes a background fill resumable. */
+  private uniqueCursor: number | undefined
   /** Counts fills: a new fill (setPhase) stops a background fill still running. */
   private fillJob = 0
   private readonly background: boolean
@@ -174,10 +178,11 @@ export class Market {
     }
     if (state && this.restoreStock(state, now)) {
       this.trimStock()
-      // Stopped during a background fill: it goes on (its uniques are listed already).
+      // Stopped during a background fill: regular listings resume; a saved unique cursor resumes that slice too.
       // Far below the target (a higher Performance level was chosen): filled up now, the restock alone takes hours.
       const missing = this.offerTarget() - this.generatedCount()
-      if (state.filling) this.fillStock(now, state.filling)
+      if (state.filling !== undefined || state.uniqueCursor !== undefined)
+        this.fillStock(now, state.filling ?? 0, state.uniqueCursor)
       else if (missing > this.offerTarget() * 0.1) this.fillStock(now, missing)
     } else {
       // No stock of this league and build: a fresh one for the phase (as setPhase makes it).
@@ -241,6 +246,7 @@ export class Market {
       savedAt: now, rng: this.rng.state, logWait: this.logWait, restockCarry: this.restockCarry,
       reservations: [...this.securedInGame].filter(([, r]) => r.until > now).map(([id, r]) => [id, r.buyer, r.until]),
       ...(this.filling ? { filling: this.filling.total - this.filling.done } : {}),
+      ...(this.uniqueFilling ? { uniqueCursor: this.uniqueCursor ?? 0 } : {}),
     }
     this.store.flush(state, id => this.nextBuyer.get(id))
   }
@@ -434,31 +440,77 @@ export class Market {
     this.db.prepare("INSERT INTO meta (key, value) VALUES ('feedback', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(this.feedback.state))
   }
 
-  /** `resume`: the listings a background fill stopped by a restart still had to make (its uniques are listed). */
-  fillStock(now = Date.now(), resume?: number): void {
+  /** `resume`: regular listings still missing after a restart; `uniqueFrom`: catalogUniques cursor for a saved unique fill. */
+  fillStock(now = Date.now(), resume?: number, uniqueFrom?: number): void {
     // The listings are made in chunks of their own random stream (listing-gen.ts), on worker threads when the fill is big,
     // and listed here in chunk order: the same market however many threads made it.
     const job = ++this.fillJob
     this.filling = null
-    const uniques = resume === undefined
+    this.uniqueFilling = false
+    this.uniqueCursor = undefined
+    const uniques = resume === undefined || uniqueFrom !== undefined
     const n = resume ?? this.offerTarget() - this.generatedCount()
     if (!this.background) {
       if (n > 0) for (const made of buildListings(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!)) this.listMade(now, made, true)
       if (uniques) this.listUniques(now)
       return
     }
-    // Background: the uniques at once (quick), the rest while the server serves; the market saves as it fills.
-    if (uniques) this.listUniques(now)
-    if (n <= 0) return
+    // Background: serve HTTP while both the unique copies and the remaining stock are made.
+    // Listing ~10k unique copies used to block the event loop for 150+ seconds before listen,
+    // so the bridge killed a healthy rebuild at its readiness timeout. Slice uniques too.
+    if (n <= 0 && !uniques) return
     const filling = this.filling = { done: 0, total: n }
-    void buildListingsAsync(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!, made => {
-      if (job !== this.fillJob) return false
-      const t = Date.now()
-      for (const m of made) this.listMade(t, m, true)
-      filling.done += made.length
-      return true
-    }).catch(e => console.warn(`[le-trade] market fill: ${(e as Error).message}`))
-      .finally(() => { if (job === this.fillJob) { this.filling = null; this.save() } })
+    const startRegular = (): void => {
+      if (job !== this.fillJob) return
+      if (n <= 0) { this.filling = null; this.save(); return }
+      void buildListingsAsync(this.rng.int(0, 0x7fffffff), n, this.genCtx(), this.seed!, made => {
+        if (job !== this.fillJob) return false
+        const t = Date.now()
+        for (const m of made) this.listMade(t, m, true)
+        filling.done += made.length
+        return true
+      }).catch(e => console.warn(`[le-trade] market fill: ${(e as Error).message}`))
+        .finally(() => { if (job === this.fillJob) { this.filling = null; this.save() } })
+    }
+    if (uniques) {
+      this.uniqueFilling = true
+      this.uniqueCursor = uniqueFrom ?? 0
+      void this.listUniquesAsync(now, job, filling, this.uniqueCursor).then(() => {
+        if (job !== this.fillJob) return
+        this.uniqueFilling = false
+        this.uniqueCursor = undefined
+        this.save() // persist the complete unique set before any regular-fill resume point
+        startRegular()
+      }).catch(e => {
+        console.warn(`[le-trade] market unique fill: ${(e as Error).message}`)
+        if (job !== this.fillJob) return
+        this.uniqueFilling = false
+        this.uniqueCursor = undefined
+        startRegular()
+      })
+    } else startRegular()
+  }
+
+  /** Background version of listUniques: same RNG order, yields in short slices, and is resumable. */
+  private async listUniquesAsync(now: number, job: number, filling: { done: number; total: number }, from: number): Promise<void> {
+    const L = league()
+    let sliceStart = Date.now()
+    for (let i = from; i < catalogUniques.length; i++) {
+      if (job !== this.fillJob) return
+      const u = catalogUniques[i]!
+      const copies = poisson(this.rng, this.phase.uniqueCopies * this.stockRatio() * L.uniqueAvailability(u.name, u.weight, this.phase.leagueDay))
+      for (let j = 0; j < copies; j++) this.addGenerated(now, rollUnique(this.rng, u, this.phase), true)
+      // During this phase filling.done/total shows unique progress; total-done stays the regular listings left.
+      filling.total += copies
+      filling.done += copies
+      this.uniqueCursor = i + 1
+      if (Date.now() - sliceStart >= 8) {
+        this.save()
+        await new Promise<void>(resolve => setImmediate(resolve))
+        if (job !== this.fillJob) return
+        sliceStart = Date.now()
+      }
+    }
   }
 
   /** Copies of each unique on a freshly filled market: Poisson around the phase's uniqueCopies times the chance it has
