@@ -24,6 +24,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     static readonly string MapFile = Path.Combine("data", "mods", "le-trade-bridge", "market-map.json");
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
     static readonly Lazy<IReadOnlyDictionary<string, string>> MarketLabelTranslations = new(LoadMarketLabelTranslations);
+    static readonly Lazy<MarketItemLexicon> MarketItemNames = new(LoadMarketItemLexicon);
     static readonly JsonSerializerOptions MarketJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     uint _nextItemId = 0x78000000;
 
@@ -70,7 +71,9 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
                 byte[] blob = ReadCint(m, ref pos);
                 string body = Unpack(blob) ?? Encoding.UTF8.GetString(blob);
                 mod.Log($"market: search body {body}");
-                string json = await Post("/api/trade/search/LE", body);
+                string upstreamBody = TranslateMarketSearchBody(body);
+                if (upstreamBody != body) mod.Log($"market: search translated for upstream {upstreamBody}");
+                string json = await Post("/api/trade/search/LE", upstreamBody);
                 await Answer(me, id, number, json);
                 break;
             }
@@ -186,7 +189,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
                 {
                     json = await Http.GetStringAsync($"http://127.0.0.1:{port()}{path}");
                     if (id == 0x01e0) json = TranslateMarketFilterLabels(json);
-                    else if (id == 0x01da) json = TranslateMarketGroupLabels(json);
+                    else if (id == 0x01da) json = TranslateMarketItemNames(json);
                     else if (id == 0x01dc) json = TranslateMarketStats(json);
                     break;
                 }
@@ -258,16 +261,128 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
             value[key] = target;
     }
 
-    static string TranslateMarketGroupLabels(string json)
+    sealed class MarketItemLexicon
+    {
+        public IReadOnlyDictionary<string, string> Names { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> Types { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> Texts { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> ReverseNames { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> ReverseTypes { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> ReverseTexts { get; init; } = new Dictionary<string, string>();
+    }
+
+    static IReadOnlyDictionary<string, string> LoadItemNameMap(JsonElement root, string property)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (root.TryGetProperty(property, out JsonElement map) && map.ValueKind == JsonValueKind.Object)
+            foreach (JsonProperty pair in map.EnumerateObject())
+                if (pair.Value.ValueKind == JsonValueKind.String && pair.Value.GetString() is { Length: > 0 } value)
+                    result[pair.Name] = value;
+        return result;
+    }
+
+    static IReadOnlyDictionary<string, string> ReverseItemNameMap(IReadOnlyDictionary<string, string> map)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        // Files are sorted by the English key, so a rare real-world translation collision deterministically keeps the first entry.
+        foreach ((string english, string chinese) in map) result.TryAdd(chinese, english);
+        return result;
+    }
+
+    static MarketItemLexicon LoadMarketItemLexicon()
+    {
+        using var stream = typeof(MarketPanel).Assembly.GetManifestResourceStream("LeTrade.Bridge.trade-market-items-zh.json")
+            ?? throw new InvalidDataException("The embedded Simplified Chinese market item-name dictionary is missing.");
+        using var document = JsonDocument.Parse(stream);
+        var names = LoadItemNameMap(document.RootElement, "names");
+        var types = LoadItemNameMap(document.RootElement, "types");
+        var texts = LoadItemNameMap(document.RootElement, "texts");
+        return new MarketItemLexicon
+        {
+            Names = names, Types = types, Texts = texts,
+            ReverseNames = ReverseItemNameMap(names), ReverseTypes = ReverseItemNameMap(types), ReverseTexts = ReverseItemNameMap(texts),
+        };
+    }
+
+    /// <summary>Display-only localization of item suggestions. The original names are kept in the embedded reverse
+    /// lexicon so outbound search bodies can always be translated back to the English values LE.trade indexes.</summary>
+    static string TranslateMarketItemNames(string json)
     {
         try
         {
             if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray groups) return json;
             var translations = MarketLabelTranslations.Value;
-            foreach (var group in groups.OfType<JsonObject>()) TranslateLabel(group, "label", translations);
+            var names = MarketItemNames.Value;
+            foreach (var group in groups.OfType<JsonObject>())
+            {
+                TranslateLabel(group, "label", translations);
+                if (group["entries"] is not JsonArray entries) continue;
+                foreach (var entry in entries.OfType<JsonObject>())
+                {
+                    TranslateLabel(entry, "name", names.Names);
+                    TranslateLabel(entry, "type", names.Types);
+                    TranslateLabel(entry, "text", names.Texts);
+                }
+            }
             return root.ToJsonString(MarketJson);
         }
         catch (JsonException) { return json; }
+    }
+
+    /// <summary>Translate only the user-entered item name/type fields back to the English values the upstream
+    /// search indexes. Filter IDs, option values, stats, ranges, sort, discriminator and English queries stay unchanged.</summary>
+    static string TranslateMarketSearchBody(string body)
+    {
+        try
+        {
+            if (JsonNode.Parse(body) is not JsonObject root || root["query"] is not JsonObject query) return body;
+            var names = MarketItemNames.Value;
+            bool changed = TranslateSearchField(query, "name", names.ReverseNames);
+            changed |= TranslateSearchField(query, "type", names.ReverseTypes);
+            if (query["term"] is JsonValue termValue && termValue.TryGetValue<string>(out string? term) && term is not null)
+            {
+                string translated = TranslateMarketSearchTerm(term, names);
+                if (translated != term) { query["term"] = translated; changed = true; }
+            }
+            return changed ? root.ToJsonString(MarketJson) : body;
+        }
+        catch (JsonException) { return body; }
+    }
+
+    static bool TranslateSearchField(JsonObject query, string key, IReadOnlyDictionary<string, string> reverse)
+    {
+        if (query[key] is JsonValue value && value.TryGetValue<string>(out string? text)
+            && text is not null && reverse.TryGetValue(text, out string? english))
+        {
+            query[key] = english;
+            return true;
+        }
+        if (query[key] is JsonObject wrapped && wrapped["option"] is JsonValue option
+            && option.TryGetValue<string>(out string? optionText) && optionText is not null
+            && reverse.TryGetValue(optionText, out string? optionEnglish))
+        {
+            wrapped["option"] = optionEnglish;
+            return true;
+        }
+        return false;
+    }
+
+    static string TranslateMarketSearchTerm(string term, MarketItemLexicon names)
+    {
+        string trimmed = term.Trim();
+        if (trimmed.Length == 0) return term;
+        if (names.ReverseTexts.TryGetValue(trimmed, out string? full)) return full;
+        string[] words = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        bool changed = false;
+        for (int i = 0; i < words.Length; i++)
+        {
+            string word = words[i];
+            string? english = null;
+            if (!names.ReverseNames.TryGetValue(word, out english) && !names.ReverseTypes.TryGetValue(word, out english)) continue;
+            words[i] = english;
+            changed = true;
+        }
+        return changed ? string.Join(' ', words) : term;
     }
 
     static string TranslateMarketFilterLabels(string json)
