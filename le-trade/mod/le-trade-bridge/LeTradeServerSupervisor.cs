@@ -23,11 +23,15 @@ sealed partial class LeTradeServer
     bool _freshStockOnce;
     bool _launchedFresh;
     bool _wasHealthy;
+    bool _runReachedReady;
     int _launchFailures;
     int _consecutiveProbeFailures;
 
     const int NormalStartupSeconds = 90;
     const int FreshStartupSeconds = 180;
+    // A ready server may be busy flushing the background stock on a slow disk. Do not kill it
+    // at the short startup deadline; startup (never ready) and a post-ready stall are different states.
+    const int HealthyOutageGraceSeconds = 300;
 
     /// <summary>Called by the bridge's existing 250 ms scan; work is throttled to one probe per second.</summary>
     public void Supervise()
@@ -75,6 +79,7 @@ sealed partial class LeTradeServer
                 if (!_wasHealthy)
                 {
                     _wasHealthy = true;
+                    _runReachedReady = true;
                     _launchFailures = 0;
                     _launchedFresh = false;
                     _freshStockOnce = false;
@@ -99,23 +104,27 @@ sealed partial class LeTradeServer
             // Measure the grace period from the first consecutive failed probe.
             if (_unhealthySinceUtc == DateTime.MinValue) _unhealthySinceUtc = now;
             double age = (now - _unhealthySinceUtc).TotalSeconds;
-            int grace = _launchedFresh ? FreshStartupSeconds : NormalStartupSeconds;
+            int grace = _runReachedReady ? HealthyOutageGraceSeconds : _launchedFresh ? FreshStartupSeconds : NormalStartupSeconds;
             if (age < grace)
             {
                 if ((now - _lastWaitingLogUtc).TotalSeconds >= 30)
                 {
                     _lastWaitingLogUtc = now;
-                    _mod.Log($"LE.trade server (pid {running.Pid}) is starting in {(_launchedFresh ? "fresh-stock" : "saved-stock")} mode"
+                    _mod.Log($"LE.trade server (pid {running.Pid}) is {(_runReachedReady ? "recovering its HTTP response" : $"starting in {(_launchedFresh ? "fresh-stock" : "saved-stock")} mode")}"
                         + $" ({age:0}s elapsed; readiness window {grace}s); market requests stay pending");
                 }
                 return;
             }
 
-            _mod.Log($"LE.trade server (pid {running.Pid}) was not ready after {age:0}s; stopping the stuck startup and retrying with a fresh stock");
-            StopRecorded("startup readiness timeout");
+            bool servedEarlier = _runReachedReady;
+            _mod.Log(servedEarlier
+                ? $"LE.trade server (pid {running.Pid}) stopped answering for {age:0}s after becoming ready; restarting it with its saved stock"
+                : $"LE.trade server (pid {running.Pid}) was not ready after {age:0}s; stopping the stuck startup and retrying with a fresh stock");
+            StopRecorded(servedEarlier ? "market-data response timeout" : "startup readiness timeout");
             _wasHealthy = false;
+            _runReachedReady = false;
             _unhealthySinceUtc = DateTime.MinValue;
-            _freshStockOnce = true;
+            _freshStockOnce = !servedEarlier;
             _launchedFresh = false;
             _nextLaunchUtc = now.AddSeconds(2);
         }
@@ -126,6 +135,7 @@ sealed partial class LeTradeServer
         bool useFresh = _freshStockOnce;
         _launchedFresh = useFresh;
         _wasHealthy = false;
+        _runReachedReady = false;
         _unhealthySinceUtc = DateTime.MinValue;
         _consecutiveProbeFailures = 0;
         try { Start(hash); }
