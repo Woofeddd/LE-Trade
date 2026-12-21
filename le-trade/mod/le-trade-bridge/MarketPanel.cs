@@ -304,8 +304,10 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
         };
     }
 
-    /// <summary>Display-only localization of item suggestions. The original names are kept in the embedded reverse
-    /// lexicon so outbound search bodies can always be translated back to the English values LE.trade indexes.</summary>
+    /// <summary>Display-only localization of item suggestions. The native client filters this list locally before it
+    /// submits a search, so keep the original English entry next to each translated entry: Chinese input matches the
+    /// translated entry, English input still matches the original alias. The reverse lexicon handles the former;
+    /// untouched English input continues to index exactly as upstream expects.</summary>
     static string TranslateMarketItemNames(string json)
     {
         try
@@ -317,12 +319,20 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
             {
                 TranslateLabel(group, "label", translations);
                 if (group["entries"] is not JsonArray entries) continue;
-                foreach (var entry in entries.OfType<JsonObject>())
+                var sourceEntries = entries.OfType<JsonObject>().Select(entry => entry.DeepClone().AsObject()).ToList();
+                var visibleEntries = new JsonArray();
+                foreach (var sourceEntry in sourceEntries)
                 {
-                    TranslateLabel(entry, "name", names.Names);
-                    TranslateLabel(entry, "type", names.Types);
-                    TranslateLabel(entry, "text", names.Texts);
+                    var translatedEntry = sourceEntry.DeepClone().AsObject();
+                    TranslateLabel(translatedEntry, "name", names.Names);
+                    TranslateLabel(translatedEntry, "type", names.Types);
+                    TranslateLabel(translatedEntry, "text", names.Texts);
+                    // Localized entry first so Chinese/numeric queries prefer it; the English alias keeps
+                    // client-side autocomplete searchable for English names, base types and combined text.
+                    visibleEntries.Add(translatedEntry);
+                    visibleEntries.Add(sourceEntry);
                 }
+                group["entries"] = visibleEntries;
             }
             return root.ToJsonString(MarketJson);
         }
