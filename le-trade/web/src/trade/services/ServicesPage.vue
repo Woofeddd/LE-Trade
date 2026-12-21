@@ -5,6 +5,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '../../shared/Icon.vue'
 import { session } from '../../shared/session'
+import { trServiceError } from '../../i18n/server'
 import { load as fetchServices, type Svc } from './svc'
 import AuraBots from './AuraBots.vue'
 import WantedBoard from './WantedBoard.vue'
@@ -28,7 +29,7 @@ const error = ref('')
 async function load() {
   if (!session.profile) { error.value = 'Sign in with your character to use the Services.'; return }
   try { svc.value = await fetchServices(); error.value = '' }
-  catch (e) { error.value = (e as Error).message }
+  catch (e) { error.value = trServiceError((e as Error).message) }
 }
 // The stash snapshot changes while playing (what can be handed in), the bots' and jobs' time runs.
 let timer = 0

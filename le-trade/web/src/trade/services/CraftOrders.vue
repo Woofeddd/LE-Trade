@@ -4,7 +4,7 @@
 // crafter does it for you) is work in progress: sample data, nothing is booked.
 import { computed, reactive, ref } from 'vue'
 import { toast } from '../../shared/session'
-import { trName } from '../../i18n/data'
+import { trMod, trName } from '../../i18n/data'
 import Price from './Price.vue'
 import { MY_BASES, MY_CRAFT_ORDERS, TARGET_MODS, type MyCraftOrder } from './mock'
 import { act, minutesLeft, type Craft, type Svc } from './svc'
@@ -27,6 +27,11 @@ function placeOrder() {
   toast('Preview: your order would now wait for a crafter (not placed)', 'info')
 }
 const STATUS: Record<MyCraftOrder['status'], string> = { waiting: 'Waiting for a crafter', crafting: 'Being crafted', done: 'Done: in your stash', failed: 'Missed: base back in your stash' }
+/** "Titan Greaves (ilvl 84)" -> Chinese base type plus item level. */
+function baseLabel(raw: string): string {
+  const m = /^(.*) \(ilvl (\d+)\)$/.exec(raw)
+  return m ? `${trName(m[1])}（物品等级 ${m[2]}）` : trName(raw)
+}
 
 // ---- Craft for others ----
 const busy = ref(false)
@@ -59,12 +64,12 @@ const handIn = (c: Craft) => run(`/crafts/${c.id}`, { itemId: pick[c.id] ?? c.ca
 
       <form class="co-form" @submit.prevent="placeOrder">
         <label>Base
-          <select v-model="form.base" class="sv-select"><option v-for="b in MY_BASES" :key="b">{{ b }}</option></select>
+          <select v-model="form.base" class="sv-select"><option v-for="b in MY_BASES" :key="b" :value="b">{{ baseLabel(b) }}</option></select>
         </label>
         <label v-for="(_, i) in form.targets" :key="i">{{ i === 0 ? 'Mod I want' : 'and (optional)' }}
           <select v-model="form.targets[i]" class="sv-select">
             <option v-if="i > 0" value="">(none)</option>
-            <option v-for="m in TARGET_MODS" :key="m" :value="m">{{ m }}</option>
+            <option v-for="m in TARGET_MODS" :key="m" :value="m">{{ trMod(m) ?? m }}</option>
           </select>
         </label>
         <div class="co-cost">
@@ -81,11 +86,11 @@ const handIn = (c: Craft) => run(`/crafts/${c.id}`, { itemId: pick[c.id] ?? c.ca
         <thead><tr><th>Base</th><th>Wanted mods</th><th>Fee</th><th>Status</th><th /></tr></thead>
         <tbody>
           <tr v-for="o in orders" :key="o.id">
-            <td>{{ o.base }}</td>
+            <td>{{ baseLabel(o.base) }}</td>
             <td><ul class="sv-mods"><li v-for="m in o.targets" :key="m">{{ m }}</li></ul></td>
             <td><Price :amount="o.feeChaos" /></td>
             <td :class="o.status === 'done' ? 'sv-good' : o.status === 'failed' ? 'sv-warn' : ''">
-              {{ STATUS[o.status] }}<div v-if="o.crafter" class="sv-muted">{{ o.crafter }}{{ o.leftMin ? ` · about ${o.leftMin} min left` : '' }}</div>
+              {{ STATUS[o.status] }}<div v-if="o.crafter" class="sv-muted">{{ o.crafter }}<template v-if="o.leftMin"> · 约剩 {{ o.leftMin }} 分钟</template></div>
             </td>
             <td><button v-if="o.status === 'waiting'" type="button" class="sv-btn sec" @click="orders = orders.filter(x => x !== o)">Cancel</button></td>
           </tr>

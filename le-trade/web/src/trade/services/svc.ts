@@ -1,6 +1,7 @@
 // The Services tab's data (server/src/api/services.ts) and its actions; carried out in game by the le-trade-bridge mod.
 import { api } from '../../shared/api'
 import { session, toast } from '../../shared/session'
+import { trServiceError } from '../../i18n/server'
 
 export interface WantedMod { trade: string; text: string; min: number }
 export interface Candidate { itemId: number; name: string; where: string }
@@ -46,7 +47,7 @@ export async function act(path: string, body: unknown = {}): Promise<boolean> {
     if (r.message) toast(r.message, 'success', 5000)
     return true
   } catch (e) {
-    toast((e as Error).message, 'error', 6000)
+    toast(trServiceError((e as Error).message), 'error', 6000)
     return false
   }
 }
