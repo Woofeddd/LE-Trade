@@ -111,10 +111,18 @@ function trProfile(json: unknown): unknown {
     }
   }
   if (Array.isArray(o.categories)) {
-    return {
+    const out: Record<string, unknown> = {
       ...o,
       categories: (o.categories as { name: string; value: number }[]).map(c => ({ ...c, name: label(c.name) ?? c.name })),
     }
+    // The table groups rows by the same category ids, so translate both sides: otherwise groups fall out of order.
+    if (Array.isArray(o.rows)) {
+      out.rows = (o.rows as { category?: string }[]).map(r => ({ ...r, ...(r.category ? { category: label(r.category) ?? r.category } : {}) }))
+    }
+    if (Array.isArray(o.unpriced)) {
+      out.unpriced = (o.unpriced as { category?: string }[]).map(r => ({ ...r, ...(r.category ? { category: label(r.category) ?? r.category } : {}) }))
+    }
+    return out
   }
   return json
 }

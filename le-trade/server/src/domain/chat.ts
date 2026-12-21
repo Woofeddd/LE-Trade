@@ -5,6 +5,7 @@
 // Channels: "global", and "dm:<a>|<b>" for two lower-cased names in order. Unread counts come from the last message id
 // each Profile has seen per channel. Presence: a Profile that polled the chat in the last 30 s is online.
 import type { DatabaseSync } from 'node:sqlite'
+import { PROFILE_NAME_RE } from './profile-name.ts'
 
 export interface ChatMessage { id: number; channel: string; from: string; to: string | null; text: string; at: number }
 export interface Conversation { channel: string; with: string | null; last: ChatMessage | null; unread: number }
@@ -17,7 +18,7 @@ const BACKLOG = 100
 const ONLINE_MS = 30_000
 /** Flood guard: at most this many messages per Profile in the window. */
 const BURST = 6, BURST_MS = 10_000
-export const NAME_RE = /^[A-Za-z0-9_\- ]{1,32}$/
+export const NAME_RE = PROFILE_NAME_RE
 /** Market bots (domain/jonathan.ts) write as these names; nobody else may. */
 export const BOT_NAMES = new Set(['jonathan rogers'])
 

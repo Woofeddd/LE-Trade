@@ -34,7 +34,7 @@ function toggle() {
 function newDm() {
   const name = (prompt('Message whom? (profile name)') || '').trim()
   if (!name) return
-  if (!PROFILE_RE.test(name)) { toast('Use 1–32 letters, digits, spaces, "-" or "_"', 'error'); return }
+  if (!PROFILE_RE.test(name)) { toast('Use 1–32 letters or digits from any language, spaces, "-" or "_"', 'error'); return }
   openDm(name)
 }
 function nameClick(name: string) { if (session.profile && name.toLowerCase() !== session.profile.toLowerCase()) openDm(name) }

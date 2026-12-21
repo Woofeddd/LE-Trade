@@ -3,6 +3,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { marketEvents, type MarketEvent } from '../shared/api'
 import Icon from '../shared/Icon.vue'
+import { t, trName } from '../i18n/data'
 
 const events = ref<MarketEvent[]>([])
 const open = ref(true)
@@ -12,6 +13,14 @@ onMounted(() => { void load(); timer = window.setInterval(load, 60_000) })
 onUnmounted(() => window.clearInterval(timer))
 const left = (e: MarketEvent) => { const h = (e.end - Date.now()) / 3_600_000; return h >= 1 ? `${Math.round(h)} h left` : `${Math.max(1, Math.round(h * 60))} min left` }
 const up = (e: MarketEvent) => e.price >= 1
+// The server's event labels: a tag's raw key differs from the label it puts into the headline.
+const TAG_EN: Record<string, string> = { energy_shield: 'Energy shield', caster: 'Spell caster', attack: 'Attack', critical: 'Critical strike', speed: 'Speed', life: 'Life-stacking' }
+const targetEn = (e: MarketEvent) => e.target.type === 'tag'
+  ? TAG_EN[e.target.name] ?? e.target.name.charAt(0).toUpperCase() + e.target.name.slice(1).replaceAll('_', ' ')
+  : e.target.name
+/** Translate the target before the headline rules run, so a localized tag name does not stay in English. */
+const targetName = (e: MarketEvent) => e.target.type === 'tag' ? t(`event.${e.target.name}`) : trName(e.target.name)
+const headline = (e: MarketEvent) => e.headline.split(targetEn(e)).join(targetName(e))
 </script>
 
 <template>
@@ -20,7 +29,7 @@ const up = (e: MarketEvent) => e.price >= 1
     <ul v-if="open" class="mn-list">
       <li v-for="e in events" :key="e.id" :class="up(e) ? 'mn-up' : 'mn-down'">
         <span class="mn-label">{{ e.label }}</span>
-        <span class="mn-text">{{ e.headline }}</span>
+        <span class="mn-text">{{ headline(e) }}</span>
         <span class="mn-left">{{ left(e) }}</span>
       </li>
     </ul>

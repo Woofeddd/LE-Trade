@@ -25,9 +25,9 @@ import { catalogGems } from '../domain/gems.ts'
 import { miscData } from '../domain/misc.ts'
 import { parsePriceAdjust, priceAdjust, setPriceAdjust } from '../domain/price-adjust.ts'
 import { fromGameItem, GameItemError, type GameItem } from '../domain/game-item.ts'
+import { isProfileName } from '../domain/profile-name.ts'
 
 const lines = (item: Item) => [...implicitLines(item), ...explicitLines(item)]
-const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
 
 function fail(reply: FastifyReply, e: unknown) {
   if (e instanceof MarketError) return reply.code(e.status).send({ error: e.message })
@@ -83,7 +83,7 @@ export function registerLeApi(app: FastifyInstance, market: Market, bridge: Inve
   })
   const view = (item: Item) => ({ ...itemJson(item, LEAGUE), fairValueChaos: fairValueChaos(item, market.phase), slots: slotsFor(item) })
   const profileOf = (p: string, reply: FastifyReply) => {
-    if (!PROFILE_RE.test(p)) { reply.code(400).send({ error: 'invalid profile name' }); return null }
+    if (!isProfileName(p)) { reply.code(400).send({ error: 'invalid profile name' }); return null }
     bridge.ensureProfile(p)
     return p
   }

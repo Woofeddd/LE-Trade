@@ -118,7 +118,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
   <div class="overlay">
     <div v-if="!result" class="paste">
       <div class="paste-title">LE.trade Price Check</div>
-      <p>Copy an item in the game (<b>Ctrl+Alt+C</b> gives mod names and tiers, <b>Ctrl+C</b> works too), then press <b>Ctrl+V</b> here.</p>
+      <p>Copy an item in the game (Ctrl+Alt+C gives mod names and tiers, Ctrl+C works too), then press Ctrl+V here.</p>
       <textarea v-model="pasted" class="field" rows="8" placeholder="Item Class: Boots&#10;Rarity: Rare&#10;..." />
       <button class="btn btn-blue" :disabled="busy" @click="check(pasted)">Check price</button>
       <div v-if="error" class="err">{{ error }}</div>

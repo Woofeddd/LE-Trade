@@ -4,6 +4,7 @@
 // crafter does it for you) is work in progress: sample data, nothing is booked.
 import { computed, reactive, ref } from 'vue'
 import { toast } from '../../shared/session'
+import { trName } from '../../i18n/data'
 import Price from './Price.vue'
 import { MY_BASES, MY_CRAFT_ORDERS, TARGET_MODS, type MyCraftOrder } from './mock'
 import { act, minutesLeft, type Craft, type Svc } from './svc'
@@ -126,7 +127,7 @@ const handIn = (c: Craft) => run(`/crafts/${c.id}`, { itemId: pick[c.id] ?? c.ca
       <div v-else class="sv-grid">
         <article v-for="j in open" :key="j.id" class="sv-card">
           <div class="co-head"><span class="co-base">{{ j.base }}</span><span class="sv-muted">{{ j.client }}</span></div>
-          <div class="sv-muted">{{ j.slot }}, item level {{ j.ilvl }} or more useful. Target:</div>
+          <div class="sv-muted">{{ trName(j.slot) }}, item level {{ j.ilvl }} or more useful. Target:</div>
           <ul class="sv-mods"><li v-for="m in j.mods" :key="m.trade">{{ m.text }}</li></ul>
           <div class="co-facts">
             <div><span class="sv-muted">Time once taken</span> {{ j.minutes }} min</div>
