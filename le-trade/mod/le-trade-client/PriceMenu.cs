@@ -19,6 +19,7 @@ public sealed class PriceMenu : IClientMod
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
     IOverlayService? _overlay;
     PriceCheckWindow? _priceCheck;
+    NativeMarketTypography? _nativeMarketTypography;
     bool _open;
 
     // Written by the HTTP tasks, read on the game thread: each replaced whole, never changed in place.
@@ -43,6 +44,7 @@ public sealed class PriceMenu : IClientMod
         ServerAddress.Load(context.ModDirectory);
         _overlay = context.Game.Overlay;
         OverlayCjkFont.Load(context);
+        _nativeMarketTypography = new NativeMarketTypography(context);
         _overlay.PassthroughHotkeyPressed += OnHotkey;
         context.TrackDisposable(_overlay.RegisterRenderer("le-trade.prices", Window, priority: 50, drawWhenHidden: true));
         _priceCheck = new PriceCheckWindow(context);
@@ -53,6 +55,7 @@ public sealed class PriceMenu : IClientMod
     public void Unload()
     {
         _priceCheck?.Dispose();
+        _nativeMarketTypography = null;
         OverlayCjkFont.Unload();
         if (_overlay is not null) _overlay.PassthroughHotkeyPressed -= OnHotkey;
         _http.Dispose();
@@ -68,6 +71,7 @@ public sealed class PriceMenu : IClientMod
 
     void Window(IOverlayDraw ui)
     {
+        _nativeMarketTypography?.Poll();
         ui.SetPassthroughHotkeys([F8]);
         if (!_open) return;
         bool cjkFontPushed = OverlayCjkFont.Push(ui);
