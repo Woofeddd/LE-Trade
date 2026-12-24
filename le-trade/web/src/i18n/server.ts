@@ -340,10 +340,24 @@ export function trFarmer(s: string): string {
 /** Attaches the translation of every mod line, in the same order, for the tooltip's second line. */
 function withMods<T extends Record<string, unknown>>(item: T): T {
   let mods: Record<string, string[]> | null = null
+  const hashes = (item.extended as { hashes?: Record<string, [string, number[]][]> } | undefined)?.hashes
   for (const field of MOD_FIELDS) {
     const lines = item[field]
     if (!Array.isArray(lines) || !lines.length) continue
-    const tr = (lines as string[]).map(l => trMod(l) ?? '')
+    const src = lines as string[]
+    // Most lines hit the name/shape dictionary. Some official stat lines are missing there even
+    // though their stable trade id has a Chinese template (e.g. Abberath's Horn's added spell
+    // Fire Damage). extended.hashes is in line order; use its id only when it aligns one-to-one.
+    const hs = hashes?.[field.replace(/Mods$/, '')]
+    const aligned = Array.isArray(hs) && hs.length === src.length
+    const tr = src.map((l, i) => {
+      const shape = trMod(l)
+      if (shape !== null) return shape
+      const id = aligned ? hs![i]?.[0] : ''
+      if (!id) return ''
+      const byId = trTradeStat(id, l)
+      return byId === l ? '' : byId
+    })
     if (tr.some(s => s)) {
       if (!mods) mods = {}
       mods[field] = tr

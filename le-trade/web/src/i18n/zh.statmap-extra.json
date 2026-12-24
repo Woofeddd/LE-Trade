@@ -201,5 +201,13 @@
  "Onslaught": "猛攻",
  "Spells Triggered this way have 150% more Cost": "通过这种方式触发的法术消耗总增 150%",
  "Tornado Shot fires 2 additional secondary Projectiles": "龙卷射击额外发射 2 枚次要投射物",
- "Trigger a Socketed Spell when you Use a Skill, with a 8 second Cooldown": "使用技能时触发一个插槽内的法术，冷却时间为 8 秒"
+ "Trigger a Socketed Spell when you Use a Skill, with a 8 second Cooldown": "使用技能时触发一个插槽内的法术，冷却时间为 8 秒",
+ "Added Small Passive Skills grant: Mace or Sceptre Attacks deal 12% increased Damage with Hits and Ailments": "增加的小天赋获得：锤类或短杖攻击造成的击中和异常状态伤害提高 12%",
+ "Added Small Passive Skills grant: Staff Attacks deal 12% increased Damage with Hits and Ailments": "增加的小天赋获得：长杖攻击造成的击中和异常状态伤害提高 12%",
+ "Added Small Passive Skills grant: 10% increased Life Recovery from Flasks": "增加的小天赋获得：药剂给予的生命恢复提高 10%",
+ "Added Small Passive Skills grant: 10% increased Mana Recovery from Flasks": "增加的小天赋获得：药剂给予的魔力恢复提高 10%",
+ "Added Small Passive Skills grant: 12% increased Trap Damage": "增加的小天赋获得：陷阱伤害提高 12%",
+ "Added Small Passive Skills grant: 12% increased Mine Damage": "增加的小天赋获得：地雷伤害提高 12%",
+ "1% increased Rarity of Items found per 15 Rampage Kills": "每 15 层暴走能量增加 1% 物品稀有度",
+ "#% increased Rarity of Items found per Mana Burn, up to a maximum of #%": "每层魔力燃烧使物品稀有度提高 #%，最多 #%"
 }

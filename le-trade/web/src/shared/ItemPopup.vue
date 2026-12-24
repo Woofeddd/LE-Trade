@@ -129,8 +129,8 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
   <div class="ip" :class="'ip-' + rarity">
     <div class="ip-header" :class="double ? 'ip-header-double' : 'ip-header-single'">
       <span v-if="influences[0]" class="ip-influence ip-influence-left" :class="'inf-' + influences[0]" :title="infTitle(influences[0])">{{ INFLUENCE[influences[0]].mark }}</span>
-      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.tr?.name) || item.name }}<span v-if="ZH && item.tr?.name" class="cn-en-en">{{ item.name }}</span></div>
-      <div class="ip-name cn-en">{{ (ZH && item.tr?.typeLine) || item.typeLine }}<span v-if="ZH && item.tr?.typeLine && item.tr.typeLine !== item.typeLine" class="cn-en-en">{{ item.typeLine }}</span></div>
+      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.tr?.name) || item.name }}<span v-if="BRACKETS && ZH && item.tr?.name" class="cn-en-en">{{ item.name }}</span></div>
+      <div class="ip-name cn-en">{{ (ZH && item.tr?.typeLine) || item.typeLine }}<span v-if="BRACKETS && ZH && item.tr?.typeLine && item.tr.typeLine !== item.typeLine" class="cn-en-en">{{ item.typeLine }}</span></div>
       <span v-if="influences.length" class="ip-influence ip-influence-right" :class="'inf-' + influences[influences.length - 1]" :title="infTitle(influences[influences.length - 1])">{{ INFLUENCE[influences[influences.length - 1]].mark }}</span>
     </div>
     <div class="ip-body">
@@ -168,14 +168,14 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       <template v-if="item.enchantMods?.length">
         <div v-for="(m, i) in item.enchantMods" :key="'e' + i" class="ip-line mod-enchant" :class="{ clickable: sortable, sorted: modSort('enchant', m) }"
           :title="modSort('enchant', m) ? sortTitle(modSort('enchant', m)) : undefined"
-          @click="sortable && emit('sortMod', 'enchant', m)"><span class="cn-en">{{ (ZH && cnOf('enchantMods', i)) || m }}<span v-if="ZH && cnOf('enchantMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('enchant', m)" class="ip-sort">{{ ARROW[modSort('enchant', m)!] }}</span></div>
+          @click="sortable && emit('sortMod', 'enchant', m)"><span class="cn-en">{{ (ZH && cnOf('enchantMods', i)) || m }}<span v-if="BRACKETS && ZH && cnOf('enchantMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('enchant', m)" class="ip-sort">{{ ARROW[modSort('enchant', m)!] }}</span></div>
         <div class="ip-sep" />
       </template>
 
       <template v-if="item.implicitMods?.length">
         <div v-for="(m, i) in item.implicitMods" :key="'i' + i" class="ip-line mod-implicit" :class="{ clickable: sortable, sorted: modSort('implicit', m) }"
           :title="modSort('implicit', m) ? sortTitle(modSort('implicit', m)) : undefined"
-          @click="sortable && emit('sortMod', 'implicit', m)"><span class="cn-en">{{ (ZH && cnOf('implicitMods', i)) || m }}<span v-if="ZH && cnOf('implicitMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('implicit', m)" class="ip-sort">{{ ARROW[modSort('implicit', m)!] }}</span></div>
+          @click="sortable && emit('sortMod', 'implicit', m)"><span class="cn-en">{{ (ZH && cnOf('implicitMods', i)) || m }}<span v-if="BRACKETS && ZH && cnOf('implicitMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('implicit', m)" class="ip-sort">{{ ARROW[modSort('implicit', m)!] }}</span></div>
         <div class="ip-sep" />
       </template>
 
@@ -187,7 +187,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
         <div v-for="(m, i) in explicitBlock" :key="'x' + i" class="ip-line"
           :class="[m.cls, { clickable: sortable && m.section !== 'veiled', sorted: m.sort, 'ip-tiered': hasTiers }]" :title="m.sort ? sortTitle(m.sort) : undefined"
           @click="sortable && m.section !== 'veiled' && emit('sortMod', m.section, m.text)"><span v-if="m.tier" class="ip-tier"
-          :class="{ 'ip-tier-top': m.tier.top }" :title="m.tier.title">{{ m.tier.label }}</span><span class="cn-en">{{ (ZH && m.en) || m.text }}<span v-if="ZH && m.en" class="cn-en-en">{{ m.text }}</span></span><span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
+          :class="{ 'ip-tier-top': m.tier.top }" :title="m.tier.title">{{ m.tier.label }}</span><span class="cn-en">{{ (ZH && m.en) || m.text }}<span v-if="BRACKETS && ZH && m.en" class="cn-en-en">{{ m.text }}</span></span><span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
         <div class="ip-sep" />
       </template>
 
