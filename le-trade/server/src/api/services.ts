@@ -10,13 +10,12 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { BridgeClient } from '../domain/localexile.ts'
 import { AURA_BOTS, BOT_MINUTES, bossExtraReward, botBridgePayload, checkBotRental, MAX_BOSS_JOBS, MAX_BOTS, minBulkHandIn, rewardOf, ServiceError, type AuraBot, type BossJob, type GameOwner, type JobRow, type Services } from '../domain/services.ts'
 import type { WealthTracker } from '../domain/wealth.ts'
-
-const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
+import { isProfileName } from '../domain/profile-name.ts'
 
 export function registerServicesApi(app: FastifyInstance, services: Services, wealth: WealthTracker, mod: BridgeClient | null): void {
   /** The player's account and league in game (their stash snapshot), or a 409 saying why there is none. */
   const ownerOf = (p: string, reply: FastifyReply): (GameOwner & { key: string }) | null => {
-    if (!PROFILE_RE.test(p)) { void reply.code(400).send({ error: 'invalid profile name' }); return null }
+    if (!isProfileName(p)) { void reply.code(400).send({ error: 'invalid profile name' }); return null }
     if (!mod) { void reply.code(409).send({ error: 'Services run in game: LE.trade is not connected to LocalExile' }); return null }
     const s = wealth.snapshotOf(p)
     if (!s) { void reply.code(409).send({ error: 'Log in with a character in game first: Services hand items in and pay there' }); return null }

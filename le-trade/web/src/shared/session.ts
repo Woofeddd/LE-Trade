@@ -4,7 +4,8 @@ import { reactive } from 'vue'
 import { api, auth, profileUrl, type LeState, type Profile } from './api'
 
 const KEY = 'le.profile'
-export const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
+// LocalExile character names can be in any language (letters/digits); keep the spaces and punctuation already accepted.
+export const PROFILE_RE = /^[\p{L}\p{N}_\- ]{1,32}$/u
 
 function readProfile(): string {
   const fromUrl = new URLSearchParams(location.search).get('profile')
@@ -44,7 +45,7 @@ export function chooseProfile(): boolean {
   if (session.fromGame) { toast(`Signed in as ${session.profile}, your character in game on this computer`, 'info'); return true }
   const name = (prompt('Character name (profile):', session.profile) || '').trim()
   if (!PROFILE_RE.test(name)) {
-    if (name) toast('Use 1–32 letters, digits, spaces, "-" or "_"', 'error')
+    if (name) toast('Use 1–32 letters or digits from any language, spaces, "-" or "_"', 'error')
     return false
   }
   session.profile = name

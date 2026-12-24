@@ -12,8 +12,7 @@ import type { Item } from '../domain/types.ts'
 import { itemJson } from './item-json.ts'
 import { prefetchIcons } from './web.ts'
 import { LEAGUE } from './trade.ts'
-
-const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
+import { isProfileName } from '../domain/profile-name.ts'
 const STASH_W = 12, STASH_H = 12
 const TABS = [
   { n: 'Purchases', type: 'NormalStash', colour: { r: 124, g: 84, b: 54 } },
@@ -64,7 +63,7 @@ export function registerCharacterWindow(app: FastifyInstance, market: Market, br
 
   const profileOf = (q: Record<string, string | undefined> | undefined) => {
     const p = (q?.accountName ?? q?.character ?? '').trim()
-    if (!PROFILE_RE.test(p)) return null
+    if (!isProfileName(p)) return null
     bridge.ensureProfile(p)
     return p
   }

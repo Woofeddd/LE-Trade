@@ -8,13 +8,12 @@ import type { WealthTracker } from '../domain/wealth.ts'
 import { itemJson } from './item-json.ts'
 import { LEAGUE } from './trade.ts'
 import { prefetchIcons } from './web.ts'
-
-const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
+import { isProfileName } from '../domain/profile-name.ts'
 
 export function registerWealthApi(app: FastifyInstance, wealth: WealthTracker): void {
   const profileOf = (p: string, reply: FastifyReply) => {
     const name = (p ?? '').trim()
-    if (!PROFILE_RE.test(name)) { void reply.code(400).send({ error: 'invalid profile' }); return null }
+    if (!isProfileName(name)) { void reply.code(400).send({ error: 'invalid profile' }); return null }
     return name
   }
 

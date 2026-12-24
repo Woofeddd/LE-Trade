@@ -9,17 +9,17 @@ import type { Market } from '../domain/market.ts'
 import type { RateSource } from '../domain/rates.ts'
 import type { StashSnapshot, WealthTracker } from '../domain/wealth.ts'
 import { DATA_DIR } from '../paths.ts'
+import { isProfileName } from '../domain/profile-name.ts'
 
 export interface ShopTab { id: string; name: string; type: number; size: string; price: number; unit: 'chaos' | 'divine'; max: number; colour: [number, number, number] }
 export const STASH_TABS = (JSON.parse(readFileSync(join(DATA_DIR, 'stash-shop.json'), 'utf8')) as { tabs: ShopTab[] }).tabs
 /** AccountStash.Types names, as the stash snapshot gives a tab's type. */
 const TYPE_NAMES: Record<number, string> = { 0: 'NormalStash', 1: 'PremiumStash', 7: 'QuadStash' }
-const PROFILE_RE = /^[A-Za-z0-9_\- ]{1,32}$/
 
 export function registerShopApi(app: FastifyInstance, wealth: Pick<WealthTracker, 'snapshotOf'>, market: Pick<Market, 'merchantShopsOf'>,
   rates: Pick<RateSource, 'chaosPer'>, mod: Pick<BridgeClient, 'request'> | null): void {
   const snapshotOf = (p: string, reply: FastifyReply): StashSnapshot | null => {
-    if (!PROFILE_RE.test(p)) { void reply.code(400).send({ error: 'invalid profile name' }); return null }
+    if (!isProfileName(p)) { void reply.code(400).send({ error: 'invalid profile name' }); return null }
     if (!mod) { void reply.code(409).send({ error: 'The Shop works in game: LE.trade is not connected to LocalExile' }); return null }
     const s = wealth.snapshotOf(p)
     if (!s) { void reply.code(409).send({ error: 'Log in with a character in game first: the Shop is paid from your stash' }); return null }

@@ -23,9 +23,9 @@ static void Assert(bool ok, string what) { if (!ok) throw new InvalidOperationEx
 
 // The data: money, filters, and the edited search (ticked filters only, decimals as typed).
 var card = PriceCheckCard.Parse(JsonDocument.Parse(Answer).RootElement);
-Assert(card.Money(412.4) == "2.1 div" && card.Money(9.44) == "9.4 c" && card.Money(0.0184) == "0.018 c" && card.Money(180000) == "2.0 mirror" && card.Money(null) == "-", "money");
+Assert(card.Money(412.4) == "2.1 神圣" && card.Money(9.44) == "9.4 混沌" && card.Money(0.0184) == "0.018 混沌" && card.Money(180000) == "2.0 魔镜" && card.Money(null) == "-", "money");
 Assert(card.Filters.Select(f => f.Tag).SequenceEqual(["T4", "", "sum"]) && card.Filters[0].Whole && !card.Filters[1].Whole, "filters");
-Assert(card.Trend is { Change: 50, Days: 2 } && card.Listings!.Rows[0] is { Price: "2 div", Name: "Foe Pace" }, "trend and offers");
+Assert(card.Trend is { Change: 50, Days: 2 } && card.Listings!.Rows[0] is { Price: "2 神圣", Name: "Foe Pace" }, "trend and offers");
 using (var edited = JsonDocument.Parse(card.EditedSearch()))
 {
     var search = edited.RootElement.GetProperty("query");
@@ -64,18 +64,18 @@ bool Until(string text) { for (int i = 0; i < 300; i++) { host.TickFrame(); if (
 
 game.SetClipboardText("my own text");
 host.TickFrame();
-Assert(!Shows("LE.trade price check"), "closed at first");
+Assert(!Shows("LE.trade 价格查询"), "closed at first");
 Assert(game.SimulateKeyEvent('D', KeyModifiers.Control, true), "Ctrl+D stays out of the game");
-Assert(Until("LE.trade Fair Value") && Shows("Dread Spark") && Shows("on the market") && Shows("+82 to maximum Life") && Shows("Open on LE.trade"), "the card");
+Assert(Until("LE.trade 公允估值") && Shows("Dread Spark") && Shows("市场共 12 件") && Shows("+82 to maximum Life") && Shows("在 LE.trade 上打开"), "the card");
 Assert(game.GetClipboardText() == "my own text", "the clipboard has its text back");
 Assert(game.SimulateKeyEvent(0x1B, KeyModifiers.None, true), "Esc stays out of the game");
 host.TickFrame();
-Assert(!Shows("LE.trade price check"), "Esc closes it");
+Assert(!Shows("LE.trade 价格查询"), "Esc closes it");
 Assert(!game.SimulateKeyEvent(0x1B, KeyModifiers.None, true), "Esc goes to the game again");
 game.SimulateKeyEvent('D', KeyModifiers.Control, false);
 copied = null;
 game.SimulateKeyEvent('D', KeyModifiers.Control | KeyModifiers.Alt, true);
-Assert(Until("No item under the mouse.") && copies == 2, "no item");
+Assert(Until("鼠标下没有物品。") && copies == 2, "no item");
 Assert(game.GetClipboardText() == "my own text", "the clipboard has its text back without an item too");
 canned?.Stop();
 Console.WriteLine("all passed");

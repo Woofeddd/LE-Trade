@@ -49,7 +49,7 @@ sealed record Tuned(int MaxOffers, int MarketSize, int TickSeconds, int RevalueM
 /// a running server of the same bundle and settings (<c>data/mods/le-trade-bridge/server.json</c>), so the market does not restart on
 /// every build.
 /// </summary>
-sealed class LeTradeServer
+sealed partial class LeTradeServer
 {
     static readonly string Root = Path.Combine("data", "mods", "le-trade-bridge");
     static readonly string StateFile = Path.Combine(Root, "server.json");

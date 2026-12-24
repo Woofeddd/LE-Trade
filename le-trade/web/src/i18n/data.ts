@@ -2,11 +2,40 @@
 // stat templates that turn "#% increased maximum Life" into "生命上限提高 #%". Without a pack (English) every
 // helper gives its input back or null.
 import { pack, type Pack } from './pack'
+import statmapExtra from './zh.statmap-extra.json'
 
 const EMPTY: Record<string, string> = {}
 const P = (): Pack | null => pack()
 const NAMES_ = () => P()?.names ?? EMPTY
 const STATMAP_ = () => P()?.statmap ?? EMPTY
+
+// Some upstream zh.statmap entries still carry AutoTranslator markup around their placeholders,
+// for example `<AT1>{{#}} 灵体数量上限`. Those tags are not game UI text: drop them before filling the numbers.
+function cleanStatTemplate(template: string): string {
+  return template.includes('{{') ? template.replace(/<[^>]+>/g, '').replace(/\{\{|\}\}/g, '') : template
+}
+
+// Stat shapes missing from the upstream display map. The Chinese wording follows the market stat
+// dictionary in the bridge mod (trade-market-stats-zh.json), without its filter-only "(区域)" suffix.
+const STATMAP_EXTRA: Record<string, string> = {
+  '#% increased Physical Damage': '物理伤害提高 #%',
+  '#% increased Rarity of Items found in this Area': '地图内的物品稀有度提高 #%',
+  'Adds # to # Physical Damage': '该装备附加 # - # 基础物理伤害',
+  'Adds # to # Physical Damage to Attacks': '攻击附加 # - # 基础物理伤害',
+  'Adds # to # Cold Damage': '该装备附加 # - # 基础冰霜伤害',
+  'Adds # to # Cold Damage to Attacks': '攻击附加 # - # 基础冰霜伤害',
+  'Adds # to # Cold Damage to Spells': '法术附加 # - # 基础冰霜伤害',
+  // Placeholder-only sample mods on the "Order a craft" preview form (no digits to fill yet).
+  '+# to maximum Life': '+# 最大生命',
+  '+#% to Fire Resistance': '+#% 火焰抗性',
+  '+#% to Cold Resistance': '+#% 冰霜抗性',
+  '+#% to Lightning Resistance': '+#% 闪电抗性',
+  '+#% to Chaos Resistance': '+#% 混沌抗性',
+  '+# to maximum Energy Shield': '+# 最大能量护盾',
+  // Service mirror rotations: concrete mod lines from the Standard mirror pool that the upstream
+  // shape/key map does not cover (all 848 Standard mirrors plus all 20 rotating templates were audited).
+  ...(statmapExtra as Record<string, string>),
+}
 
 /** The UI dictionary, also by lower case: the page's wording changes case now and then ("Search listed items"). */
 let lower: { from: Pack; map: Map<string, string> } | null = null
@@ -137,10 +166,11 @@ export function trMod(line: string): string | null {
     nums.push(n)
     return '#'
   })
-  let tpl = STATMAP[shape]
-  if (!tpl && STATMAP[line]) tpl = STATMAP[line]
+  let tpl = STATMAP[shape] ?? STATMAP_EXTRA[shape]
+  if (!tpl && (STATMAP[line] || STATMAP_EXTRA[line])) tpl = STATMAP[line] ?? STATMAP_EXTRA[line]
   let out: string | null = null
   if (tpl) {
+    tpl = cleanStatTemplate(tpl)
     let i = 0
     out = tpl.replace(/#/g, () => nums[i++] ?? '#')
   }
@@ -198,10 +228,16 @@ export function tParts(raw: string): Parts | null {
           break
         }
       }
-      if (zh === null) zh = trItemLine(core)
+      // Mod lines first: the generic item-name heuristic would otherwise split a line whose last
+      // word happens to be an item base (e.g. "... increased Range" -> "...  山峦").
       if (zh === null) {
         zh = trMod(core)
-        if (zh !== null) { en = core; block = true }
+        if (zh !== null) {
+          // Bilingual packs show the English under a mod line; Chinese-only packs (empty bilingual set) do not.
+          if (p.bilingual.size) { en = core; block = true }
+        } else {
+          zh = trItemLine(core)
+        }
       }
     }
   }

@@ -46,6 +46,12 @@ const uniqueBase = new Map(catalogUniques.map(u => [u.name, u.baseId]))
 export class SpecError extends Error {}
 
 const modOf = (m: ItemMod, section: GiveSpecMod['section']): GiveSpecMod => ({ id: m.id, section, values: [...m.values] })
+/** The game numbers PassiveTreeExpansionSkills rows from 1 (0 = none); our catalog stores the 0-based row. */
+const enchantSpec = (m: ItemMod): GiveSpecMod => {
+  const spec = modOf(m, 'enchant')
+  if (m.id === 'JewelExpansionPassiveNodes' && spec.values.length > 0) spec.values[0] = (spec.values[0] ?? 0) + 1
+  return spec
+}
 /** A listing's 31-bit seed from its id (FNV-1a). */
 const seedOf = (id: string) => { let h = 0x811c9dc5; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return (h >>> 0) & 0x7fffffff }
 
@@ -84,7 +90,7 @@ export function toGiveSpec(item: Item): GiveSpec {
   // Fractured mods must be the first explicits: /item_give fractures the first n.
   const explicits = (item.mods ?? []).slice().sort((a, b) => Number(!!b.fractured) - Number(!!a.fractured))
   const mods: GiveSpecMod[] = [
-    ...(item.enchants ?? []).map(m => modOf(m, 'enchant')),
+    ...(item.enchants ?? []).map(enchantSpec),
     ...(item.implicits ?? []).map(m => modOf(m, 'implicit')),
     ...explicits.map(m => modOf(m, m.kind === 'implicit' ? 'implicit' : 'explicit')),
   ]

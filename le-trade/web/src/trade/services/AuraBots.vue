@@ -25,21 +25,23 @@ function why(b: Bot): string | null {
 }
 function effectBreakdownTitle(b: Bot): string {
   const e = b.auraEffectBreakdown
-  if (!e) return `+${b.auraEffect}% Aura Effect`
+  if (!e) return `+${b.auraEffect}% 光环效果`
   const parts: string[] = []
-  if (e.tree) parts.push(`Tree +${e.tree}%`)
-  if (e.ascendancy) parts.push(`Ascendancy +${e.ascendancy}%`)
-  if (e.anoint) parts.push(`Anoint +${e.anoint}%`)
-  if (e.mastery) parts.push(`Mastery +${e.mastery}%`)
-  if (e.gear) parts.push(`Gear +${e.gear}%`)
-  if (e.clusters) parts.push(`Clusters +${e.clusters}%`)
-  return `Avg +${e.average}% aura effect (base +${e.base}%: ${parts.join(', ') || 'base'})`
+  if (e.tree) parts.push(`天赋树 +${e.tree}%`)
+  if (e.ascendancy) parts.push(`升华 +${e.ascendancy}%`)
+  if (e.anoint) parts.push(`涂油 +${e.anoint}%`)
+  if (e.mastery) parts.push(`专精 +${e.mastery}%`)
+  if (e.gear) parts.push(`装备 +${e.gear}%`)
+  if (e.clusters) parts.push(`星团珠宝 +${e.clusters}%`)
+  return `平均 +${e.average}% 光环效果（基础 +${e.base}%：${parts.join('、') || '基础'}）`
 }
 function auraTitle(a: BotAuraDetail): string {
-  const gen = a.supportEffectPct ? `, incl. +${a.supportEffectPct}% Generosity` : ''
-  const per = a.perAuraEffectPct ? `, +${a.perAuraEffectPct}% gem-specific` : ''
-  return `${a.name} — Gem Lv ${a.gemLevel} (Eff Lv ${a.effectiveLevel}), +${a.totalAuraEffectPct}% effect${gen}${per} (${a.slot})`
+  const gen = a.supportEffectPct ? `，含 +${a.supportEffectPct}% 慷慨辅助效果` : ''
+  const per = a.perAuraEffectPct ? `，技能石专属 +${a.perAuraEffectPct}%` : ''
+  return `${a.name} — 宝石等级 ${a.gemLevel}（生效等级 ${a.effectiveLevel}），效果 +${a.totalAuraEffectPct}%${gen}${per}（${a.slot}）`
 }
+const linkedTitle = (name: string, level: number, slot: string) => `${name} 等级 ${level}（${slot}），已连接到你身上`
+const curseTitle = (name: string, level: number, slot: string) => `${name} 等级 ${level}（${slot}），通过渎神施加`
 async function rent(b: Bot) {
   busy.value = true
   try { if (await act('/bots', { botId: b.id })) emit('changed') } finally { busy.value = false }
@@ -71,15 +73,15 @@ async function rent(b: Bot) {
           <span class="ab-name">{{ b.name }}</span>
           <span class="ab-role" :class="b.role">{{ ROLE_LABEL[b.role] }}</span>
         </div>
-        <div class="ab-what">{{ b.cls }} · {{ b.ascendancy }} · Lv {{ b.level }} · <b>{{ b.stage }}</b></div>
+        <div class="ab-what">{{ b.cls }} · {{ b.ascendancy }} · 等级 {{ b.level }} · <b>{{ b.stage }}</b></div>
         <ul v-if="b.links?.length || b.curses?.length || b.role === 'mf'" class="ab-gives ab-support">
-          <li v-for="l in b.links" :key="l.id" :title="`${l.name} Lv ${l.gemLevel} (${l.slot}), linked onto you`">{{ l.name }} <span class="ab-lvl">Lv{{ l.gemLevel }}</span></li>
-          <li v-for="c in b.curses" :key="c.id" :title="`${c.name} Lv ${c.gemLevel} under Blasphemy (${c.slot})`">{{ c.name }} <span class="ab-lvl">Lv{{ c.gemLevel }}</span></li>
+          <li v-for="l in b.links" :key="l.id" :title="linkedTitle(l.name, l.gemLevel, l.slot)">{{ l.name }} <span class="ab-lvl">{{ l.gemLevel }} 级</span></li>
+          <li v-for="c in b.curses" :key="c.id" :title="curseTitle(c.name, c.gemLevel, c.slot)">{{ c.name }} <span class="ab-lvl">{{ c.gemLevel }} 级</span></li>
           <li v-if="b.role === 'mf'" title="From its gear; counts on your rare and unique kills where it beats yours">{{ b.mf.iir }}% Item Rarity<template v-if="b.mf.iiq"> · {{ b.mf.iiq }}% Quantity</template></li>
         </ul>
         <ul v-if="b.auraDetails?.length" class="ab-gives">
           <li v-for="a in b.auraDetails" :key="a.id" :title="auraTitle(a)">
-            {{ a.name }} <span class="ab-lvl">Lv{{ a.effectiveLevel }}</span>
+            {{ a.name }} <span class="ab-lvl">{{ a.effectiveLevel }} 级</span>
           </li>
         </ul>
         <ul v-else-if="b.auras.length" class="ab-gives">
@@ -90,8 +92,8 @@ async function rent(b: Bot) {
         </div>
         <div class="ab-facts">
           <span v-if="b.auras.length" :title="effectBreakdownTitle(b)">Aura effect <b>+{{ b.auraEffect }}%</b></span>
-          <span v-if="b.build" :title="`${b.build.title} (${b.build.id})`">Build <b>{{ b.build.treeNodeCount }} pts</b></span>
-          <span v-if="b.mtx" :title="`poe.fashion: ${b.mtx.title} by ${b.mtx.author} (${b.mtx.pieceCount} pieces)`">Style <b>{{ b.mtx.title }}</b></span>
+          <span v-if="b.build" :title="`${b.build.title} (${b.build.id})`">流派 <b>{{ b.build.treeNodeCount }} 点</b></span>
+          <span v-if="b.mtx" :title="`外观：${b.mtx.title}（作者 ${b.mtx.author}，${b.mtx.pieceCount} 件）`">外观 <b>{{ b.mtx.title }}</b></span>
         </div>
         <div class="ab-buy">
           <Price :amount="b.priceChaos" />

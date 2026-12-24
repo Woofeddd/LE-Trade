@@ -4,7 +4,7 @@
 // Two shapes, as the Chinese client shows them:
 //   UI labels   -> 搜索物品[SEARCH LISTED ITEMS]   (inline, in the same text node)
 //   mod lines   -> +45 敏捷 / +45 TO DEXTERITY      (the English under the Chinese, via CSS ::after)
-import { tParts } from './data'
+import { tParts, tText } from './data'
 import { startLang } from './lang'
 import { pack } from './pack'
 
@@ -29,6 +29,15 @@ const STYLE = `
 
 let observer: MutationObserver | null = null
 let started = false
+
+/** Browser dialogs are not in the DOM: translate their message with the same dictionary and rules. */
+function translateDialogs(): void {
+  const tr = (message: unknown) => (typeof message === 'string' ? tText(message) ?? message : message as string)
+  const alert = window.alert.bind(window), confirm = window.confirm.bind(window), prompt = window.prompt.bind(window)
+  window.alert = (message?: unknown) => alert(tr(message))
+  window.confirm = (message?: string) => confirm(tr(message))
+  window.prompt = (message?: string, value?: string) => prompt(tr(message), value)
+}
 
 const skip = (el: Element | null): boolean =>
   !el || SKIP_TAGS.has(el.tagName) || el.matches(SKIP_SELECTOR)
@@ -61,7 +70,9 @@ function fixText(node: Text) {
 }
 
 function fixAttrs(el: Element) {
-  if (skip(el) || !SHOW_ZH) return
+  // Textarea content must stay untouched, but its placeholder (and title/aria-label) is UI text. `skip()` on the
+  // element would hide those attributes from translation, so only the explicit skip marker applies here.
+  if (el.matches(SKIP_SELECTOR) || !SHOW_ZH) return
   for (const a of ATTRS) {
     const v = el.getAttribute(a)
     if (!v) continue
@@ -88,7 +99,13 @@ export function walk(root: Node): void {
     acceptNode(n: Node) {
       if (n.nodeType !== Node.ELEMENT_NODE) return NodeFilter.FILTER_ACCEPT
       const e = n as Element
-      return SKIP_TAGS.has(e.tagName) || e.matches(SKIP_SELECTOR) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      if (e.matches(SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT
+      if (SKIP_TAGS.has(e.tagName)) {
+        // Text inside a textarea/code block is not UI copy, but its placeholder/title can still be translated.
+        fixAttrs(e)
+        return NodeFilter.FILTER_REJECT
+      }
+      return NodeFilter.FILTER_ACCEPT
     },
   })
   let n = tw.nextNode()
@@ -108,6 +125,7 @@ export function startTranslator(): void {
     const style = document.createElement('style')
     style.textContent = STYLE
     document.head.appendChild(style)
+    translateDialogs()
     walk(document.body)
     observer = new MutationObserver(records => {
       for (const r of records) {

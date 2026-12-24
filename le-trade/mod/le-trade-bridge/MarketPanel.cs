@@ -23,6 +23,9 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     public static readonly ushort[] Requests = [0x01da, 0x01dc, 0x01e0, 0x01e2, 0x01e4, 0x01e6, 0x01e8, 0x01ea, 0x01ec];
     static readonly string MapFile = Path.Combine("data", "mods", "le-trade-bridge", "market-map.json");
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    static readonly Lazy<IReadOnlyDictionary<string, string>> MarketLabelTranslations = new(LoadMarketLabelTranslations);
+    static readonly Lazy<MarketItemLexicon> MarketItemNames = new(LoadMarketItemLexicon);
+    static readonly JsonSerializerOptions MarketJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     uint _nextItemId = 0x78000000;
 
     /// <summary>Guess from address order (senders 0x1408c3000/3070/30e0, JSON readers items/stats/filters in the same order).</summary>
@@ -68,7 +71,9 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
                 byte[] blob = ReadCint(m, ref pos);
                 string body = Unpack(blob) ?? Encoding.UTF8.GetString(blob);
                 mod.Log($"market: search body {body}");
-                string json = await Post("/api/trade/search/LE", body);
+                string upstreamBody = TranslateMarketSearchBody(body);
+                if (upstreamBody != body) mod.Log($"market: search translated for upstream {upstreamBody}");
+                string json = await Post("/api/trade/search/LE", upstreamBody);
                 await Answer(me, id, number, json);
                 break;
             }
@@ -81,6 +86,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
                 string json = InGameListings(await Get("/api/trade/fetch/" + text));
                 string ids = text.Split('?')[0];
                 var items = await Items(ids, player);
+                json = KeepItemsWithPayload(json, items);
                 await Answer(me, id, number, json, items);
                 break;
             }
@@ -138,7 +144,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
             if (!r.IsSuccessStatusCode)
             {
                 string why = (string?)target?["error"] ?? $"LE.trade answered {(int)r.StatusCode}";
-                await PlayerOf(player).Tell($"LE.trade: {why}");
+                await PlayerOf(player).Tell($"LE.trade 原因：{why}");
                 return "{\"error\":{\"code\":1,\"message\":\"" + JsonEncodedText.Encode(why) + "\"}}";
             }
         }
@@ -147,7 +153,7 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
         target["who"] = CharacterName(player);
         var (ok, message) = purchases.Travel(target);
         mod.Log($"market: travel {token}: {message}");
-        if (!ok) await PlayerOf(player).Tell($"LE.trade: {message}");
+        if (!ok) await PlayerOf(player).Tell($"LE.trade 消息：{message}");
         return ok ? "{\"success\":true}" : "{\"error\":{\"code\":1,\"message\":\"" + JsonEncodedText.Encode(message) + "\"}}";
     }
 
@@ -165,29 +171,250 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     /// settings change) before it answers an empty list.</summary>
     static readonly TimeSpan StartupWait = TimeSpan.FromSeconds(120);
 
-    /// <summary>Answers a data request once LE.trade answers it: retries while the server refuses connections or times out.</summary>
+    /// <summary>Keeps a market-data request pending until LE.trade is actually serving data.
+    /// A refused connection is "not ready", never a successful empty result: the game caches these
+    /// three lists for the whole market session.  The supervisor bounds restarts; this wait outlives
+    /// a slow first start or a supervised fresh-stock recovery.</summary>
     async Task AnswerWhenUp(IPlayer me, ushort id, uint number, string path)
     {
         try
         {
-            var until = DateTime.UtcNow + StartupWait;
             int tries = 0;
-            string? json = null;
-            while (json is null)
+            DateTime nextWaitingLog = DateTime.MinValue;
+            string json;
+            while (true)
             {
                 tries++;
-                try { json = await Http.GetStringAsync($"http://127.0.0.1:{port()}{path}"); }
+                try
+                {
+                    json = await Http.GetStringAsync($"http://127.0.0.1:{port()}{path}");
+                    if (id == 0x01e0) json = TranslateMarketFilterLabels(json);
+                    else if (id == 0x01da) json = TranslateMarketItemNames(json);
+                    else if (id == 0x01dc) json = TranslateMarketStats(json);
+                    break;
+                }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
                 {
-                    if (DateTime.UtcNow >= until) { mod.Log($"market: GET {path}: {e.Message}; gave up after {tries} tries"); json = "{\"result\":[]}"; break; }
-                    if (tries == 1) mod.Log($"market: GET {path}: {e.Message}; waiting for LE.trade to start");
+                    DateTime now = DateTime.UtcNow;
+                    if (tries == 1 || now >= nextWaitingLog)
+                    {
+                        nextWaitingLog = now.AddSeconds(30);
+                        mod.Log($"market: GET {path}: {e.Message}; waiting for LE.trade readiness (attempt {tries})");
+                    }
                     await Task.Delay(1000);
                 }
             }
-            if (tries > 1) mod.Log($"market: GET {path}: answered after {tries} tries");
+            if (tries > 1) mod.Log($"market: GET {path}: answered after {tries} tries once LE.trade became ready");
             await Answer(me, id, number, json);
         }
         catch (Exception e) { mod.Log($"market: 0x{id:x4} request {number} failed: {e}"); }
+    }
+
+    static readonly Lazy<IReadOnlyDictionary<string, string>> MarketStatTranslations = new(LoadMarketStatTranslations);
+
+    static IReadOnlyDictionary<string, string> LoadMarketStatTranslations()
+    {
+        using var stream = typeof(MarketPanel).Assembly.GetManifestResourceStream("LeTrade.Bridge.trade-market-stats-zh.json")
+            ?? throw new InvalidDataException("The embedded Simplified Chinese market-stat dictionary is missing.");
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)
+            ?? throw new InvalidDataException("The embedded Simplified Chinese market-stat dictionary is invalid.");
+    }
+
+    /// <summary>Display-only localization: keep each stat entry's stable ID and type byte-for-byte,
+    /// replace only its visible text. Search, range filters and saved criteria still use the original IDs.</summary>
+    static string TranslateMarketStats(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray groups) return json;
+            var labels = MarketLabelTranslations.Value;
+            var stats = MarketStatTranslations.Value;
+            foreach (var group in groups.OfType<JsonObject>())
+            {
+                TranslateLabel(group, "label", labels);
+                if (group["entries"] is not JsonArray entries) continue;
+                foreach (var entry in entries.OfType<JsonObject>())
+                {
+                    if (entry["id"] is JsonValue idValue && idValue.TryGetValue<string>(out string? id)
+                        && id is not null && stats.TryGetValue(id, out string? target)
+                        && entry["text"] is JsonValue textValue && textValue.TryGetValue<string>(out _))
+                        entry["text"] = target;
+                }
+            }
+            return root.ToJsonString(MarketJson);
+        }
+        catch (JsonException) { return json; }
+    }
+
+    static IReadOnlyDictionary<string, string> LoadMarketLabelTranslations()
+    {
+        using var stream = typeof(MarketPanel).Assembly.GetManifestResourceStream("LeTrade.Bridge.trade-market-zh.json")
+            ?? throw new InvalidDataException("The in-game market Simplified Chinese dictionary is missing.");
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)
+            ?? throw new InvalidDataException("The in-game market Simplified Chinese dictionary is invalid.");
+    }
+
+    static void TranslateLabel(JsonObject? value, string key, IReadOnlyDictionary<string, string> dictionary)
+    {
+        if (value?[key] is JsonValue label && label.TryGetValue<string>(out string? source)
+            && source is not null && dictionary.TryGetValue(source, out string? target))
+            value[key] = target;
+    }
+
+    sealed class MarketItemLexicon
+    {
+        public IReadOnlyDictionary<string, string> Names { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> Types { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> Texts { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> ReverseNames { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> ReverseTypes { get; init; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> ReverseTexts { get; init; } = new Dictionary<string, string>();
+    }
+
+    static IReadOnlyDictionary<string, string> LoadItemNameMap(JsonElement root, string property)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (root.TryGetProperty(property, out JsonElement map) && map.ValueKind == JsonValueKind.Object)
+            foreach (JsonProperty pair in map.EnumerateObject())
+                if (pair.Value.ValueKind == JsonValueKind.String && pair.Value.GetString() is { Length: > 0 } value)
+                    result[pair.Name] = value;
+        return result;
+    }
+
+    static IReadOnlyDictionary<string, string> ReverseItemNameMap(IReadOnlyDictionary<string, string> map)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        // Files are sorted by the English key, so a rare real-world translation collision deterministically keeps the first entry.
+        foreach ((string english, string chinese) in map) result.TryAdd(chinese, english);
+        return result;
+    }
+
+    static MarketItemLexicon LoadMarketItemLexicon()
+    {
+        using var stream = typeof(MarketPanel).Assembly.GetManifestResourceStream("LeTrade.Bridge.trade-market-items-zh.json")
+            ?? throw new InvalidDataException("The embedded Simplified Chinese market item-name dictionary is missing.");
+        using var document = JsonDocument.Parse(stream);
+        var names = LoadItemNameMap(document.RootElement, "names");
+        var types = LoadItemNameMap(document.RootElement, "types");
+        var texts = LoadItemNameMap(document.RootElement, "texts");
+        return new MarketItemLexicon
+        {
+            Names = names, Types = types, Texts = texts,
+            ReverseNames = ReverseItemNameMap(names), ReverseTypes = ReverseItemNameMap(types), ReverseTexts = ReverseItemNameMap(texts),
+        };
+    }
+
+    /// <summary>Display-only localization of item suggestions. The native client filters this list locally before it
+    /// submits a search, so keep the original English entry next to each translated entry: Chinese input matches the
+    /// translated entry, English input still matches the original alias. The reverse lexicon handles the former;
+    /// untouched English input continues to index exactly as upstream expects.</summary>
+    static string TranslateMarketItemNames(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray groups) return json;
+            var translations = MarketLabelTranslations.Value;
+            var names = MarketItemNames.Value;
+            foreach (var group in groups.OfType<JsonObject>())
+            {
+                TranslateLabel(group, "label", translations);
+                if (group["entries"] is not JsonArray entries) continue;
+                var sourceEntries = entries.OfType<JsonObject>().Select(entry => entry.DeepClone().AsObject()).ToList();
+                var visibleEntries = new JsonArray();
+                foreach (var sourceEntry in sourceEntries)
+                {
+                    var translatedEntry = sourceEntry.DeepClone().AsObject();
+                    TranslateLabel(translatedEntry, "name", names.Names);
+                    TranslateLabel(translatedEntry, "type", names.Types);
+                    TranslateLabel(translatedEntry, "text", names.Texts);
+                    // Localized entry first so Chinese/numeric queries prefer it; the English alias keeps
+                    // client-side autocomplete searchable for English names, base types and combined text.
+                    visibleEntries.Add(translatedEntry);
+                    visibleEntries.Add(sourceEntry);
+                }
+                group["entries"] = visibleEntries;
+            }
+            return root.ToJsonString(MarketJson);
+        }
+        catch (JsonException) { return json; }
+    }
+
+    /// <summary>Translate only the user-entered item name/type fields back to the English values the upstream
+    /// search indexes. Filter IDs, option values, stats, ranges, sort, discriminator and English queries stay unchanged.</summary>
+    static string TranslateMarketSearchBody(string body)
+    {
+        try
+        {
+            if (JsonNode.Parse(body) is not JsonObject root || root["query"] is not JsonObject query) return body;
+            var names = MarketItemNames.Value;
+            bool changed = TranslateSearchField(query, "name", names.ReverseNames);
+            changed |= TranslateSearchField(query, "type", names.ReverseTypes);
+            if (query["term"] is JsonValue termValue && termValue.TryGetValue<string>(out string? term) && term is not null)
+            {
+                string translated = TranslateMarketSearchTerm(term, names);
+                if (translated != term) { query["term"] = translated; changed = true; }
+            }
+            return changed ? root.ToJsonString(MarketJson) : body;
+        }
+        catch (JsonException) { return body; }
+    }
+
+    static bool TranslateSearchField(JsonObject query, string key, IReadOnlyDictionary<string, string> reverse)
+    {
+        if (query[key] is JsonValue value && value.TryGetValue<string>(out string? text)
+            && text is not null && reverse.TryGetValue(text, out string? english))
+        {
+            query[key] = english;
+            return true;
+        }
+        if (query[key] is JsonObject wrapped && wrapped["option"] is JsonValue option
+            && option.TryGetValue<string>(out string? optionText) && optionText is not null
+            && reverse.TryGetValue(optionText, out string? optionEnglish))
+        {
+            wrapped["option"] = optionEnglish;
+            return true;
+        }
+        return false;
+    }
+
+    static string TranslateMarketSearchTerm(string term, MarketItemLexicon names)
+    {
+        string trimmed = term.Trim();
+        if (trimmed.Length == 0) return term;
+        if (names.ReverseTexts.TryGetValue(trimmed, out string? full)) return full;
+        string[] words = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        bool changed = false;
+        for (int i = 0; i < words.Length; i++)
+        {
+            string word = words[i];
+            string? english = null;
+            if (!names.ReverseNames.TryGetValue(word, out english) && !names.ReverseTypes.TryGetValue(word, out english)) continue;
+            words[i] = english;
+            changed = true;
+        }
+        return changed ? string.Join(' ', words) : term;
+    }
+
+    static string TranslateMarketFilterLabels(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray groups) return json;
+            var translations = MarketLabelTranslations.Value;
+            foreach (var group in groups.OfType<JsonObject>())
+            {
+                TranslateLabel(group, "title", translations);
+                if (group["filters"] is not JsonArray filters) continue;
+                foreach (var filter in filters.OfType<JsonObject>())
+                {
+                    TranslateLabel(filter, "text", translations);
+                    if (filter["option"]?["options"] is JsonArray options)
+                        foreach (var option in options.OfType<JsonObject>()) TranslateLabel(option, "text", translations);
+                }
+            }
+            return root.ToJsonString(MarketJson);
+        }
+        catch (JsonException) { return json; }
     }
 
     async Task<string> Get(string path)
@@ -206,26 +433,91 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { mod.Log($"market: POST {path}: {e.Message}"); return "{\"result\":[]}"; }
     }
 
-    /// <summary>The fetched offers as game items (by listing id), built from LE.trade's /item_give specs.</summary>
+    /// <summary>The fetched offers as game items (by listing id), built from LE.trade's /item_give specs.
+    /// The JSON can arrive before every offer has its /item_give spec, especially on a cold or busy
+    /// LE.trade process. Keep retrying the missing ids instead of accepting an answer that would
+    /// leave price/seller rows with no item icon or tooltip.</summary>
     async Task<List<(string Id, byte[] Payload)>> Items(string ids, Player player)
     {
-        var list = new List<(string, byte[])>();
-        JsonObject? r;
-        try { r = await Http.GetFromJsonAsync<JsonObject>($"http://127.0.0.1:{port()}/api/le/game/offers?ids={Uri.EscapeDataString(ids)}"); }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException) { mod.Log($"market: offers: {e.Message}"); return list; }
+        string[] offerIds = ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal).Take(20).ToArray();
+        var built = new Dictionary<string, (string Id, byte[] Payload)>(StringComparer.Ordinal);
+        var reported = new HashSet<string>(StringComparer.Ordinal);
         var random = new Random();
-        foreach (var o in (r?["result"] as JsonArray ?? []).OfType<JsonObject>())
+        DateTime until = DateTime.UtcNow.AddSeconds(20);
+        int tries = 0;
+        while (built.Count < offerIds.Length)
         {
-            string offerId = (string?)o["offerId"] ?? "";
-            if (o["spec"] is not JsonObject spec) { mod.Log($"market: {offerId} has no game item: {(string?)o["error"]}"); continue; }
-            var item = SpecItems.Build(spec, random, out string? error, out string? warning, player);
-            if (item is null) { mod.Log($"market: {offerId} not built: {error}"); continue; }
-            if (warning is not null) mod.Log($"market: {offerId}: {warning}");
-            Interlocked.Increment(ref _nextItemId);
-            try { list.Add((offerId, item.Payload())); }
-            catch (Exception e) { mod.Log($"market: {offerId} payload: {e.Message}"); }
+            tries++;
+            string missing = string.Join(',', offerIds.Where(id => !built.ContainsKey(id)));
+            JsonObject? r = null;
+            try
+            {
+                r = await Http.GetFromJsonAsync<JsonObject>($"http://127.0.0.1:{port()}/api/le/game/offers?ids={Uri.EscapeDataString(missing)}");
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                mod.Log($"market: offers attempt {tries}: {e.Message}");
+            }
+            var returned = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var o in (r?["result"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                string offerId = (string?)o["offerId"] ?? "";
+                returned.Add(offerId);
+                if (built.ContainsKey(offerId)) continue;
+                if (o["spec"] is not JsonObject spec)
+                {
+                    if (reported.Add(offerId)) mod.Log($"market: {offerId} has no game item: {(string?)o["error"]}");
+                    continue;
+                }
+                var item = SpecItems.Build(spec, random, out string? error, out string? warning, player);
+                if (item is null)
+                {
+                    if (reported.Add(offerId)) mod.Log($"market: {offerId} not built: {error}");
+                    continue;
+                }
+                if (warning is not null && reported.Add(offerId)) mod.Log($"market: {offerId}: {warning}");
+                Interlocked.Increment(ref _nextItemId);
+                try { built.Add(offerId, (offerId, item.Payload())); }
+                catch (Exception e)
+                {
+                    if (reported.Add(offerId)) mod.Log($"market: {offerId} payload: {e.Message}");
+                }
+            }
+            if (built.Count >= offerIds.Length) break;
+            // An HTTP 200 that accounts for every requested id is a final per-offer answer;
+            // retrying those cannot help. Transport failures and omitted ids are retried.
+            if (r is not null && offerIds.All(returned.Contains)) break;
+            if (DateTime.UtcNow >= until) break;
+            if (tries == 1) mod.Log($"market: waiting for {offerIds.Length - built.Count} of {offerIds.Length} item detail(s)");
+            await Task.Delay(250);
         }
+        var list = offerIds.Where(built.ContainsKey).Select(id => built[id]).ToList();
+        if (list.Count < offerIds.Length)
+            mod.Log($"market: item details ready {list.Count}/{offerIds.Length}; omitted {offerIds.Length - list.Count} listing(s) with no renderable game item");
         return list;
+    }
+
+    /// <summary>Never send a row whose game item payload is unavailable: the native client renders
+    /// price and seller from the JSON but leaves the icon and tooltip blank when its item id is
+    /// absent from 0x01e5's item block. Keep only rows that have a matching payload.</summary>
+    static string KeepItemsWithPayload(string json, List<(string Id, byte[] Payload)> items)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["result"] is not JsonArray results) return json;
+            var ready = items.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+            int removed = 0;
+            for (int i = results.Count - 1; i >= 0; i--)
+            {
+                if (results[i] is JsonObject row && row["id"] is JsonValue idValue
+                    && idValue.TryGetValue<string>(out string? id) && id is not null && ready.Contains(id)) continue;
+                results.RemoveAt(i);
+                removed++;
+            }
+            return removed == 0 ? json : root.ToJsonString();
+        }
+        catch (JsonException) { return json; }
     }
 
     /// <summary>The answer: id + 1, u8 0, u32 request number, cint + packed JSON, u16 status 0; the fetch answer (0x01e5)

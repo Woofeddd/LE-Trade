@@ -73,3 +73,15 @@ test('every unique converts and names itself', () => {
   // Tinctures and Heist trinkets are not in the crafter export; the le-trade-bridge path gives them (trinkets untested in game).
   assert.ok([...notCraftable].every(b => b.startsWith('Metadata/Items/Tinctures/') || b.startsWith('Metadata/Items/Trinkets/')), `unexpected non-craftable bases: ${[...notCraftable]}`)
 })
+
+test('cluster-jewel theme rows become the game stat\'s one-based value', () => {
+  // PassiveTreeExpansionSkills row 15 is Chaos Damage; LocalExile's local_jewel_expansion_passive_node_index
+  // is one-based (row + 1, with 0 meaning none). The catalog stores the raw row, so /item_give needs +1.
+  const item = {
+    id: 'cluster-theme-regression', name: '', baseType: 'Large Cluster Jewel', rarity: 'rare', ilvl: 84, quality: 0,
+    identified: false, enchants: [{ id: 'JewelExpansionPassiveNodes', values: [15, 8] }], mods: [],
+  } as unknown as Item
+  const spec = toGiveSpec(item)
+  assert.equal(spec.base, 'Metadata/Items/Jewels/JewelPassiveTreeExpansionLarge')
+  assert.deepEqual(spec.mods.find(m => m.id === 'JewelExpansionPassiveNodes')?.values, [16, 8])
+})
