@@ -6,11 +6,13 @@ namespace LeTrade.Bridge;
 /// <summary>
 /// Runtime supervisor for the bundled LE.trade Node server.  The upstream launcher
 /// only checks that a PID exists.  A process restoring a very large persisted market
-/// can stay alive, bound to no port, for tens of minutes; the game then gives up on
-/// the market data and keeps an empty session.  This supervisor owns readiness:
-/// a process is healthy only after the loopback HTTP endpoint answers.  A launch
-/// that misses its startup window is stopped and retried with a fresh stock, while
-/// a crashed server is restarted with bounded backoff.
+/// can stay alive, bound to no port, for tens of minutes.  This supervisor owns
+/// readiness: it starts the server when the recorded one is gone, waits without a
+/// startup deadline until the loopback HTTP endpoint answers (the Node process makes
+/// forward progress while restoring its SQLite state), and only replaces a process
+/// that has already answered and then stopped answering for a sustained period.
+/// Never kill a first startup for being slow: that would discard its restore progress
+/// and force a fresh-stock rebuild, which can take longer than the original startup.
 /// </summary>
 sealed partial class LeTradeServer
 {
@@ -20,17 +22,13 @@ sealed partial class LeTradeServer
     DateTime _lastWaitingLogUtc = DateTime.MinValue;
     DateTime _nextLaunchUtc = DateTime.MinValue;
     DateTime _unhealthySinceUtc = DateTime.MinValue;
-    bool _freshStockOnce;
-    bool _launchedFresh;
     bool _wasHealthy;
     bool _runReachedReady;
     int _launchFailures;
     int _consecutiveProbeFailures;
 
-    const int NormalStartupSeconds = 90;
-    const int FreshStartupSeconds = 180;
-    // A ready server may be busy flushing the background stock on a slow disk. Do not kill it
-    // at the short startup deadline; startup (never ready) and a post-ready stall are different states.
+    // A ready server may be busy flushing the background stock on a slow disk. Startup (never ready)
+    // is never timed out; only a post-ready outage longer than this grace is restarted.
     const int HealthyOutageGraceSeconds = 300;
 
     /// <summary>Called by the bridge's existing 250 ms scan; work is throttled to one probe per second.</summary>
@@ -81,8 +79,6 @@ sealed partial class LeTradeServer
                     _wasHealthy = true;
                     _runReachedReady = true;
                     _launchFailures = 0;
-                    _launchedFresh = false;
-                    _freshStockOnce = false;
                     _unhealthySinceUtc = DateTime.MinValue;
                     _consecutiveProbeFailures = 0;
                     _mod.Log($"LE.trade server ready (pid {running.Pid}) at {LocalUrl}; HTTP market data is being served");
@@ -104,36 +100,42 @@ sealed partial class LeTradeServer
             // Measure the grace period from the first consecutive failed probe.
             if (_unhealthySinceUtc == DateTime.MinValue) _unhealthySinceUtc = now;
             double age = (now - _unhealthySinceUtc).TotalSeconds;
-            int grace = _runReachedReady ? HealthyOutageGraceSeconds : _launchedFresh ? FreshStartupSeconds : NormalStartupSeconds;
-            if (age < grace)
+
+            // This process has not answered yet. Restoring the saved stock or rebuilding a fresh one is
+            // synchronous disk work that can exceed any fixed startup deadline; killing it loses the
+            // progress and sends the supervisor into a slower retry loop. Upstream (0.4.11) never kills
+            // an initial startup; keep waiting for HTTP and let the pending market requests complete.
+            if (!_runReachedReady)
             {
                 if ((now - _lastWaitingLogUtc).TotalSeconds >= 30)
                 {
                     _lastWaitingLogUtc = now;
-                    _mod.Log($"LE.trade server (pid {running.Pid}) is {(_runReachedReady ? "recovering its HTTP response" : $"starting in {(_launchedFresh ? "fresh-stock" : "saved-stock")} mode")}"
-                        + $" ({age:0}s elapsed; readiness window {grace}s); market requests stay pending");
+                    _mod.Log($"LE.trade server (pid {running.Pid}) is still starting ({age:0}s without a successful probe); waiting for HTTP, market requests stay pending");
                 }
                 return;
             }
 
-            bool servedEarlier = _runReachedReady;
-            _mod.Log(servedEarlier
-                ? $"LE.trade server (pid {running.Pid}) stopped answering for {age:0}s after becoming ready; restarting it with its saved stock"
-                : $"LE.trade server (pid {running.Pid}) was not ready after {age:0}s; stopping the stuck startup and retrying with a fresh stock");
-            StopRecorded(servedEarlier ? "market-data response timeout" : "startup readiness timeout");
+            if (age < HealthyOutageGraceSeconds)
+            {
+                if ((now - _lastWaitingLogUtc).TotalSeconds >= 30)
+                {
+                    _lastWaitingLogUtc = now;
+                    _mod.Log($"LE.trade server (pid {running.Pid}) is recovering its HTTP response ({age:0}s elapsed); market requests stay pending");
+                }
+                return;
+            }
+
+            _mod.Log($"LE.trade server (pid {running.Pid}) stopped answering for {age:0}s after becoming ready; restarting it with its saved stock");
+            StopRecorded("market-data response timeout");
             _wasHealthy = false;
             _runReachedReady = false;
             _unhealthySinceUtc = DateTime.MinValue;
-            _freshStockOnce = !servedEarlier;
-            _launchedFresh = false;
             _nextLaunchUtc = now.AddSeconds(2);
         }
     }
 
     void LaunchFromSupervisor(string hash, DateTime now)
     {
-        bool useFresh = _freshStockOnce;
-        _launchedFresh = useFresh;
         _wasHealthy = false;
         _runReachedReady = false;
         _unhealthySinceUtc = DateTime.MinValue;
@@ -147,13 +149,11 @@ sealed partial class LeTradeServer
         ServerState? launched = Recorded();
         if (launched is not null && Alive(launched.Pid, launched.Started))
         {
-            _freshStockOnce = false;
             _nextLaunchUtc = DateTime.MinValue;
             _lastWaitingLogUtc = DateTime.MinValue;
-            _mod.Log($"LE.trade supervisor launched pid {launched.Pid} in {(useFresh ? "fresh-stock" : "saved-stock")} mode");
+            _mod.Log($"LE.trade supervisor launched pid {launched.Pid}");
             return;
         }
-        _freshStockOnce = useFresh;
         _launchFailures++;
         int delay = Math.Min(60, 1 << Math.Min(_launchFailures, 6));
         _nextLaunchUtc = now.AddSeconds(delay);
