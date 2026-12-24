@@ -6,6 +6,7 @@ import {
   api, tradeData, type FilterGroupDef, type FilterValue, type ItemGroup, type Query, type RangeValue, type SearchBody,
   type StatFilterGroup, type StatGroup, type TradeResult,
 } from '../shared/api'
+import { trTradeStat } from '../i18n/server'
 
 // ---------- settings, ignore list, history (localStorage) ----------
 function load<T>(key: string, fallback: T): T {
@@ -92,7 +93,8 @@ export const statById = (() => {
   return (id: string) => {
     if (!map) {
       map = new Map()
-      for (const g of data.stats) for (const e of g.entries) map.set(e.id, { text: e.text, type: g.label, options: e.option?.options })
+      // Keep data.stats' English text for statOfLine's clipboard matching; this map is display-only.
+      for (const g of data.stats) for (const e of g.entries) map.set(e.id, { text: trTradeStat(e.id, e.text), type: g.label, options: e.option?.options })
     }
     return map.get(id)
   }

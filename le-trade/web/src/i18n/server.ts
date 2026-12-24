@@ -148,6 +148,12 @@ function fillStatTemplate(template: string, text: string): string {
     })
 }
 
+/** Display text for a trade stat entry. The stable id is still the submitted search key. */
+export function trTradeStat(id: string | undefined, text: string): string {
+  const template = id ? TRADE_STAT_ZH[id] : undefined
+  return template ? fillStatTemplate(template, text) : (trMod(text) ?? text)
+}
+
 function serviceMod(s: string, tradeId?: string): string {
   const more = /\s+or more$/i.test(s)
   const core = more ? s.replace(/\s+or more$/i, '') : s

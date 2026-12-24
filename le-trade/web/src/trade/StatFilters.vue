@@ -5,15 +5,15 @@ import type { RangeValue, StatFilterGroup } from '../shared/api'
 import Icon from '../shared/Icon.vue'
 import SearchSelect, { type SelectOption } from '../shared/SearchSelect.vue'
 import { data, search, STAT_GROUP_TYPES, statById } from './store'
-import { trMod } from '../i18n/data'
+import { trTradeStat } from '../i18n/server'
 
 const emit = defineEmits<{ submit: [] }>()
 
 const statOptions = computed<SelectOption[]>(() => data.stats.flatMap(g => g.entries.map(e => ({
   id: e.id,
-  text: e.text,
+  text: trTradeStat(e.id, e.text),
   // the box narrows on either language, so 生命 finds "# to maximum Life"
-  alt: trMod(e.text) ?? undefined,
+  alt: e.text,
   group: g.label,
 }))))
 
