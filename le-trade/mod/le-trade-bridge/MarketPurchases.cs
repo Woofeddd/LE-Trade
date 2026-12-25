@@ -17,7 +17,7 @@ namespace LeTrade.Bridge;
 /// the buyer pays natively (inventory, then stash) and gets the item, then the seller's side follows (a player: the item
 /// leaves their Merchant Tab and the price goes to their Earnings; a simulated merchant: the offer leaves LE.trade's stock).
 /// </summary>
-sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sales, Func<int> port, bool asyncWindow)
+sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sales, Func<int> port, bool asyncWindow, Func<bool> serverReady)
 {
     /// <summary>The owner of the Market Hideout, the shared hideout of the simulated merchants (ADR 0006).</summary>
     public const string MarketOwner = "LE.trade Market";
@@ -41,7 +41,13 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
     /// <summary>When the client reported the area generated (C→S 0x007d), by character: the window opens a while after it,
     /// once the client has Faustus (sent right after 0x007d it is dropped, test 2026-11-26 20:19).</summary>
     readonly ConcurrentDictionary<string, long> _generated = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>A buyer whose hideout still has no Faustus long after the area loaded: log it once per visit.</summary>
+    readonly ConcurrentDictionary<string, bool> _missingReported = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Next tick at which a not-yet-ready merchant window may be tried again, by character.</summary>
+    readonly ConcurrentDictionary<string, long> _nextOpenAttempt = new(StringComparer.OrdinalIgnoreCase);
     const long OpenDelayMs = 1000;
+    const long OpenRetryMs = 1000;
+    const long MissingFaustusLogDelayMs = 5000;
 
     /// <summary>C→S 0x007d (area generated): noted, then the Gateway handles it as always.</summary>
     public Task<bool> OnAreaGenerated(Player player, byte[] bytes)
@@ -49,6 +55,38 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
         _generated[CharacterName(player)] = Environment.TickCount64;
         return Task.FromResult(false);
     }
+
+    /// <summary>ClientReady: LocalExile's hideout NPC filter uses the real owner's character/account, so it
+    /// finds no unlocks for the virtual Market Hideout owner, and a player seller may never have unlocked
+    /// Faustus. Supply the one NPC this bridge needs for the current buyer only. The normal host-generated
+    /// NPC, when present, is left alone; other visitors and the hideout owner never see this private copy.</summary>
+    public async Task EnsureFaustus(Player player)
+    {
+        if (HideoutCatalog.ByArea(player.Layout.Hash) is null) return;
+        string name = CharacterName(player);
+        if (!_visits.TryGetValue(name, out var visit)) return;
+        string owner = visit.Kind == "market" ? MarketOwner : visit.Owner;
+        if (!string.Equals(player.InstanceOwner, owner, StringComparison.OrdinalIgnoreCase)) return;
+        lock (player.Npcs)
+            if (player.Npcs.Values.Any(n => n.Npc.Id.Contains("Faustus", StringComparison.Ordinal))) return;
+        var scene = global::Game.HideoutFurniture(player);
+        var placement = scene?.Npcs.FirstOrDefault(n => n.Id.Contains("VillageFaustusHideout", StringComparison.Ordinal))
+            ?? scene?.Npcs.FirstOrDefault(n => n.Id.Contains("Faustus", StringComparison.Ordinal));
+        if (placement is null)
+        {
+            mod.Log($"LE.trade: no Faustus placement for {name} in {player.Layout.Id} (owner {owner})");
+            return;
+        }
+        if (Npcs.Place(placement) is not { Supported: true } npc)
+        {
+            mod.Log($"LE.trade: Faustus placement for {name} in {player.Layout.Id} is unsupported");
+            return;
+        }
+        await global::Game.SpawnNpc(player, npc, placement.X, placement.Y, placement.Rotation);
+        RememberFaustus(player.Layout.Hash, owner, (placement.X, placement.Y));
+        mod.Log($"LE.trade: spawned Faustus for {name} in {player.Layout.Id} (owner {owner}) at ({placement.X}, {placement.Y})");
+    }
+
     readonly ConcurrentDictionary<OpenShop, Dictionary<uint, Entry>> _windows = new(ReferenceEqualityComparer.Instance);
     uint _nextItemId = 0x70000000;
 
@@ -67,6 +105,8 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
         string name = CharacterName(player);
         _visits[name] = new Visit(kind, owner, (string?)request["offerId"], (string?)request["account"], (string?)request["league"], (uint?)request["itemId"]);
         _opened.TryRemove(name, out _);
+        _missingReported.TryRemove(name, out _);
+        _nextOpenAttempt.TryRemove(name, out _);
         _travelling[name] = true;
         return (true, kind == "market" ? $"{name} travels to the Market Hideout ({owner})" : $"{name} travels to {owner}'s hideout");
     }
@@ -127,13 +167,23 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
             var f = player.Npcs.FirstOrDefault(n => n.Value.Npc.Id.Contains("Faustus", StringComparison.Ordinal));
             (faustus, npc) = (f.Key, f.Value);
         }
-        if (npc is null) return; // not placed yet: next tick
-        _opened[name] = true;
+        if (npc is null)
+        {
+            if (Environment.TickCount64 - generated >= MissingFaustusLogDelayMs && _missingReported.TryAdd(name, true))
+                mod.Log($"LE.trade: still has no Faustus for {name} in {player.Layout.Id} (owner {expected}, instance {player.InstanceNumber}); the merchant window cannot open");
+            return; // not placed yet: next tick
+        }
+        _missingReported.TryRemove(name, out _);
         RememberFaustus(player.Layout.Hash, expected, (npc.X, npc.Y));
+        long now = Environment.TickCount64;
+        if (_nextOpenAttempt.TryGetValue(name, out long next) && now < next) return;
+        _nextOpenAttempt[name] = now + OpenRetryMs;
+        if (!await Open(player, faustus, npc, here)) return; // LE.trade is still starting: retry on the next tick
+        _nextOpenAttempt.TryRemove(name, out _);
+        _opened[name] = true;
         await PlayerOf(player).Tell(here.Kind == "market"
             ? $"LE.trade Market: {here.Owner}'s items – Faustus → Purchase Items."
             : $"{here.Owner}'s hideout: their Merchant Tabs – Faustus → Purchase Items.");
-        await Open(player, faustus, npc, here);
     }
 
     // ---- The window ----
@@ -164,14 +214,21 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
         return true;
     }
 
-    async Task Open(Player player, uint npcObject, SpawnedNpc npc, Visit visit)
+    async Task<bool> Open(Player player, uint npcObject, SpawnedNpc npc, Visit visit)
     {
         var me = PlayerOf(player);
-        var tabs = visit.Kind == "market" ? await MarketTabs(visit, CharacterName(player), player) : PlayerTabs(visit);
+        List<Tab>? tabs;
+        if (visit.Kind == "market")
+        {
+            var market = await MarketTabs(visit, CharacterName(player), player);
+            if (market.Retryable) return false;
+            tabs = market.Tabs;
+        }
+        else tabs = PlayerTabs(visit);
         if (tabs is null || tabs.Count == 0)
         {
             await me.Tell(visit.Kind == "market" ? $"LE.trade Market: {visit.Owner} has nothing left to sell." : $"{visit.Owner} has nothing for sale.");
-            return;
+            return true;
         }
         // One shop inventory per tab (manager 1), then S→C 0x8c with the tab names; async mode titles it "Merchant".
         var slot = asyncWindow ? new InstanceInventories.Slot(NpcShops.Tab.Row, NpcShops.Tab.Flags, 12, 12) : NpcShops.Tab;
@@ -193,6 +250,7 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
         player.InNpcTalk = false;
         await me.Send(InstanceNpcs.Dialogue(npcObject, 0, asyncWindow, ids, [.. tabs.Select(t => new InstanceNpcs.Choice(t.Colour, t.Name))]),
             $"0x008c le-trade merchant window of {visit.Owner}: {string.Join(", ", tabs.Select(t => t.Name))}");
+        return true;
     }
 
     /// <summary>As on PoE after "Travel to Hideout": the item the buyer came for is marked in the open window (S→C 0x008e,
@@ -266,13 +324,27 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
     sealed record Tab(string Name, int Colour, List<(InventoryItem Placed, Entry Entry)> Items);
 
     /// <summary>A simulated merchant's offers from LE.trade, built into game items from their /item_give specs.</summary>
-    async Task<List<Tab>?> MarketTabs(Visit visit, string buyer, Player player)
+    async Task<(List<Tab>? Tabs, bool Retryable)> MarketTabs(Visit visit, string buyer, Player player)
     {
+        // A cold start of the bundled market can take minutes. Wait for the supervisor's probe,
+        // rather than treating "not listening yet" as an empty merchant and closing the attempt for good.
+        if (!serverReady()) return (null, true);
         JsonObject? window;
         // ?buyer: an offer reserved for this buyer (Travel to Hideout) shows; one reserved for someone else does not.
         try { window = await Http.GetFromJsonAsync<JsonObject>($"http://127.0.0.1:{port()}/api/le/game/merchant/{Uri.EscapeDataString(visit.Owner)}?buyer={Uri.EscapeDataString(buyer)}"); }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException) { mod.Log($"merchant {visit.Owner}: {e.Message}"); return null; }
-        if (window?["tabs"] is not JsonArray tabs) return null;
+        catch (HttpRequestException e)
+        {
+            int status = (int?)e.StatusCode ?? 0;
+            bool retry = status == 0 || status == 408 || status == 429 || status >= 500;
+            mod.Log($"merchant {visit.Owner}: {e.Message}");
+            return (null, retry);
+        }
+        catch (Exception e) when (e is TaskCanceledException or JsonException)
+        {
+            mod.Log($"merchant {visit.Owner}: {e.Message}");
+            return (null, true);
+        }
+        if (window?["tabs"] is not JsonArray tabs) return (null, true);
         var result = new List<Tab>();
         var random = new Random();
         foreach (var t in tabs.OfType<JsonObject>())
@@ -310,7 +382,7 @@ sealed class MarketPurchases(IModContext mod, PriceNotes notes, MerchantSales sa
             }
             if (items.Count > 0) result.Add(new Tab((string?)t["name"] ?? "Merchant Tab", 0, items));
         }
-        return result;
+        return (result, false);
     }
 
     /// <summary>A player's Merchant Tabs as they lie in the game, with each priced item at its Price Note.</summary>

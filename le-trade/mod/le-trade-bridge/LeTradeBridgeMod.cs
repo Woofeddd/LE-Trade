@@ -129,10 +129,11 @@ public sealed class LeTradeBridgeMod : IMod, IDisposable
         // The Wealth page: the personal stash, inventory, gold and earnings of each account, as a snapshot.
         GameEvents.AreaTick.Add(id, GameEvents.Always(new StashSnapshots(mod).Tick));
         // Phase C: buying in game (Faustus "Purchase Items" in another hideout or the Market Hideout).
-        _purchases = new MarketPurchases(mod, notes, _sales, () => _choices.Port, _choices.AsyncWindow);
+        _purchases = new MarketPurchases(mod, notes, _sales, () => _choices.Port, _choices.AsyncWindow, () => _server.IsReady);
         GameEvents.AreaTick.Add(id, GameEvents.Always(_purchases.Tick));
         GameEvents.NpcOption.Add(id, _purchases.OnNpcOption);
         GameEvents.Packet(0x007d).Add(id, _purchases.OnAreaGenerated);
+        GameEvents.ClientReady.Add(id, _purchases.EnsureFaustus);
         // Phase D (spike): the client's Trade Market panel, answered from LE.trade's trade API.
         var panel = new MarketPanel(mod, () => _choices.Port, _purchases);
         foreach (ushort request in MarketPanel.Requests) GameEvents.Packet(request).Add(id, panel.OnRequest);

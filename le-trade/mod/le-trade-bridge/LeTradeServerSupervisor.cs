@@ -27,6 +27,10 @@ sealed partial class LeTradeServer
     int _launchFailures;
     int _consecutiveProbeFailures;
 
+    /// <summary>Whether the bundled server answered the supervisor's last HTTP probe. With autostart off the
+    /// bridge still attempts a manually run server; a refused connection is retried by the purchase tick.</summary>
+    public bool IsReady => !_choices.Autostart || _wasHealthy;
+
     // A ready server may be busy flushing the background stock on a slow disk. Startup (never ready)
     // is never timed out; only a post-ready outage longer than this grace is restarted.
     const int HealthyOutageGraceSeconds = 300;
