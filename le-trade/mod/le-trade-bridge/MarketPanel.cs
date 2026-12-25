@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -171,30 +172,101 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
     /// settings change) before it answers an empty list.</summary>
     static readonly TimeSpan StartupWait = TimeSpan.FromSeconds(120);
 
-    /// <summary>Keeps a market-data request pending until LE.trade is actually serving data.
-    /// A refused connection is "not ready", never a successful empty result: the game caches these
-    /// three lists for the whole market session.  The supervisor bounds restarts; this wait outlives
-    /// a slow first start or a supervised fresh-stock recovery.</summary>
+    static readonly string MarketDataCacheDirectory = Path.Combine("data", "mods", "le-trade-bridge", "market-data-cache");
+    readonly Lazy<string> MarketDataCacheTag = new(() => FindMarketDataCacheTag(mod.Folder));
+
+    /// <summary>These three tables are game data, not stock: use the last response from this exact server bundle at
+    /// once, so a large SQLite restore does not hold the market's filter controls hostage. The bundle hash is part of
+    /// the cache name, so upgrading LE.trade invalidates it.</summary>
+    string? ReadCachedMarketData(ushort id)
+    {
+        try
+        {
+            string tag = MarketDataCacheTag.Value;
+            if (tag.Length == 0) return null;
+            string path = Path.Combine(MarketDataCacheDirectory, $"{tag}-0x{id:x4}.json");
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            mod.Log($"market: cached data for 0x{id:x4}: {e.Message}");
+            return null;
+        }
+    }
+
+    static string FindMarketDataCacheTag(string directory)
+    {
+        try
+        {
+            string bundle = Path.Combine(directory, "server", "le-trade-server.mjs");
+            if (!File.Exists(bundle)) return "";
+            return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(bundle)))[..16].ToLowerInvariant();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return "";
+        }
+    }
+
+    void RememberMarketData(ushort id, string rawJson)
+    {
+        try
+        {
+            string tag = MarketDataCacheTag.Value;
+            if (tag.Length == 0) return;
+            Directory.CreateDirectory(MarketDataCacheDirectory);
+            string path = Path.Combine(MarketDataCacheDirectory, $"{tag}-0x{id:x4}.json");
+            if (File.Exists(path) && File.ReadAllText(path) == rawJson) return;
+            string temporary = path + ".tmp";
+            File.WriteAllText(temporary, rawJson, new UTF8Encoding(false));
+            File.Move(temporary, path, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            mod.Log($"market: saving cached data for 0x{id:x4}: {e.Message}");
+        }
+    }
+
+    static string TranslateMarketData(ushort id, string json) =>
+        id == 0x01e0 ? TranslateMarketFilterLabels(json)
+        : id == 0x01da ? TranslateMarketItemNames(json)
+        : id == 0x01dc ? TranslateMarketStats(json)
+        : json;
+
+    /// <summary>These three game-data answers wait for LE.trade only when no cache exists for this bundle. Once a
+    /// server answers, its raw response is kept and later sessions do not depend on the large stock restore. The
+    /// upstream 120s fallback bounds a first-run wait; a successful response is never replaced by an empty list.</summary>
     async Task AnswerWhenUp(IPlayer me, ushort id, uint number, string path)
     {
         try
         {
+            if (ReadCachedMarketData(id) is { } cached)
+            {
+                mod.Log($"market: GET {path}: answered from the cached static data");
+                await Answer(me, id, number, TranslateMarketData(id, cached));
+                return;
+            }
+            var until = DateTime.UtcNow + StartupWait;
             int tries = 0;
             DateTime nextWaitingLog = DateTime.MinValue;
-            string json;
-            while (true)
+            string? json = null;
+            bool fromServer = false;
+            while (json is null)
             {
                 tries++;
                 try
                 {
                     json = await Http.GetStringAsync($"http://127.0.0.1:{port()}{path}");
-                    if (id == 0x01e0) json = TranslateMarketFilterLabels(json);
-                    else if (id == 0x01da) json = TranslateMarketItemNames(json);
-                    else if (id == 0x01dc) json = TranslateMarketStats(json);
-                    break;
+                    fromServer = true;
                 }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
                 {
+                    if (DateTime.UtcNow >= until)
+                    {
+                        mod.Log($"market: GET {path}: {e.Message}; gave up after {tries} tries");
+                        json = "{\"result\":[]}";
+                        break;
+                    }
                     DateTime now = DateTime.UtcNow;
                     if (tries == 1 || now >= nextWaitingLog)
                     {
@@ -205,7 +277,8 @@ sealed class MarketPanel(IModContext mod, Func<int> port, MarketPurchases purcha
                 }
             }
             if (tries > 1) mod.Log($"market: GET {path}: answered after {tries} tries once LE.trade became ready");
-            await Answer(me, id, number, json);
+            if (fromServer) RememberMarketData(id, json);
+            await Answer(me, id, number, TranslateMarketData(id, json));
         }
         catch (Exception e) { mod.Log($"market: 0x{id:x4} request {number} failed: {e}"); }
     }
